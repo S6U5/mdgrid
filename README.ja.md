@@ -33,7 +33,7 @@ Markdown のノートのフォルダを、コマンド1つで表として開け�
 
 ## 入れる
 
-ビルド済みのバイナリ。 [GitHub の Releases](https://github.com/S6U5/mdgrid/releases) の各リリースに、Linux(x86_64・aarch64)、macOS(Intel・Apple シリコン)、Windows(x86_64)のアーカイブがあります。展開して `mdgrid` を `PATH` の通った場所に置きます。シェルの補完(`completions/`)と man ページ(`mdgrid.1`)も入っています。
+ビルド済みのバイナリ。 [GitHub の Releases](https://github.com/S6U5/mdgrid/releases) の各リリースに、Linux(x86_64・aarch64)、macOS(Intel・Apple シリコン)、Windows(x86_64)のアーカイブがあります。名前に `-musl` の付いた Linux 版は静的リンクのビルドで、置く先に libc が要らないので、Alpine・古い Linux・小さなコンテナでも動きます。展開して `mdgrid` を `PATH` の通った場所に置きます。シェルの補完(`completions/`)と man ページ(`mdgrid.1`)も入っています。
 
 crates.io から。 Rust 1.90 以上で:
 

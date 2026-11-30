@@ -15,6 +15,7 @@ Answers to the questions people run into most. Press `?` in mdgrid for every key
 - [Clicking a long URL opens only part of it](#clicking-a-long-url-opens-only-part-of-it)
 - [A folder opens slowly](#a-folder-opens-slowly)
 - [`mdgrid workspace` opens a folder named "workspace"](#mdgrid-workspace-opens-a-folder-named-workspace)
+- [Opening notes inside a container](#opening-notes-inside-a-container)
 - [How do I start over?](#how-do-i-start-over)
 
 ## What do the marks in cells mean?
@@ -85,6 +86,17 @@ The first screen appears at once, and the rest loads in the background with prog
 ## `mdgrid workspace` opens a folder named "workspace"
 
 That is intended: workspace operations are options (`--workspaces`, `--add-to`, `--remove-from`, `--remove-workspace`, `--init-workspace`, `-w`), so a folder named `workspace` opens like any other folder.
+
+## Opening notes inside a container
+
+Run mdgrid inside the container. The Linux archives named `-musl` on the [Releases](https://github.com/S6U5/mdgrid/releases) page are static binaries, so one file is enough even in a small container such as Alpine.
+
+```sh
+docker cp mdgrid <container>:/usr/local/bin/mdgrid
+docker exec -it <container> mdgrid /notes
+```
+
+With `-it` the table shows in your own terminal. If the notes folder is mounted from your machine, open it with mdgrid on your machine as usual.
 
 ## How do I start over?
 
