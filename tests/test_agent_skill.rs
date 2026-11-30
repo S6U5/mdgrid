@@ -69,6 +69,35 @@ fn test_cli_22_plugin_versions_match_crate() {
     );
 }
 
+// [stest -> req~ai.connector-plugin~1]
+#[test]
+fn test_ai_connector_plugin_starts_mdgrid_mcp_without_a_path() {
+    // Claude Code のプラグインの .mcp.json は、名前 mdgrid のつなぎ先1つで `mdgrid --mcp` を起動する。
+    let v = read_json("plugins/mdgrid/.mcp.json");
+    let servers = v["mcpServers"].as_object().expect("mcpServers");
+    assert_eq!(servers.keys().collect::<Vec<_>>(), ["mdgrid"]);
+    assert_eq!(servers["mdgrid"]["command"], "mdgrid");
+    assert_eq!(servers["mdgrid"]["args"], serde_json::json!(["--mcp"]));
+}
+
+// [stest -> req~ai.connector-bundle~1]
+#[test]
+fn test_ai_connector_bundle_manifest_runs_the_bundled_binary() {
+    // 拡張(MCP Bundle)のマニフェストは、同梱した実行ファイルを `--mcp` で起動し、版は crate と同じ。
+    let v = read_json("packaging/mcpb/manifest.json");
+    assert_eq!(v["name"], "mdgrid");
+    assert_eq!(v["version"], env!("CARGO_PKG_VERSION"));
+    assert_eq!(v["server"]["type"], "binary");
+    assert_eq!(
+        v["server"]["mcp_config"]["args"],
+        serde_json::json!(["--mcp"])
+    );
+    assert_eq!(
+        v["server"]["mcp_config"]["command"],
+        "${__dirname}/server/mdgrid"
+    );
+}
+
 /// 情報の文字列がちょうど `sh` の囲みの中身を、上から順に取り出す。
 #[cfg(unix)]
 fn sh_blocks(md: &str) -> Vec<String> {

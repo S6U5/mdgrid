@@ -1,4 +1,4 @@
-//! [ai.mcp-server][ai.mcp-tools][ai.mcp-update] `mdgrid <台帳> --mcp`: 標準入出力の MCP(JSON-RPC 2.0、1行1メッセージ)。
+//! [ai.mcp-server][ai.mcp-tools][ai.mcp-update][ai.mcp-places] `mdgrid <台帳> --mcp`: 標準入出力の MCP(JSON-RPC 2.0、1行1メッセージ)。
 //! 本物の実行ファイルに要求を書き、答えの行を読む。
 
 use std::io::{BufRead, BufReader, Write};
@@ -35,9 +35,14 @@ struct Server {
 
 impl Server {
     fn start(root: &Path) -> Server {
+        Server::start_in(root, root, &["notes/t", "--mcp"])
+    }
+
+    /// `cwd` のフォルダで、`args` を渡して起動する(設定の置き場は `root/cfg`)。
+    fn start_in(root: &Path, cwd: &Path, args: &[&str]) -> Server {
         let mut child = Command::new(env!("CARGO_BIN_EXE_mdgrid"))
-            .current_dir(root)
-            .args(["notes/t", "--mcp"])
+            .current_dir(cwd)
+            .args(args)
             .env("XDG_CONFIG_HOME", root.join("cfg"))
             .env("XDG_STATE_HOME", root.join("state"))
             .env("LANG", "en_US.UTF-8")
@@ -249,4 +254,115 @@ fn test_mcp_update_refuses_stale_rows() {
         outside
     );
     assert!(!root.join("notes/.mdgrid/proposals").exists());
+}
+
+/// 登録した表2つ: 「タスク」(分類「仕事」。`notes/t`)と「読書」(`books`。`title: Dune` のノート)。
+fn registered(name: &str, table_extra: &str) -> PathBuf {
+    let root = ledger(name, table_extra);
+    std::fs::create_dir_all(root.join("books")).unwrap();
+    std::fs::write(root.join("books/dune.md"), "---\ntitle: Dune\n---\n").unwrap();
+    std::fs::create_dir_all(root.join("cfg/mdgrid")).unwrap();
+    let toml_path = |p: PathBuf| p.to_string_lossy().replace('\\', "/");
+    std::fs::write(
+        root.join("cfg/mdgrid/places.toml"),
+        format!(
+            "[[place]]\nname = \"タスク\"\ngroup = \"仕事\"\npath = \"{}\"\n\n[[place]]\nname = \"読書\"\npath = \"{}\"\n",
+            toml_path(root.join("notes/t")),
+            toml_path(root.join("books")),
+        ),
+    )
+    .unwrap();
+    root
+}
+
+#[test]
+fn test_mcp_places_tables_lists_registered_tables() {
+    // [stest -> req~ai.mcp-places~1] パスを渡さない --mcp は、tables で登録の名前と分類を並べる。
+    let root = registered("places-tables", "");
+    let mut s = Server::start_in(&root, &root, &["--mcp"]);
+    init(&mut s);
+    let r = s.tool("tables", serde_json::json!({}));
+    let rows: Vec<serde_json::Value> = serde_json::from_str(&text(&r)).unwrap_or_default();
+    let tasks = rows.iter().find(|t| t["name"] == "タスク");
+    assert_eq!(
+        tasks.map(|t| t["group"].clone()),
+        Some("仕事".into()),
+        "{r}"
+    );
+    assert!(rows.iter().any(|t| t["name"] == "読書"), "{r}");
+}
+
+#[test]
+fn test_mcp_places_query_opens_the_registered_path() {
+    // [stest -> req~ai.mcp-places~1] query の table に登録の名前「読書」→ その登録のフォルダのノートだけが返る。
+    let root = registered("places-query", "");
+    let mut s = Server::start_in(&root, &root, &["--mcp"]);
+    init(&mut s);
+    let r = s.tool("query", serde_json::json!({"table": "読書"}));
+    let rows: Vec<serde_json::Value> = serde_json::from_str(&text(&r)).unwrap_or_default();
+    assert_eq!(rows.len(), 1, "{r}");
+    assert_eq!(rows[0]["title"], "Dune", "{r}");
+}
+
+#[test]
+fn test_mcp_places_unknown_name_is_an_error() {
+    // [stest -> req~ai.mcp-places~1] 登録に無い名前は、isError で登録してある名前を並べる。
+    let root = registered("places-unknown", "");
+    let mut s = Server::start_in(&root, &root, &["--mcp"]);
+    init(&mut s);
+    let r = s.tool("query", serde_json::json!({"table": "無い表"}));
+    assert_eq!(r["result"]["isError"], true, "{r}");
+    assert!(
+        text(&r).contains("タスク") && text(&r).contains("読書"),
+        "{r}"
+    );
+}
+
+#[test]
+fn test_mcp_places_missing_table_is_an_error() {
+    // [stest -> req~ai.mcp-places~1] table なしの query は、isError で table が要ることと登録の名前を並べる。
+    let root = registered("places-notable", "");
+    let mut s = Server::start_in(&root, &root, &["--mcp"]);
+    init(&mut s);
+    let r = s.tool("query", serde_json::json!({}));
+    assert_eq!(r["result"]["isError"], true, "{r}");
+    let t = text(&r);
+    assert!(
+        t.contains("table") && t.contains("タスク") && t.contains("読書"),
+        "{r}"
+    );
+}
+
+#[test]
+fn test_mcp_places_update_follows_the_ledger_of_the_place() {
+    // [stest -> req~ai.mcp-places~1] 登録の表への update は、その台帳の ai.write の列だけを書き、ほかは案にする。
+    let root = registered("places-update", "[table.ai]\nwrite = [\"status\"]\n");
+    let mut s = Server::start_in(&root, &root, &["--mcp"]);
+    init(&mut s);
+    let r = s.tool("query", serde_json::json!({"table": "タスク"}));
+    let rows: serde_json::Value = serde_json::from_str(&text(&r)).unwrap_or_default();
+    let (path, rev) = (rows[0]["path"].clone(), rows[0]["_rev"].clone());
+    let r = s.tool(
+        "update",
+        serde_json::json!({"table": "タスク", "reason": "見直す", "changes": [{"path": path, "_rev": rev, "status": "done", "due": "2026-12-20"}]}),
+    );
+    assert_ne!(r["result"]["isError"], true, "{r}");
+    assert_eq!(
+        std::fs::read_to_string(root.join("notes/t/a.md")).unwrap(),
+        A.replace("todo", "done")
+    );
+    let n = std::fs::read_dir(root.join("notes/.mdgrid/proposals")).map_or(0, Iterator::count);
+    assert_eq!(n, 1, "{r}");
+}
+
+#[test]
+fn test_mcp_without_places_opens_the_current_folder() {
+    // [stest -> req~ai.mcp-places~1] 登録が無ければ、パスを渡さない --mcp は今までどおり今のフォルダの表を並べる。
+    let root = ledger("places-none", "");
+    let mut s = Server::start_in(&root, &root.join("notes/t"), &["--mcp"]);
+    init(&mut s);
+    let r = s.tool("tables", serde_json::json!({}));
+    let rows: Vec<serde_json::Value> = serde_json::from_str(&text(&r)).unwrap_or_default();
+    assert_eq!(rows.len(), 1, "{r}");
+    assert_eq!(rows[0]["name"], "T", "{r}");
 }
