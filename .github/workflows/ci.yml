@@ -52,6 +52,19 @@ jobs:
       - uses: Swatinem/rust-cache@63fed3e2fecf6f7b51dc6f043341b79ef82a9ae7 # v2.9.2
       - run: cargo test --locked
 
+  musl:
+    # The static Linux binary of the releases (release.yml) still builds and starts.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+        with:
+          toolchain: stable
+          targets: x86_64-unknown-linux-musl
+      - uses: Swatinem/rust-cache@63fed3e2fecf6f7b51dc6f043341b79ef82a9ae7 # v2.9.2
+      - run: cargo build --locked --target x86_64-unknown-linux-musl
+      - run: target/x86_64-unknown-linux-musl/debug/mdgrid examples/studio/Tasks --count
+
   deny:
     runs-on: ubuntu-latest
     steps:

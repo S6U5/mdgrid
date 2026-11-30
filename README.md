@@ -33,7 +33,7 @@ Vim keys and arrow keys both work. Press `x` on any cell to see what you can do 
 
 ## Install
 
-Prebuilt binaries. Each release on the [GitHub Releases](https://github.com/S6U5/mdgrid/releases) page has archives for Linux (x86_64, aarch64), macOS (Intel, Apple silicon) and Windows (x86_64). Unpack one and put `mdgrid` on your `PATH`. The archive also holds shell completions (`completions/`) and a man page (`mdgrid.1`).
+Prebuilt binaries. Each release on the [GitHub Releases](https://github.com/S6U5/mdgrid/releases) page has archives for Linux (x86_64, aarch64), macOS (Intel, Apple silicon) and Windows (x86_64). The Linux archives named `-musl` are static binaries: they need no libc on the machine, so they also run on Alpine, old distributions and minimal containers. Unpack one and put `mdgrid` on your `PATH`. The archive also holds shell completions (`completions/`) and a man page (`mdgrid.1`).
 
 From crates.io. With Rust 1.90 or newer:
 

@@ -15,6 +15,7 @@
 - [長い URL をクリックすると途中までしか開かない](#長い-url-をクリックすると途中までしか開かない)
 - [フォルダを開くのが遅い](#フォルダを開くのが遅い)
 - [`mdgrid workspace` で workspace という名前のフォルダが開く](#mdgrid-workspace-で-workspace-という名前のフォルダが開く)
+- [コンテナの中のノートを開きたい](#コンテナの中のノートを開きたい)
 - [やり直したい](#やり直したい)
 
 ## セルの印は何?
@@ -85,6 +86,17 @@ URL のセルをクリックして選び、もう一度クリックしてくだ�
 ## `mdgrid workspace` で workspace という名前のフォルダが開く
 
 そのとおりの動きです。ワークスペースの操作は旗(`--workspaces`・`--add-to`・`--remove-from`・`--remove-workspace`・`--init-workspace`・`-w`)なので、`workspace` という名前のフォルダもほかのフォルダと同じに開きます。
+
+## コンテナの中のノートを開きたい
+
+コンテナの中で mdgrid を動かします。[Releases](https://github.com/S6U5/mdgrid/releases) の、名前に `-musl` の付いた Linux 版は静的リンクのビルドで、Alpine のような小さなコンテナにも、ファイル1つを置くだけで動きます。
+
+```sh
+docker cp mdgrid <コンテナ>:/usr/local/bin/mdgrid
+docker exec -it <コンテナ> mdgrid /notes
+```
+
+`-it` を付けると、手元のターミナルに表が出ます。ノートのフォルダを手元とコンテナでつないで(マウントして)あるなら、手元の mdgrid でふつうに開けます。
 
 ## やり直したい
 
