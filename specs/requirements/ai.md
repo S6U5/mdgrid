@@ -143,6 +143,35 @@
   - Then: `isError` が真で、何も書かず案も置かない。
 - Needs: stest
 
+#### パスを渡さない `mdgrid --mcp` は、登録した表(cli.places-store)があるとき、登録した表を名前で選んで読み書きする口になり、`tables` は登録の名前・分類・パス・ビューを並べ、ほかの道具は `table` に渡した登録の名前の表を、その登録のパス(とビュー)で開くべき
+`req~ai.mcp-places~1` P1
+- Rationale: AI のつなぎ先を、フォルダ1つでなく、その人の mdgrid(よく使う表の登録)にするため。つなぐ側の設定に台帳のパスを書かなくて済み、人が画面で開く表と同じ名前で AI も表を選べる
+- Acceptance:
+  - Given: places.toml に、名前「タスク」・分類「仕事」・フォルダ A と、名前「読書」・フォルダ B の2つの登録
+  - When: パスを渡さずに `--mcp` で起動し、`tables` を呼ぶ
+  - Then: 答えの JSON の並びに、`name` が「タスク」で `group` が「仕事」の行と、`name` が「読書」の行がある。
+- Acceptance:
+  - Given: 同じ登録で、フォルダ B に `title: Dune` のノート
+  - When: `query` を `{"table": "読書"}` で呼ぶ
+  - Then: 答えの行に `title` が Dune のノートがあり、フォルダ A のノートは無い。
+- Acceptance:
+  - Given: 同じ登録
+  - When: `query` の `table` に、登録に無い名前
+  - Then: `isError` が真で、登録してある名前を並べた理由。
+- Acceptance:
+  - Given: 同じ登録
+  - When: `query` を `table` なしで呼ぶ
+  - Then: `isError` が真で、`table` に登録の名前が要ることと、登録してある名前を並べた理由。
+- Acceptance:
+  - Given: 登録の「タスク」のフォルダ A の印に `[table.ai] write = ["status"]`、`status: todo`・`due: 2026-12-01` のノート
+  - When: `update` を `{"table": "タスク", "reason": "見直す", "changes": [{"path": <query の path>, "_rev": <query の _rev>, "status": "done", "due": "2026-12-20"}]}` で呼ぶ
+  - Then: ノートの status は done、due は元のまま。フォルダ A の台帳に案のファイルが1つ。
+- Acceptance:
+  - Given: places.toml に登録が無い
+  - When: ノートのフォルダで、パスを渡さずに `--mcp` で起動し、`tables` を呼ぶ
+  - Then: 今までどおり、今のフォルダの表が並ぶ。
+- Needs: stest
+
 ### AI に頼む
 
 #### 設定 `ask.command`(コマンドと引数の並び。既定は空)は全体の設定(config.toml)にだけ書け、ワークスペースの印に書いたものは警告して使わないべき
@@ -195,4 +224,45 @@
   - Then: `--propose` を使う手順と、案は人が画面の「AI の案を見る」で受けること、`--yes` は人が頼んだときだけであることがある。
 - Needs: stest
 
+### コネクタ(入れる形)
+
+#### リポの Claude Code のプラグインは、入れると mdgrid の MCP の口が AI のつなぎ先に足されるよう、パスを渡さない `mdgrid --mcp`(ai.mcp-places)を起動する MCP の設定を持つべき
+`req~ai.connector-plugin~1` P1
+- Rationale: MCP のつなぎ先を設定のファイルに手で書かずに、スキルと同じプラグインを入れるだけでつなげるようにするため。入れない人の mdgrid は変わらない。設定の置き場と形(プラグインの根の `.mcp.json` の `mcpServers`)は Claude Code のプラグインの決まり
+- Acceptance:
+  - Given: リポの Claude Code のプラグイン
+  - When: プラグインの根の `.mcp.json` を読む
+  - Then: `mcpServers` に名前 `mdgrid` のつなぎ先が1つあり、`command` が `mdgrid`、`args` が `["--mcp"]`。
+- Needs: stest
+
+#### リポは、Claude のデスクトップアプリに入れる拡張(MCP Bundle)のマニフェストを持ち、マニフェストは同梱した実行ファイルをパスを渡さない `--mcp` で起動し、版は crate の版と同じにするべき
+`req~ai.connector-bundle~1` P1
+- Rationale: 端末を使わない人も、拡張を1つ入れるだけで自分の mdgrid の表を AI につなげるようにするため。マニフェストの名前(`manifest.json`)と項目は MCP Bundle の決まり
+- Acceptance:
+  - Given: リポの拡張のマニフェスト
+  - When: 読む
+  - Then: `name` が `mdgrid`、`version` が crate の版と同じ、`server.type` が `binary`、`server.mcp_config.args` が `["--mcp"]` で、`server.mcp_config.command` が拡張の中の実行ファイルを指す。
+- Needs: stest
+
 ## 未確定事項
+
+### コネクタで AI に見せる表は、登録した表の全部か、印を付けた表だけか
+`tbd~connector-places-scope`
+- Decider: 人
+- Provisional: 登録した表の全部。コネクタは入れた人だけが使い(2026-11-30 の話「入れたい人だけ入れれば良い」)、直に書けるのは台帳ごとの `ai.write` の列だけで、既定はどの列も書かない
+- Basis: 印を付けた表だけにすると、places.toml に項目が1つ増え、登録のたびに決めることが増える
+
+### 登録の名前が2つの分類で重なるとき、AI はどう選ぶか
+`tbd~connector-places-duplicate`
+- Decider: 人
+- Provisional: `table` に「分類/名前」を渡せば選べる。名前だけを渡して重なっていれば、`isError` で「分類/名前」の候補を並べる
+
+### 拡張(MCP Bundle)に実行ファイルを同梱するか、入っている mdgrid を使うか
+`tbd~connector-bundle-binary`
+- Decider: 人
+- Provisional: 同梱する。デスクトップアプリから起動するとき、シェルの PATH が通っているとは限らない(MCP Bundle の文書に PATH の扱いが無い)。同梱すると、リリースで OS ごとに拡張を組む仕事が増え、パッケージマネージャーで入れた mdgrid と版がずれることがある
+
+### 拡張(MCP Bundle)をどの OS に出し、どこで配るか
+`tbd~connector-bundle-release`
+- Decider: 人
+- Provisional: macOS(Intel・Apple シリコン)と Windows(x86_64)の3つを、GitHub Releases に `.mcpb` として添える。リリースの組み立て(release.yml)は、この問いが決まってから足す。それまではマニフェストだけを置く

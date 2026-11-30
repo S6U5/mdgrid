@@ -4,11 +4,16 @@
 //! 道具は表の一覧・表の設定・行を読む・数える・点検・直すの6つ。読み書きは、mdgrid 自身の `--print`・`--count`・
 //! `--check`・`--apply … --propose` を、決まった引数で(シェルを通さずに)走らせて同じ道を通す(検査と書き戻しを
 //! 二重に持たない)。起動で渡した台帳のパスをいつも先頭に渡すので、その台帳の外は読み書きしない。
+//!
+//! パスを渡さずに起動して、登録した表(places.toml)があるときは、登録した表を名前で選ぶ口になる(ai.mcp-places)。
+//! `tables` は登録を並べ、ほかの道具は `table` の登録の名前から、その登録のパス(とビュー)を台帳として同じ道を通す。
 
 use std::ffi::OsString;
 use std::io::{BufRead, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, Stdio};
+
+use mdgrid::places::Place;
 
 /// 答えられる MCP の版(新しい順)。相手の版が無ければ先頭の版で答える。
 const VERSIONS: &[&str] = &["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
@@ -65,7 +70,23 @@ fn tools() -> serde_json::Value {
 }
 
 /// 標準入力の要求に答え続け、閉じたら終わる。
-pub(crate) fn serve(paths: &[PathBuf], table: Option<&str>, view: Option<&str>) -> ExitCode {
+/// `no_paths` は、起動でパスを渡さなかったこと(そのとき `paths` は今のフォルダ)。
+pub(crate) fn serve(
+    paths: &[PathBuf],
+    table: Option<&str>,
+    view: Option<&str>,
+    no_paths: bool,
+) -> ExitCode {
+    // ai.mcp-places: パスを渡さない起動は、登録した表があればそれを名前で選ぶ口にする(無ければ今までどおり今のフォルダ)。
+    let places = if no_paths {
+        mdgrid::config::config_path()
+            .as_deref()
+            .and_then(Path::parent)
+            .map(|dir| mdgrid::places::load(dir).0)
+            .unwrap_or_default()
+    } else {
+        Vec::new()
+    };
     let stdin = std::io::stdin();
     let mut out = std::io::stdout().lock();
     for line in stdin.lock().lines() {
@@ -75,7 +96,7 @@ pub(crate) fn serve(paths: &[PathBuf], table: Option<&str>, view: Option<&str>) 
         if line.trim().is_empty() {
             continue;
         }
-        if let Some(reply) = answer(&line, paths, table, view) {
+        if let Some(reply) = answer(&line, paths, table, view, &places) {
             if writeln!(out, "{reply}").and_then(|()| out.flush()).is_err() {
                 break;
             }
@@ -90,6 +111,7 @@ fn answer(
     paths: &[PathBuf],
     table: Option<&str>,
     view: Option<&str>,
+    places: &[Place],
 ) -> Option<serde_json::Value> {
     let msg: serde_json::Value = match serde_json::from_str(line) {
         Ok(v) => v,
@@ -137,7 +159,12 @@ fn answer(
                 .get("arguments")
                 .cloned()
                 .unwrap_or_else(|| serde_json::json!({}));
-            match call(name, &args, paths, table, view) {
+            let called = if places.is_empty() {
+                call(name, &args, paths, table, view)
+            } else {
+                call_place(name, &args, places)
+            };
+            match called {
                 Some((text, is_error)) => serde_json::json!({
                     "content": [{"type": "text", "text": text}],
                     "isError": is_error,
@@ -164,6 +191,87 @@ fn strings(v: Option<&serde_json::Value>) -> Vec<String> {
             .collect(),
         _ => Vec::new(),
     }
+}
+
+/// 登録した表の、AI に見せる名前。同じ名前が2つあれば「分類/名前」(tbd~connector-places-duplicate)。
+fn place_label(place: &Place, places: &[Place]) -> String {
+    let same = places.iter().filter(|p| p.name == place.name).count();
+    if same > 1 && !place.group.is_empty() {
+        format!("{}/{}", place.group, place.name)
+    } else {
+        place.name.clone()
+    }
+}
+
+/// 登録した表を名前で選ぶ口(ai.mcp-places)の道具: `tables` は登録を並べ、ほかは `table` の登録の表で走らせる。
+fn call_place(
+    name: &str,
+    args: &serde_json::Value,
+    places: &[Place],
+) -> Option<(String, bool)> {
+    let labels = || {
+        places
+            .iter()
+            .map(|p| place_label(p, places))
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    if name == "tables" {
+        // tbd~connector-places-scope: 登録した表の全部を見せる。
+        let rows: Vec<serde_json::Value> = places
+            .iter()
+            .map(|p| {
+                serde_json::json!({
+                    "name": place_label(p, places),
+                    "group": p.group,
+                    "path": p.path.to_string_lossy(),
+                    "view": p.view,
+                })
+            })
+            .collect();
+        return Some((serde_json::Value::Array(rows).to_string(), false));
+    }
+    if !tools().as_array().is_some_and(|t| t.iter().any(|x| x["name"] == name)) {
+        return None;
+    }
+    let Some(asked) = args.get("table").and_then(serde_json::Value::as_str) else {
+        return Some((
+            format!("table is required: pass the name of a registered table ({})", labels()),
+            true,
+        ));
+    };
+    // 名前そのままか「分類/名前」で選ぶ。名前だけで2つに当たれば、選ばずに候補を返す。
+    let hits: Vec<&Place> = places
+        .iter()
+        .filter(|p| p.name == asked || format!("{}/{}", p.group, p.name) == asked)
+        .collect();
+    let place = match hits.as_slice() {
+        [one] => *one,
+        [] => {
+            return Some((
+                format!("no registered table named {asked}. Registered tables: {}", labels()),
+                true,
+            ))
+        }
+        _ => {
+            return Some((
+                format!("{asked} matches several registered tables. Pick one of: {}", labels()),
+                true,
+            ))
+        }
+    };
+    // 登録のパスを台帳として、表の名前は渡さずに同じ道を通す(ビューは、渡されなければ登録のビュー)。
+    let mut rest = args.clone();
+    if let Some(map) = rest.as_object_mut() {
+        map.remove("table");
+    }
+    call(
+        name,
+        &rest,
+        std::slice::from_ref(&place.path),
+        None,
+        place.view.as_deref(),
+    )
 }
 
 /// 道具を走らせる: (答えの文, 誤りか)。知らない道具は None。

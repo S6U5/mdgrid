@@ -1157,7 +1157,10 @@ fn main() -> ExitCode {
             );
         }
         Ok(Command::Mcp(p)) => {
-            return mcp::serve(&p, table.as_deref(), opts.view.as_deref());
+            // ai.mcp-places: パスも `-w`・`--table`・セッションも渡さない起動だけが、登録した表を名前で選ぶ口になる。
+            let by_place =
+                no_paths && opts.workspace.is_none() && table.is_none() && session.is_none();
+            return mcp::serve(&p, table.as_deref(), opts.view.as_deref(), by_place);
         }
         Ok(Command::Count(p, filter)) => {
             let only = md_files(&p);

@@ -909,6 +909,13 @@ Chat tools without a shell connect through MCP. Add `mdgrid <ledger> --mcp` to t
 
 It offers six tools: list the tables (`tables`), show a table's settings (`describe`), read rows (`query`), count (`count`), check (`check`) and change values (`update`). `update` works like `--propose`: it writes only the columns you let AI change and leaves the rest as a proposal. The server runs on your machine only, never goes online, and never reads or writes outside the ledger you gave it.
 
+Start it with no path, `mdgrid --mcp`, and it connects to the tables you registered ([Register the tables you use and switch between them](#register-the-tables-you-use-and-switch-between-them)) instead of one ledger. `tables` lists the registered names and groups, and the other tools take a registered name ("Tasks", "Reading") as `table` and read or change that table. When two groups hold the same name, pick one with "group/name". Only the columns each ledger lets AI change are written. With nothing registered, it opens the current folder.
+
+Two ways connect it without writing settings by hand. Both affect only the people who install them; mdgrid itself stays as it is.
+
+- Claude Code: the bundled plugin (add this repository as a marketplace and install `mdgrid`) carries a setting that starts `mdgrid --mcp`, so the connection comes with the skills. `mdgrid` has to be on your PATH.
+- Claude desktop app: the manifest of an extension (MCP Bundle) lives in `packaging/mcpb/`. The packed `.mcpb` is not attached to releases yet.
+
 You can also ask an AI from mdgrid itself. Put the command to send requests to in the config (config.toml):
 
 ```toml
