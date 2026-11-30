@@ -284,7 +284,11 @@ fn test_mcp_places_tables_lists_registered_tables() {
     let r = s.tool("tables", serde_json::json!({}));
     let rows: Vec<serde_json::Value> = serde_json::from_str(&text(&r)).unwrap_or_default();
     let tasks = rows.iter().find(|t| t["name"] == "タスク");
-    assert_eq!(tasks.map(|t| t["group"].clone()), Some("仕事".into()), "{r}");
+    assert_eq!(
+        tasks.map(|t| t["group"].clone()),
+        Some("仕事".into()),
+        "{r}"
+    );
     assert!(rows.iter().any(|t| t["name"] == "読書"), "{r}");
 }
 
@@ -308,7 +312,10 @@ fn test_mcp_places_unknown_name_is_an_error() {
     init(&mut s);
     let r = s.tool("query", serde_json::json!({"table": "無い表"}));
     assert_eq!(r["result"]["isError"], true, "{r}");
-    assert!(text(&r).contains("タスク") && text(&r).contains("読書"), "{r}");
+    assert!(
+        text(&r).contains("タスク") && text(&r).contains("読書"),
+        "{r}"
+    );
 }
 
 #[test]
@@ -320,7 +327,10 @@ fn test_mcp_places_missing_table_is_an_error() {
     let r = s.tool("query", serde_json::json!({}));
     assert_eq!(r["result"]["isError"], true, "{r}");
     let t = text(&r);
-    assert!(t.contains("table") && t.contains("タスク") && t.contains("読書"), "{r}");
+    assert!(
+        t.contains("table") && t.contains("タスク") && t.contains("読書"),
+        "{r}"
+    );
 }
 
 #[test]

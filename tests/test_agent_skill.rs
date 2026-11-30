@@ -88,8 +88,14 @@ fn test_ai_connector_bundle_manifest_runs_the_bundled_binary() {
     assert_eq!(v["name"], "mdgrid");
     assert_eq!(v["version"], env!("CARGO_PKG_VERSION"));
     assert_eq!(v["server"]["type"], "binary");
-    assert_eq!(v["server"]["mcp_config"]["args"], serde_json::json!(["--mcp"]));
-    assert_eq!(v["server"]["mcp_config"]["command"], "${__dirname}/server/mdgrid");
+    assert_eq!(
+        v["server"]["mcp_config"]["args"],
+        serde_json::json!(["--mcp"])
+    );
+    assert_eq!(
+        v["server"]["mcp_config"]["command"],
+        "${__dirname}/server/mdgrid"
+    );
 }
 
 /// 情報の文字列がちょうど `sh` の囲みの中身を、上から順に取り出す。

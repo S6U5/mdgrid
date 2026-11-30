@@ -204,11 +204,7 @@ fn place_label(place: &Place, places: &[Place]) -> String {
 }
 
 /// 登録した表を名前で選ぶ口(ai.mcp-places)の道具: `tables` は登録を並べ、ほかは `table` の登録の表で走らせる。
-fn call_place(
-    name: &str,
-    args: &serde_json::Value,
-    places: &[Place],
-) -> Option<(String, bool)> {
+fn call_place(name: &str, args: &serde_json::Value, places: &[Place]) -> Option<(String, bool)> {
     let labels = || {
         places
             .iter()
@@ -231,12 +227,18 @@ fn call_place(
             .collect();
         return Some((serde_json::Value::Array(rows).to_string(), false));
     }
-    if !tools().as_array().is_some_and(|t| t.iter().any(|x| x["name"] == name)) {
+    if !tools()
+        .as_array()
+        .is_some_and(|t| t.iter().any(|x| x["name"] == name))
+    {
         return None;
     }
     let Some(asked) = args.get("table").and_then(serde_json::Value::as_str) else {
         return Some((
-            format!("table is required: pass the name of a registered table ({})", labels()),
+            format!(
+                "table is required: pass the name of a registered table ({})",
+                labels()
+            ),
             true,
         ));
     };
@@ -249,13 +251,19 @@ fn call_place(
         [one] => *one,
         [] => {
             return Some((
-                format!("no registered table named {asked}. Registered tables: {}", labels()),
+                format!(
+                    "no registered table named {asked}. Registered tables: {}",
+                    labels()
+                ),
                 true,
             ))
         }
         _ => {
             return Some((
-                format!("{asked} matches several registered tables. Pick one of: {}", labels()),
+                format!(
+                    "{asked} matches several registered tables. Pick one of: {}",
+                    labels()
+                ),
                 true,
             ))
         }
