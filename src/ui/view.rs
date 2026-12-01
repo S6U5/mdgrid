@@ -203,6 +203,12 @@ fn label_width(app: &App, visible: &[&RowId], max: usize) -> usize {
                 .flatten()
                 .map(|g| width(&ghost_text(app, g))),
         )
+        // navigation.parent-child-away-fold: 下の行を畳んだ薄い行(添えた先の行が見えていない)の名前も入れる。
+        .chain(
+            (app.top..app.top + app.data_height())
+                .filter_map(|i| app.ghost_at(i))
+                .map(|g| width(&ghost_text(app, g))),
+        )
         .chain([head])
         // BV-14: 集計の行の見出し(集計の無いビューでは数えない。幅は変わらない)。
         .chain((summary_rows(app) > 0).then(|| width(Msg::SummaryRow.text())))
@@ -475,6 +481,18 @@ pub(crate) fn tree_mark_at(app: &App, row: &RowId, x: usize) -> bool {
     };
     let x0 = layout(app).label_x() + width(&text[..at]);
     (x0..x0 + 2).contains(&x)
+}
+
+/// navigation.parent-child-away-fold: 画面の (x, y) が、添えた薄い行の ▾/▸ の印の上なら、その行の親。
+pub(crate) fn ghost_mark_at(app: &App, x: u16, y: u16) -> Option<RowId> {
+    let (x, y) = (x as usize, y as usize);
+    let dy = data_y(app);
+    if y < dy || y >= dy + app.data_height() {
+        return None;
+    }
+    let g = app.ghost_at(super::rows::slot_at(app, y - dy)?)?;
+    let x0 = layout(app).label_x() + g.depth * 2;
+    (x0..x0 + 2).contains(&x).then(|| g.row.clone())
 }
 
 pub(crate) fn pending_color(mode: ColorMode) -> Option<Color> {

@@ -1752,6 +1752,8 @@ StarterMulti = "Anlegen nicht möglich: mehrere Ordner sind geöffnet (einen Ord
 KeyRelationMap = "Beziehungskarte"
 TreeOff = "Zeilen sind nicht nach Eltern angeordnet (in den Ansichtseinstellungen einschalten, {0})"
 TreeNoKids = "Diese Zeile hat keine Unterzeilen"
+## navigation.parent-child-away-fold: {0} は親の名前、{1} は畳むキー。
+TreeAwayFolded = "Zeilen unter {0} eingeklappt. Zum Öffnen ▸ anklicken oder {1} in der Zeile von {0} drücken"
 NewChildNoRow = "Erst die Zeile (eine Notiz) wählen, unter der die Unternotiz entstehen soll"
 KeyToggleTree = "Unterzeilen zuklappen"
 KeyRelOpen = "Tabelle öffnen"

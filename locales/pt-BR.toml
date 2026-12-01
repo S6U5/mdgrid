@@ -1752,6 +1752,8 @@ StarterMulti = "não foi possível criar: várias pastas estão abertas (abra um
 KeyRelationMap = "Mapa de relações"
 TreeOff = "As linhas não estão organizadas por pai (ative nos ajustes da visão, {0})"
 TreeNoKids = "Esta linha não tem linhas filhas"
+## navigation.parent-child-away-fold: {0} は親の名前、{1} は畳むキー。
+TreeAwayFolded = "Linhas sob {0} recolhidas. Para abrir, clique em ▸ ou pressione {1} na linha de {0}"
 NewChildNoRow = "Selecione primeiro a linha (uma nota) onde criar a filha"
 KeyToggleTree = "Recolher linhas filhas"
 KeyRelOpen = "Abrir tabela"

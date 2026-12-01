@@ -1752,6 +1752,8 @@ StarterMulti = "création impossible : plusieurs dossiers sont ouverts (ouvrir u
 KeyRelationMap = "Carte des relations"
 TreeOff = "Les lignes ne sont pas organisées par parent (l'activer dans les réglages de vue, {0})"
 TreeNoKids = "Cette ligne n'a pas de lignes enfants"
+## navigation.parent-child-away-fold: {0} は親の名前、{1} は畳むキー。
+TreeAwayFolded = "Lignes sous {0} repliées. Pour les rouvrir, cliquez sur ▸ ou appuyez sur {1} sur la ligne de {0}"
 NewChildNoRow = "Sélectionnez d'abord la ligne (une note) sous laquelle créer l'enfant"
 KeyToggleTree = "Replier les lignes enfants"
 KeyRelOpen = "Ouvrir la table"

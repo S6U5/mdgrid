@@ -1752,6 +1752,8 @@ StarterMulti = "無法建立：開啟了多個資料夾（請開啟單一資料�
 KeyRelationMap = "關聯圖"
 TreeOff = "列未依父項排列（請在檢視設定 {0} 中開啟）"
 TreeNoKids = "此列沒有子列"
+## navigation.parent-child-away-fold: {0} は親の名前、{1} は畳むキー。
+TreeAwayFolded = "已摺疊 {0} 之下的列。要展開，請點擊 ▸，或在 {0} 的列上按 {1}"
 NewChildNoRow = "請先選擇要新增子筆記的列(筆記列)"
 KeyToggleTree = "收合子列"
 KeyRelOpen = "開啟表格"

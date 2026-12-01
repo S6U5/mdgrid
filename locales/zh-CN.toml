@@ -1751,6 +1751,8 @@ StarterMulti = "无法创建：打开了多个文件夹（请打开一个文件�
 KeyRelationMap = "关系图"
 TreeOff = "行没有按父项排列（请在视图设置 {0} 中开启）"
 TreeNoKids = "此行没有子行"
+## navigation.parent-child-away-fold: {0} は親の名前、{1} は畳むキー。
+TreeAwayFolded = "已折叠 {0} 下的行。要展开，请点击 ▸，或在 {0} 的行上按 {1}"
 NewChildNoRow = "请先选择要添加子笔记的行(笔记行)"
 KeyToggleTree = "折叠子行"
 KeyRelOpen = "打开表格"

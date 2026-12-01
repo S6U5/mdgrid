@@ -987,8 +987,23 @@ impl App {
         let Some(r) = self.cur_row() else {
             return;
         };
-        if !self.tree.get(&r).is_some_and(|n| n.has_kids) {
-            self.message = Some(Msg::TreeNoKids.into());
+        // navigation.parent-child-away-fold: 子が別のまとまりにしか無い親(そこでは薄い行)も、本物の行で畳める。
+        let has_kids = self.tree.get(&r).is_some_and(|n| n.has_kids)
+            || self.tree.values().any(|n| n.parent.as_ref() == Some(&r));
+        if !has_kids {
+            // 子の無い行の親が薄い行なら、その親を畳む(薄い行は選べないので、子の側から畳む口)。
+            match self.away_parent(&r) {
+                Some(p) => {
+                    self.toggle_away(&p);
+                    let key = self.key_of(
+                        super::keymap::Mode::Table,
+                        super::keymap::Action::ToggleTree,
+                    );
+                    let name = self.src.label(&p);
+                    self.message = Some(Msg::TreeAwayFolded.fill(&[&name, &key]));
+                }
+                None => self.message = Some(Msg::TreeNoKids.into()),
+            }
             return;
         }
         if !self.tree_folded.remove(&r) {
@@ -999,6 +1014,43 @@ impl App {
             (0..self.slots.len()).find(|&i| self.slot_key(i) == Some(SlotKey::Row(r.clone())))
         {
             self.row = i;
+        }
+        self.scroll_into_view();
+    }
+
+    /// navigation.parent-child-away-fold: 行 `r` の親が、`r` のまとまりに薄い行として添えた親(今の表の別の
+    /// まとまりの行)なら、その親。
+    fn away_parent(&self, r: &RowId) -> Option<RowId> {
+        let p = self.tree.get(r)?.parent.clone()?;
+        let group_of = |x: &RowId| {
+            let i = self.rows.iter().position(|y| y == x)?;
+            self.groups.iter().position(|(_, range)| range.contains(&i))
+        };
+        (group_of(r)? != group_of(&p)?).then_some(p)
+    }
+
+    /// navigation.parent-child-away-fold: 薄い行として添えた親 `p` の下を畳む・開く。選んでいた行が隠れたら、
+    /// 薄い行のすぐ下(無ければ上)の選べる行へ移る。
+    pub(crate) fn toggle_away(&mut self, p: &RowId) {
+        let old_key = self.slot_key(self.row);
+        let old_row = self.row;
+        if !self.tree_folded.remove(p) {
+            self.tree_folded.insert(p.clone());
+        }
+        self.build_slots();
+        let kept = old_key
+            .and_then(|k| (0..self.slots.len()).find(|&i| self.slot_key(i).as_ref() == Some(&k)));
+        if let Some(i) = kept {
+            self.row = i;
+        } else {
+            // 選んでいた行にいちばん近い、`p` の薄い行から選べる行へ。
+            let ghost = (0..self.slots.len())
+                .filter(|&i| self.ghost_at(i).is_some_and(|g| g.row == *p))
+                .min_by_key(|&i| i.abs_diff(old_row));
+            self.row = ghost
+                .unwrap_or(old_row)
+                .min(self.slots.len().saturating_sub(1));
+            self.step_off_gap(1);
         }
         self.scroll_into_view();
     }

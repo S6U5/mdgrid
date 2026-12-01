@@ -880,6 +880,31 @@
   - Then: 印の一覧の「行の左」に `^` と、別のまとまりにある親を添えた行である旨が出る。
 - Needs: utest
 
+#### 別のまとまりにある親を添えた薄い行(navigation.parent-child-away-mark)の下の子孫も、薄い行の ▾・▸ のクリック、その下の子の無い行での `Z`、親の本物の行での `Z` で畳む・開けるべき
+`req~navigation.parent-child-away-fold~1` P1
+- Rationale: 薄い行は選べず、親の本物の行は自分のまとまりに子がいないので、親と子でグループ分けの値が違うと子を畳む口がどこにも無かった(2026-12-01 に人が「その場合は子タスクを閉じられないので直してほしい」と言った)。薄い行は選べないままにし(navigation.parent-child-away-mark)、印のクリックと、選べる行からの `Z` を口にする
+- Acceptance:
+  - Given: status が doing の「設計」、`parent: "[[設計]]"` で status が todo の「画面」と「API」がある表を、status でグループ分けし、親子をオン
+  - When: todo のまとまりの薄い「設計」の行の ▾ をクリック
+  - Then: todo のまとまりは薄い `▸ 設計 (2)` の行だけになり、「画面」と「API」は出ない。
+- Acceptance:
+  - Given: 同じ表で、薄い「設計」の下を畳んである
+  - When: 薄い「設計」の行の ▸ をクリック
+  - Then: 薄い `▾ 設計 (2)` の下に「画面」と「API」が戻る。
+- Acceptance:
+  - Given: 同じ表で「画面」を選んでいる
+  - When: `Z`
+  - Then: todo のまとまりは薄い `▸ 設計 (2)` の行だけになり、選びは todo のまとまりの見出しへ移る。
+- Acceptance:
+  - Given: 同じ表で、doing のまとまりの「設計」を選んでいる
+  - When: `Z`
+  - Then: todo のまとまりは薄い `▸ 設計 (2)` の行だけになり、選びは「設計」のまま。もう一度 `Z` で「画面」と「API」が戻る。
+- Acceptance:
+  - Given: 同じ表
+  - When: 薄い「設計」の行の名前の字をクリック
+  - Then: 何も畳まれず、選びも変わらない。
+- Needs: utest
+
 #### 親子のオン・オフとキーは、ビューの設定として反映で効くべき
 `req~navigation.parent-child-apply~1` P1
 - Acceptance:

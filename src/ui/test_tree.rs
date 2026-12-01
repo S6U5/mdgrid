@@ -707,3 +707,114 @@ fn test_gantt_name_indent_same_as_table() {
     assert!(l.contains("│       1.1.1 部品"), "{l:?}");
     assert_eq!(l.matches("1.1.1").count(), 1, "{l:?}");
 }
+
+/// 画面の名前の欄から、todo のまとまりの見出しより下の(左の端, 名前)を返す。
+fn todo_lines(a: &App) -> Vec<(String, String)> {
+    let got = slot_lines(a);
+    let at = got
+        .iter()
+        .position(|(l, n)| l == "#" && n.contains("todo"))
+        .unwrap_or_else(|| panic!("{got:?}"));
+    got[at + 1..]
+        .iter()
+        .map(|(l, n)| (l.trim().to_string(), n.clone()))
+        .collect()
+}
+
+/// 薄い行の ▾/▸ の印の画面の位置。
+fn ghost_mark_xy(a: &App) -> (u16, u16) {
+    let k = (0..a.slots.len())
+        .find(|&k| line_of_slot_is_ghost(a, k))
+        .expect("薄い行が無い");
+    let y = (super::view::data_y(a) + k) as u16;
+    (super::view::layout(a).label_x() as u16, y)
+}
+
+/// 名前が `name` の行を選ぶ。
+fn select(a: &mut App, name: &str) {
+    let i = (0..a.slots.len())
+        .find(|&i| {
+            matches!(a.slots[i], super::grid::Slot::Row(r)
+                if std::path::Path::new(&a.rows[r].0).file_stem() == Some(name.as_ref()))
+        })
+        .unwrap_or_else(|| panic!("{name} の行が無い"));
+    a.row = i;
+}
+
+// [utest -> req~navigation.parent-child-away-fold~1]
+/// 薄い親の行の ▾ をクリックすると、その下の子が隠れて ▸ になり、もう一度のクリックで戻る。
+#[test]
+fn test_away_click_mark_folds_and_unfolds() {
+    let (_t, mut a) = across_groups("nv27awayfold1");
+    tree_on(&mut a);
+    group_by_status(&mut a);
+    let (x, y) = ghost_mark_xy(&a);
+    a.click(x, y);
+    assert_eq!(
+        todo_lines(&a),
+        [("^".to_string(), "▸ 設計 (2)".to_string())]
+    );
+    let (x, y) = ghost_mark_xy(&a);
+    a.click(x + 1, y);
+    let mut todo = todo_lines(&a);
+    assert_eq!(todo[0], ("^".to_string(), "▾ 設計 (2)".to_string()));
+    todo[1..].sort_unstable();
+    assert_eq!(
+        todo[1..],
+        [
+            (String::new(), "    API".to_string()),
+            (String::new(), "    画面".to_string())
+        ]
+    );
+}
+
+// [utest -> req~navigation.parent-child-away-fold~1]
+/// 薄い親の下の「画面」で Z を押すと、薄い「設計」の下が畳まれ、選びは選べる行(todo の見出し)へ移る。
+#[test]
+fn test_away_shift_z_on_child_folds_the_context_parent() {
+    let (_t, mut a) = across_groups("nv27awayfold2");
+    tree_on(&mut a);
+    group_by_status(&mut a);
+    select(&mut a, "画面");
+    ch(&mut a, 'Z');
+    assert_eq!(
+        todo_lines(&a),
+        [("^".to_string(), "▸ 設計 (2)".to_string())]
+    );
+    let head = (0..a.slots.len())
+        .rev()
+        .find(|&k| matches!(a.slots[k], super::grid::Slot::Head(_)))
+        .unwrap();
+    assert_eq!(a.row, head);
+}
+
+// [utest -> req~navigation.parent-child-away-fold~1]
+/// doing のまとまりの本物の「設計」で Z を押すと、todo のまとまりの薄い「設計」の下が畳まれ、もう一度で開く。選びは「設計」のまま。
+#[test]
+fn test_away_shift_z_on_the_real_parent_folds_and_unfolds() {
+    let (_t, mut a) = across_groups("nv27awayfold3");
+    tree_on(&mut a);
+    group_by_status(&mut a);
+    select(&mut a, "設計");
+    ch(&mut a, 'Z');
+    assert_eq!(
+        todo_lines(&a),
+        [("^".to_string(), "▸ 設計 (2)".to_string())]
+    );
+    assert!(on(&a, "設計"));
+    ch(&mut a, 'Z');
+    assert_eq!(todo_lines(&a).len(), 3);
+    assert!(on(&a, "設計"));
+}
+
+// [utest -> req~navigation.parent-child-away-fold~1]
+/// 薄い親の行の名前の字のクリックは、畳まない。
+#[test]
+fn test_away_click_on_the_name_does_not_fold() {
+    let (_t, mut a) = across_groups("nv27awayfold4");
+    tree_on(&mut a);
+    group_by_status(&mut a);
+    let (x, y) = ghost_mark_xy(&a);
+    a.click(x + 3, y);
+    assert_eq!(todo_lines(&a).len(), 3);
+}

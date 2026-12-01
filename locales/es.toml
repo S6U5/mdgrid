@@ -1752,6 +1752,8 @@ StarterMulti = "no se puede crear: hay varias carpetas abiertas (abra una carpet
 KeyRelationMap = "Mapa de relaciones"
 TreeOff = "Las filas no están organizadas por padre (actívelo en los ajustes de vista, {0})"
 TreeNoKids = "Esta fila no tiene filas hijas"
+## navigation.parent-child-away-fold: {0} は親の名前、{1} は畳むキー。
+TreeAwayFolded = "Se plegaron las filas bajo {0}. Para abrirlas, haga clic en ▸ o pulse {1} en la fila de {0}"
 NewChildNoRow = "Primero selecciona la fila (una nota) a la que añadir la nota hija"
 KeyToggleTree = "Plegar las filas hijas"
 KeyRelOpen = "Abrir tabla"

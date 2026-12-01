@@ -1752,6 +1752,8 @@ StarterMulti = "cannot create: several folders are open (open one folder or a .b
 KeyRelationMap = "Relation map"
 TreeOff = "Rows are not arranged by parent (turn it on in the view settings, {0})"
 TreeNoKids = "This row has no child rows"
+## navigation.parent-child-away-fold: {0} は親の名前、{1} は畳むキー。
+TreeAwayFolded = "Folded the rows under {0}. To open them, click ▸ or press {1} on the row of {0}"
 NewChildNoRow = "Select the row (a note) to add a child to first"
 KeyToggleTree = "Fold child rows"
 KeyRelOpen = "Open table"
