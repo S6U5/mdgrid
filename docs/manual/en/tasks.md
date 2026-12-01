@@ -831,7 +831,14 @@ In the screen, **Create a ledger from a starter** in the command palette (`:`) d
 
 `tasks-ai` is a ledger for work shared between people and AI agents. A task's `actor` (human, ai or both) splits it into the "People only" and "AI only" tabs, and the charts by status and by actor (`P`), the Gantt (`C`) and the Kanban (`B`) open as they are. A new task asks who does it, the start date, the due date, the priority, tags and a URL; setting its status to `doing` fills the start date with today when it is empty, and `done` fills the done date. A second table, "Routines", holds repeating work; the task for one round links to it from its `routine` column (switch tables with `w` or the table name in the breadcrumb, and press `R` to see the links). mdgrid does not create the next round: a person or an agent adds it, for example with `--new-note`.
 
-Instead of copying a whole starter, a ledger's marker can just name the starter it is based on. What you write in the marker always wins, and the starter fills in the rest. When a newer mdgrid ships a newer starter, the new content takes effect without rewriting the marker.
+`--init-workspace --starter` copies the whole starter, so editing the starter later does not change a ledger you already made. If you keep improving a starter while you use it, add `--follow`. The marker then holds only the name of the starter it is based on, and the starter's current content is layered under it every time the ledger opens. What you write in the marker always wins, and the starter fills in the rest. When you edit the starter (or, for a built-in one, upgrade mdgrid), the new content takes effect without rewriting the marker, and your own overrides stay.
+
+```sh
+mdgrid ~/notes/work --init-workspace --starter tasks --follow
+mdgrid ~/notes/work --init-workspace --starter tasks --option ai    # options create the same kind of ledger
+```
+
+The marker it writes looks like this. Add your own settings below it.
 
 ```toml
 # <ledger>/.mdgrid/workspace.toml
@@ -844,11 +851,13 @@ starter_lang = "en"       # fix the language of the table and view names (defaul
 values = ["p1", "p2", "p3", "p4"]
 ```
 
-Tables and views are matched by name: items you write in a view of the same name change only those items, and a view with a new name is added after the starter's. If the starter or an option cannot be found, mdgrid prints one warning line and opens with what the marker itself says. For now you write this kind of marker by hand (`--init-workspace --starter` still copies everything).
+Tables and views are matched by name: items you write in a view of the same name change only those items, and a view with a new name is added after the starter's. If the starter or an option cannot be found, mdgrid prints one warning line and opens with what the marker itself says. Note templates are not copied into the ledger, but new notes still use the starter's template. Put your own template at the same path in the ledger and that one is used instead.
+
+A ledger made this way looks right only on a machine that has the starter. For a ledger you hand to someone without it, leave `--follow` out and copy everything. To turn a copied ledger into this form later, write `starter = "<name>"` at the top of its marker and delete the lines that are the same as the starter's. Ledgers created from the palette on the screen are still copied in full for now.
 
 Your own starters live in the config folder under `starters/<name>/`, in the same shape as the built-in ones (`starter.toml`, `ledger/`, `samples/`). The quickest way to make one is to copy the `.mdgrid/` of a ledger you like into `ledger/`. Only the marker and the templates go in, never your notes, so a ledger you have shaped becomes the template for the next one. The list and the palette show your own starters first, marked (yours).
 
-To keep a starter in your dotfiles and use it on every machine, link the starter's whole folder. A link to the folder is read, but links to the files inside it are not followed.
+To keep a starter in your dotfiles and use it on every machine, link the starter's whole folder. A link to the folder is read, but links to the files inside it are not followed. With ledgers made with `--follow`, editing the starter in your dotfiles and syncing it to each machine is all it takes for every ledger to pick up the change.
 
 ## Use with other commands
 

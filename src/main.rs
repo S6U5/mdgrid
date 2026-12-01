@@ -258,6 +258,12 @@ struct Cli {
     /// --starter で、見本のノートも入れる(ST-4)
     #[arg(long, requires = "starter")]
     with_samples: bool,
+    /// --starter で、スターターを写さずに印に名前だけを書き、スターターの直しが効き続ける台帳を作る(starter.follow-init)
+    #[arg(long, requires = "starter")]
+    follow: bool,
+    /// --starter で、スターターのオプションを付ける(何度でも。--follow と同じ形で作る)
+    #[arg(long, value_name = Msg::ValueName.ja(), requires = "starter")]
+    option: Vec<String>,
     /// スターターの一覧(名前と1行の説明)を出す(ST-3)
     #[arg(long, conflicts_with_all = ["print", "pick", "apply", "workspaces", "add_to", "remove_from", "remove_workspace", "init_workspace"])]
     starters: bool,
@@ -476,7 +482,12 @@ impl Cli {
             } else if self.init_workspace {
                 Command::Workspace(ws_cli::Op::Init(
                     paths,
-                    self.starter.map(|s| (s, self.with_samples)),
+                    self.starter.map(|name| ws_cli::FromStarter {
+                        name,
+                        with_samples: self.with_samples,
+                        follow: self.follow,
+                        options: self.option,
+                    }),
                 ))
             } else if let Some(name) = self.new_note {
                 Command::NewNote(paths, name, self.set)
@@ -531,6 +542,7 @@ impl Cli {
             (self.workspaces, "--workspaces"),
             (self.init_workspace, "--init-workspace"),
             (self.with_samples, "--with-samples"),
+            (self.follow, "--follow"),
             (self.starters, "--starters"),
             (self.recent, "--recent"),
         ] {
@@ -570,6 +582,9 @@ impl Cli {
             if let Some(v) = v {
                 out.push(format!("{flag}={v}").into());
             }
+        }
+        for o in &self.option {
+            out.push(format!("--option={o}").into());
         }
         for s in &self.sort {
             out.push(format!("--sort={s}").into());

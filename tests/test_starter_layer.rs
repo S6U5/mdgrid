@@ -311,3 +311,218 @@ fn test_builtin_tasks_options_read_without_warnings() {
         assert!(found.contains(": priority: "), "{lang}: {found}");
     }
 }
+
+/// スターター kb(印・雛形・オプション who と ext・見本1つ)だけを置く。台帳はまだ無い。
+fn starter_only(tag: &str) -> TempDir {
+    let t = TempDir::new(tag);
+    let s = starter_dir(t.path());
+    put(&s.join("ledger/.mdgrid/workspace.toml"), STARTER);
+    put(&s.join("ledger/.mdgrid/templates/card.md"), "# {name}\n");
+    put(&s.join("options/who.toml"), OPTION);
+    put(
+        &s.join("options/ext.toml"),
+        "[rules.size]\nvalues = [\"s\", \"l\"]\n",
+    );
+    put(
+        &s.join("samples/cards/first.md"),
+        "---\nstatus: todo\n---\n",
+    );
+    t
+}
+
+/// 台帳 `L` の下のファイル(根からの相対パス。名前の順)。
+fn files_under(root: &Path) -> Vec<String> {
+    fn walk(base: &Path, dir: &Path, out: &mut Vec<String>) {
+        for e in std::fs::read_dir(dir).unwrap().flatten() {
+            let p = e.path();
+            if p.is_dir() {
+                walk(base, &p, out);
+            } else {
+                let rel = p.strip_prefix(base).unwrap();
+                out.push(rel.to_string_lossy().replace('\\', "/"));
+            }
+        }
+    }
+    let mut out = Vec::new();
+    walk(root, root, &mut out);
+    out.sort();
+    out
+}
+
+#[test]
+fn test_follow_writes_only_a_marker_that_names_the_starter() {
+    // [stest -> req~starter.follow-init~1] --follow で作ると、できるファイルは印の1つだけ。印は starter = "kb" を持ち、スターターの表や値の候補は写さず、雛形も写さない。
+    let t = starter_only("follow");
+    let h = t.path();
+    let made = lines(
+        run(h, &["L", "--init-workspace", "--starter", "kb", "--follow"]),
+        "作る",
+    );
+    assert_eq!(made.len(), 1, "{made:?}");
+    assert!(made[0].contains("workspace.toml"), "{made:?}");
+    assert_eq!(files_under(&h.join("L")), [".mdgrid/workspace.toml"]);
+    let text = std::fs::read_to_string(marker(h)).unwrap();
+    assert!(text.lines().any(|l| l == "starter = \"kb\""), "{text}");
+    for copied in ["[[table]]", "[rules", "[new_note]"] {
+        assert!(!text.contains(copied), "{copied} を写した: {text}");
+    }
+}
+
+#[test]
+fn test_followed_ledger_takes_starter_edits_and_keeps_own_overrides() {
+    // [stest -> req~starter.follow-init~1] --follow で作った台帳の印に自分の上書きを書き足し、スターターにビュー Later を足す → Later が使え、優先度の候補は自分の high・low のままで、印のバイトは書き足したときと同じ。
+    let t = starter_only("follow-update");
+    let h = t.path();
+    lines(
+        run(h, &["L", "--init-workspace", "--starter", "kb", "--follow"]),
+        "作る",
+    );
+    let mine = format!(
+        "{}\n[rules.priority]\nvalues = [\"high\", \"low\"]\n",
+        std::fs::read_to_string(marker(h)).unwrap()
+    );
+    put(&marker(h), &mine);
+    put(
+        &h.join("L/cards/a.md"),
+        "---\nstatus: todo\npriority: high\n---\n",
+    );
+    put(
+        &h.join("L/cards/b.md"),
+        "---\nstatus: todo\npriority: p1\n---\n",
+    );
+    let newer = format!(
+        "{STARTER}\n[[table.base.views]]\ntype = \"table\"\nname = \"Later\"\norder = [\"priority\"]\n"
+    );
+    put(
+        &starter_dir(h).join("ledger/.mdgrid/workspace.toml"),
+        &newer,
+    );
+    assert_eq!(
+        lines(run(h, &["L", "--print", "--view", "Later"]), "Later")[0],
+        "priority"
+    );
+    // 候補が high・low なら、違反は b.md の p1 の1件だけ(スターターの p1・p2 が効いていれば a.md の high が違反になる)。
+    let o = run(h, &["L", "--check"]);
+    let found = out(&o);
+    let rows: Vec<&str> = found.lines().collect();
+    assert_eq!(rows.len(), 1, "{found}");
+    assert!(rows[0].contains("b.md"), "{found}");
+    assert_eq!(std::fs::read_to_string(marker(h)).unwrap(), mine);
+}
+
+#[test]
+fn test_follow_with_samples_writes_samples_but_no_templates() {
+    // [stest -> req~starter.follow-init~1] --follow --with-samples は、印と見本のノートを作り、本文の雛形は作らない。
+    let t = starter_only("follow-samples");
+    let h = t.path();
+    let args = [
+        "L",
+        "--init-workspace",
+        "--starter",
+        "kb",
+        "--follow",
+        "--with-samples",
+    ];
+    lines(run(h, &args), "作る");
+    assert_eq!(
+        files_under(&h.join("L")),
+        [".mdgrid/workspace.toml", "cards/first.md"]
+    );
+}
+
+#[test]
+fn test_follow_never_overwrites_an_existing_marker() {
+    // [stest -> req~starter.follow-init~1, req~starter.init-no-overwrite~2] 印が既にあるフォルダに --follow で作ろうとすると、理由1行と終了コード 2 で、既にある印のバイトは変わらない。
+    let t = starter_only("follow-exists");
+    let h = t.path();
+    put(&marker(h), "name = \"mine\"\n");
+    let o = run(h, &["L", "--init-workspace", "--starter", "kb", "--follow"]);
+    assert_eq!(o.status.code(), Some(2));
+    assert_eq!(err_lines(&o).len(), 1, "{:?}", err_lines(&o));
+    assert_eq!(
+        std::fs::read_to_string(marker(h)).unwrap(),
+        "name = \"mine\"\n"
+    );
+}
+
+#[test]
+fn test_option_flags_create_a_following_ledger_with_those_options() {
+    // [stest -> req~starter.pick-options-cli~3] --option who --option ext(--follow なし)で作ると、印に starter = "kb" と options = ["who", "ext"] の行があり、who が足す actor の列とビュー AI が使える。
+    let t = starter_only("follow-option");
+    let h = t.path();
+    let args = [
+        "L",
+        "--init-workspace",
+        "--starter",
+        "kb",
+        "--option",
+        "who",
+        "--option",
+        "ext",
+    ];
+    lines(run(h, &args), "作る");
+    let text = std::fs::read_to_string(marker(h)).unwrap();
+    assert!(text.lines().any(|l| l == "starter = \"kb\""), "{text}");
+    assert!(
+        text.lines().any(|l| l == "options = [\"who\", \"ext\"]"),
+        "{text}"
+    );
+    let o = run(h, &["L", "--print"]);
+    assert_eq!(err_lines(&o), Vec::<String>::new());
+    assert_eq!(out(&o).lines().next(), Some("status,priority,actor"));
+    assert_eq!(
+        lines(run(h, &["L", "--print", "--view", "AI"]), "AI")[0],
+        "status"
+    );
+}
+
+#[test]
+fn test_unknown_option_flag_creates_nothing() {
+    // [stest -> req~starter.pick-options-cli~3] スターターに無い --option nope があると、nope を言う理由1行と終了コード 2 で、フォルダもファイルも作られない。
+    let t = starter_only("follow-option-unknown");
+    let h = t.path();
+    let args = [
+        "L",
+        "--init-workspace",
+        "--starter",
+        "kb",
+        "--option",
+        "who",
+        "--option",
+        "nope",
+    ];
+    let o = run(h, &args);
+    assert_eq!(o.status.code(), Some(2));
+    let errs = err_lines(&o);
+    assert_eq!(errs.len(), 1, "{errs:?}");
+    assert!(errs[0].contains("nope"), "{errs:?}");
+    assert!(!h.join("L").exists());
+}
+
+#[test]
+fn test_follow_pins_the_language_only_for_starters_with_variants() {
+    // [stest -> req~starter.follow-lang~1] 言語が ja で組み込みの tasks から --follow で作ると印に starter_lang = "ja" があり、英語の端末でも ja の変種の表「タスク」で開ける。変種の無い kb では starter_lang の行が無い。
+    let t = starter_only("follow-lang");
+    let h = t.path();
+    let ja = "ja_JP.UTF-8";
+    let args = ["T", "--init-workspace", "--starter", "tasks", "--follow"];
+    lines(run_lang(h, ja, &args), "tasks");
+    let text = std::fs::read_to_string(h.join("T/.mdgrid/workspace.toml")).unwrap();
+    assert!(text.lines().any(|l| l == "starter_lang = \"ja\""), "{text}");
+    let o = run(h, &["T", "--table", "タスク", "--print"]);
+    assert_eq!(o.status.code(), Some(0), "{:?}", err_lines(&o));
+    assert_eq!(
+        run(h, &["T", "--table", "Tasks", "--print"]).status.code(),
+        Some(2)
+    );
+    lines(
+        run_lang(
+            h,
+            ja,
+            &["L", "--init-workspace", "--starter", "kb", "--follow"],
+        ),
+        "kb",
+    );
+    let text = std::fs::read_to_string(marker(h)).unwrap();
+    assert!(!text.contains("starter_lang"), "{text}");
+}

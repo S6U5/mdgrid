@@ -214,7 +214,7 @@ A reading note can show the author of the book it quotes, and a person can show 
 
 ![Create a ledger from a starter](images/starter-pick.svg)
 
-Pick "Create a ledger from a starter" from the palette (`:`), or run `--init-workspace --starter <name>`. It writes the marker, templates and samples into an empty folder, so you start with a table already shaped. Your own starters go in the same form.
+Pick "Create a ledger from a starter" from the palette (`:`), or run `--init-workspace --starter <name>`. It writes the marker, templates and samples into an empty folder, so you start with a table already shaped. Your own starters go in the same form. Add `--follow` and the ledger keeps following the starter: edit the starter later and the change shows up, while what you wrote in the ledger's marker stays.
 
 [Create a ledger from a starter](tasks.md#create-a-ledger-from-a-starter)
 
