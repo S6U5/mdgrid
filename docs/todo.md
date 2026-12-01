@@ -79,6 +79,7 @@ Issue(テンプレ) → triage(AI・読むだけ) → decidespec の提案を起
   - → `dist init`(GitHub Releases のバイナリ・インストーラ・binstall)
   - → Homebrew の tap。最低でも `cargo install --locked mdgrid` を P0
   - → 人の判断(2026-11-18): cargo binstall と Nix flake を足す(済: Cargo.toml の binstall の指定。docs/design.md の「配布」)。Homebrew の tap は見送る(formula を書き換えるトークンと守るリポが増えるため)。dist(1行のインストーラ)は入れていない
+  - → 人の判断(2026-12-01): ビルド済みをパッケージ管理に出す。鍵を預けずに済み、主流のものから。Homebrew の tap(S6U5/homebrew-tap)を、tap が自分で取りに行く形(トークンなし)で足す。リリースにビルドの証明(actions/attest)を付け、tap は証明を確かめてから取り込む。Actions は workflow lockfiles で固める(docs/design.md の「配布」と「Actions の依存のロック」)。残り: Scoop(鍵なしで足せる)・winget と AUR(鍵が要る)・homebrew-core(名の知れ方の目安に届いてから)
 - [x] **O-6 Nix flake** — `flake.nix`(nixpkgs の buildRustPackage。crane・naersk は使わない)と ci.yml の nix のジョブ(2026-11-18)。元の項目: crane か naersk、`nix run github:…` を README に。
 - [x] **O-12 インストーラの検討** — specs/_history/decidespec/_changes/2026-10-06-release.md(まず GitHub Releases の圧縮ファイルとソースからの cargo install。tap・crates.io・署名は公開のあと、と AI が決めた)。元の項目: O-5 の前に、入れ方の選び方を1枚にまとめて決める。
   - → 候補の比較(対象の OS・利用者の手間・保守の手間・更新のしかた): shell と PowerShell の1行インストーラ(dist)・`cargo install` / `cargo binstall`・Homebrew の tap(のち core)・Nix(flake / nixpkgs)・Windows の winget と Scoop・Linux の .deb / .rpm(cargo-deb・cargo-generate-rpm)・AUR・MSI(dist)

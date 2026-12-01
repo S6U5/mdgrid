@@ -529,7 +529,7 @@ HOME = {
             "MIT / Apache-2.0",
         ],
         "bin": "リリースから実行ファイルを取る",
-        "rust": "cargo で入れるなら Rust 1.90 以上",
+        "rust": "Rust 1.90 以上があれば cargo install mdgrid --locked でも入る",
         "releases": "リリース",
         "steps": [
             (
@@ -683,7 +683,7 @@ HOME = {
         "try": [
             (
                 "入れる",
-                "リリースのアーカイブを展開して PATH の通った所に置くのがいちばん早い道です。Rust があるなら次の1行でも入ります(ビルドに数分)。",
+                "macOS と Linux は Homebrew の次の1行で、ビルド済みの実行ファイルが入ります。Windows はリリースのアーカイブを展開して、PATH の通った所に置きます。",
             ),
             (
                 "見本を写して開く",
@@ -760,7 +760,7 @@ HOME = {
             "MIT / Apache-2.0",
         ],
         "bin": "Get a binary from Releases",
-        "rust": "cargo needs Rust 1.90 or newer",
+        "rust": "or cargo install mdgrid --locked with Rust 1.90 or newer",
         "releases": "Releases",
         "steps": [
             (
@@ -921,7 +921,7 @@ HOME = {
         "try": [
             (
                 "Install",
-                "The quickest way is to unpack a release archive and put mdgrid on your PATH. With Rust, this one line works too (the build takes a few minutes).",
+                "On macOS and Linux, this Homebrew line installs the prebuilt binary. On Windows, unpack a release archive and put mdgrid on your PATH.",
             ),
             (
                 "Copy the sample and open it",
@@ -991,7 +991,7 @@ HOME = {
     },
 }
 TRY = "git clone https://github.com/S6U5/mdgrid && cd mdgrid\ncp -R examples/studio /tmp/mdgrid-sample\nmdgrid /tmp/mdgrid-sample/Tasks"
-INSTALL = "cargo install mdgrid --locked"
+INSTALL = "brew install s6u5/tap/mdgrid"
 
 # 仕組みの図に出すノート(見本 examples/studio/Tasks の本物のファイルを読む)と、表に出す列。
 MODEL_NOTES = [

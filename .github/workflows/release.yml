@@ -30,8 +30,8 @@ jobs:
           - { target: x86_64-pc-windows-msvc, os: windows-latest }
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+      - uses: actions/checkout@v4.4.0
+      - uses: dtolnay/rust-toolchain@v1
         with:
           toolchain: stable
           targets: ${{ matrix.target }}
@@ -66,7 +66,7 @@ jobs:
           else
             shasum -a 256 "$archive" > "$archive.sha256"
           fi
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@v4.6.2
         with:
           name: ${{ matrix.target }}
           path: |
@@ -78,16 +78,16 @@ jobs:
     # Third-party code runs here, with read-only permissions; the publishing job only uses GitHub's own tools.
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@v4.4.0
         with:
           fetch-depth: 0
-      - uses: orhun/git-cliff-action@a9a95522b26fe6403f7bb24031f21fb573d0f5ff # v4.9.1
+      - uses: orhun/git-cliff-action@v4.9.1
         with:
           config: cliff.toml
           args: --latest --strip header
         env:
           OUTPUT: NOTES.md
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@v4.6.2
         with:
           name: notes
           path: NOTES.md
@@ -101,13 +101,24 @@ jobs:
     # A broken tape must not block a release: publish without the GIFs then.
     if: ${{ !cancelled() && needs.build.result == 'success' && needs.notes.result == 'success' }}
     runs-on: ubuntu-latest
+    # id-token and attestations sign the build provenance (Sigstore, no stored key). They are here and not in
+    # the build job, where the crates' build scripts run.
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     steps:
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+      - uses: actions/download-artifact@v4.3.0
         with:
           path: dist
           merge-multiple: true
+      # "Built by this workflow from this tag": `gh attestation verify <archive> --repo S6U5/mdgrid` checks it,
+      # and the Homebrew tap does before it takes a new version.
+      - uses: actions/attest@v4.2.2
+        with:
+          subject-path: |
+            dist/*.tar.gz
+            dist/*.zip
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
@@ -124,7 +135,7 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@v4.4.0
       - name: Skip if this version is already on crates.io
         id: check
         run: |
@@ -133,11 +144,11 @@ jobs:
           code=$(curl -s -o /dev/null -w '%{http_code}' -A "mdgrid-release (github.com/S6U5/mdgrid)" \
             "https://crates.io/api/v1/crates/mdgrid/$version")
           if [ "$code" = 200 ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; else echo "skip=false" >> "$GITHUB_OUTPUT"; fi
-      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+      - uses: dtolnay/rust-toolchain@v1
         if: steps.check.outputs.skip == 'false'
         with:
           toolchain: stable
-      - uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
+      - uses: rust-lang/crates-io-auth-action@v1.0.6
         if: steps.check.outputs.skip == 'false'
         id: auth
       - run: cargo publish --locked

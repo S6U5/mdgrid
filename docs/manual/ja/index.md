@@ -18,7 +18,7 @@ mdgrid にフォルダを渡すと、ノートが行、フロントマターの�
 
 ## まず試す
 
-[Releases](https://github.com/S6U5/mdgrid/releases/latest) のアーカイブを展開して `mdgrid` を PATH の通った所に置くのがいちばん早い道です(Rust があるなら `cargo install mdgrid --locked` でも入りますが、ビルドに数分かかります)。見本はリポにあります。
+macOS と Linux なら `brew install s6u5/tap/mdgrid` でビルド済みの実行ファイルが入ります。ほかの OS では、[Releases](https://github.com/S6U5/mdgrid/releases/latest) のアーカイブを展開して `mdgrid` を PATH の通った所に置きます(Rust があるなら `cargo install mdgrid --locked` でも入りますが、ビルドに数分かかります)。見本はリポにあります。
 
 ```sh
 git clone https://github.com/S6U5/mdgrid && cd mdgrid

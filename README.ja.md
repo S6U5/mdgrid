@@ -33,7 +33,13 @@ Markdown のノートのフォルダを、コマンド1つで表として開け�
 
 ## 入れる
 
-ビルド済みのバイナリ。 [GitHub の Releases](https://github.com/S6U5/mdgrid/releases) の各リリースに、Linux(x86_64・aarch64)、macOS(Intel・Apple シリコン)、Windows(x86_64)のアーカイブがあります。名前に `-musl` の付いた Linux 版は静的リンクのビルドで、置く先に libc が要らないので、Alpine・古い Linux・小さなコンテナでも動きます。展開して `mdgrid` を `PATH` の通った場所に置きます。シェルの補完(`completions/`)と man ページ(`mdgrid.1`)も入っています。
+Homebrew で(macOS と Linux)。 ビルド済みの実行ファイルが、man ページと bash・zsh・fish の補完と一緒に入ります。
+
+```sh
+brew install s6u5/tap/mdgrid
+```
+
+ビルド済みのバイナリ。 [GitHub の Releases](https://github.com/S6U5/mdgrid/releases) の各リリースに、Linux(x86_64・aarch64)、macOS(Intel・Apple シリコン)、Windows(x86_64)のアーカイブがあります。名前に `-musl` の付いた Linux 版は静的リンクのビルドで、置く先に libc が要らないので、Alpine・古い Linux・小さなコンテナでも動きます。展開して `mdgrid` を `PATH` の通った場所に置きます。シェルの補完(`completions/`)と man ページ(`mdgrid.1`)も入っています。落としたアーカイブがリリースのものと同じかは、`gh release verify-asset <タグ> <アーカイブ> --repo S6U5/mdgrid` で確かめられます。v0.8.0 より後のリリースには、作ったワークフローの署名も付いていて、`gh attestation verify <アーカイブ> --repo S6U5/mdgrid` で確かめられます。
 
 crates.io から。 Rust 1.90 以上で:
 
@@ -59,8 +65,6 @@ git clone https://github.com/S6U5/mdgrid.git
 cd mdgrid
 cargo install --path . --locked
 ```
-
-Homebrew にはまだありません。
 
 ## はじめる
 

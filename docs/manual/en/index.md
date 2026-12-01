@@ -18,7 +18,7 @@ Besides the table: groups, a folder tree, a map of how the tables link to each o
 
 ## Try it on the sample
 
-The quickest way in is an archive from [Releases](https://github.com/S6U5/mdgrid/releases/latest): unpack it and put `mdgrid` on your PATH. With Rust installed, `cargo install mdgrid --locked` works too, but the build takes a few minutes. The samples are in the repository.
+On macOS and Linux, `brew install s6u5/tap/mdgrid` installs the prebuilt binary. Elsewhere, take an archive from [Releases](https://github.com/S6U5/mdgrid/releases/latest), unpack it and put `mdgrid` on your PATH. With Rust installed, `cargo install mdgrid --locked` works too, but the build takes a few minutes. The samples are in the repository.
 
 ```sh
 git clone https://github.com/S6U5/mdgrid && cd mdgrid
