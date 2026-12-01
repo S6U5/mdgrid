@@ -1506,6 +1506,12 @@ impl App {
             self.refresh_if_needed();
             return;
         }
+        // navigation.parent-child-away-fold: 添えた薄い行の ▾/▸ の印は、その下の子孫を畳む・開く(行は選べないまま)。
+        if let Some(p) = view::ghost_mark_at(self, x, y) {
+            self.message = None;
+            self.toggle_away(&p);
+            return;
+        }
         if let Some((i, j)) = view::hit(self, x, y) {
             // NV-27: 名前の欄の ▾/▸ の印は、その行の子孫を畳む・開く。
             let row = match self.slots.get(i) {

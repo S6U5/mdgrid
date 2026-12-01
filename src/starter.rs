@@ -475,52 +475,131 @@ pub fn create(
     with_samples: bool,
     today_now: (i64, i64),
 ) -> Result<Vec<PathBuf>, String> {
+    let files = picked(s, lang, with_samples)
+        .into_iter()
+        .map(|f| (f.rel.clone(), f.text.clone(), f.part == Part::Sample))
+        .collect();
+    write_all(root, files, today_now)
+}
+
+/// スターターを元にする台帳を作る(starter.follow-init): `ledger/` を写す代わりに、印に `starter = "<名前>"`
+/// (と `options`・`starter_lang`)だけを書く。雛形は写さない(台帳に無ければスターターのものが効く。
+/// starter.layer-files)。見本は `create` と同じに書く。スターターに無いオプションがあれば、何も書かずに理由。
+pub fn create_following(
+    root: &Path,
+    s: &Starter,
+    lang: Lang,
+    options: &[String],
+    with_samples: bool,
+    today_now: (i64, i64),
+) -> Result<Vec<PathBuf>, String> {
+    let known = option_names(s);
+    if let Some(o) = options.iter().find(|o| !known.contains(o)) {
+        return Err(Msg::StarterOptionUnknown.fill(&[o, &s.name]));
+    }
+    let mut files = vec![(
+        PathBuf::from(MARKER),
+        following_marker(s, lang, options),
+        false,
+    )];
+    files.extend(
+        picked(s, lang, with_samples)
+            .into_iter()
+            .filter(|f| f.part == Part::Sample)
+            .map(|f| (f.rel.clone(), f.text.clone(), true)),
+    );
+    write_all(root, files, today_now)
+}
+
+/// スターターを元にする印の文(starter.follow-init)。先頭に、下に書いた項目が勝つことを言うコメントを1行置く。
+/// 言語の変種を持つスターターでは、作ったときの言語を `starter_lang` に書く(starter.follow-lang。別の言語の
+/// 端末で開いても、表とビューの名前が変わらないように)。
+fn following_marker(s: &Starter, lang: Lang, options: &[String]) -> String {
+    let quote = |v: &str| toml::Value::String(v.to_string()).to_string();
+    let mut out = format!(
+        "# {}
+",
+        Msg::StarterFollowHead.fill(&[&s.name])
+    );
+    out.push_str(&format!(
+        "starter = {}
+",
+        quote(&s.name)
+    ));
+    if !options.is_empty() {
+        let list: Vec<String> = options.iter().map(|o| quote(o)).collect();
+        out.push_str(&format!(
+            "options = [{}]
+",
+            list.join(", ")
+        ));
+    }
+    let has_variant = s.files.iter().any(|f| match f.part {
+        Part::Ledger => f.lang.is_some(),
+        Part::Option => option_of(&f.rel).is_some_and(|(_, l)| l.is_some()),
+        Part::Sample => false,
+    });
+    if has_variant {
+        out.push_str(&format!(
+            "starter_lang = {}
+",
+            quote(lang.code())
+        ));
+    }
+    out
+}
+
+/// (台帳の根からの相対パス, 文, 見本か)を書く。書く先に同じパスのファイルが1つでもあれば、どれも書かない。
+/// 見本は CE-32 の変数を埋める。
+fn write_all(
+    root: &Path,
+    files: Vec<(PathBuf, String, bool)>,
+    today_now: (i64, i64),
+) -> Result<Vec<PathBuf>, String> {
     if root.exists() && !root.is_dir() {
         return Err(Msg::StarterNotFolder.fill(&[&root.display()]));
     }
     let mut plan = Vec::new();
-    for f in picked(s, lang, with_samples) {
-        let p = root.join(&f.rel);
+    for (rel, text, sample) in files {
+        let p = root.join(&rel);
         if p.exists() || is_link(&p) {
             return Err(Msg::WsInitExists.fill(&[&p.display()]));
         }
         // 途中のフォルダがリンクなら書かない(既にある根の中の `Tasks -> どこか` を create_dir_all がたどり、台帳の外に
         // 書いてしまうため)。
         let mut acc = root.to_path_buf();
-        for c in f.rel.parent().into_iter().flat_map(Path::components) {
+        for c in rel.parent().into_iter().flat_map(Path::components) {
             acc.push(c);
             if is_link(&acc) {
                 return Err(Msg::StarterLink.fill(&[&acc.display()]));
             }
         }
-        plan.push((p, f));
+        plan.push((p, rel, text, sample));
     }
     std::fs::create_dir_all(root).map_err(|e| format!("{}: {e}", root.display()))?;
     let (today, now) = today_now;
     let minutes = now.rem_euclid(86_400) / 60;
     let mut made = Vec::new();
-    for (p, f) in plan {
-        let text = match f.part {
-            // オプションは台帳に写さない(picked が選ばない)。
-            Part::Ledger | Part::Option => f.text.clone(),
-            Part::Sample => {
-                let name = p
-                    .file_stem()
-                    .and_then(|s| s.to_str())
-                    .unwrap_or_default()
-                    .to_string();
-                let folder = f.rel.parent().map(rel_str).unwrap_or_default();
-                newnote::expand_ids(
-                    &f.text,
-                    &newnote::Vars {
-                        today,
-                        minutes,
-                        name,
-                        folder,
-                    },
-                    &newnote::Ids::new(),
-                )
-            }
+    for (p, rel, text, sample) in plan {
+        let text = if sample {
+            let name = p
+                .file_stem()
+                .and_then(|s| s.to_str())
+                .unwrap_or_default()
+                .to_string();
+            let folder = rel.parent().map(rel_str).unwrap_or_default();
+            newnote::expand_ids(
+                &text,
+                &newnote::Vars {
+                    today,
+                    minutes,
+                    name,
+                    folder,
+                },
+                &newnote::Ids::new(),
+            )
+        } else {
+            text
         };
         newnote::create(&p, text.as_bytes()).map_err(|e| format!("{}: {e}", p.display()))?;
         made.push(p);

@@ -18,10 +18,22 @@ pub(crate) enum Op {
     Remove(String, Vec<PathBuf>),
     /// ワークスペースごと消す。
     Delete(String),
-    /// 印を作る(フォルダ)。スターターがあれば、その名前と見本を入れるか(ST-4)。
-    Init(Vec<PathBuf>, Option<(String, bool)>),
+    /// 印を作る(フォルダ)。スターターがあれば、そこから台帳を作る(ST-4)。
+    Init(Vec<PathBuf>, Option<FromStarter>),
     /// スターターの一覧(ST-3)。
     Starters,
+}
+
+/// `--init-workspace --starter` の中身。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct FromStarter {
+    pub(crate) name: String,
+    /// 見本のノートも入れるか(`--with-samples`)。
+    pub(crate) with_samples: bool,
+    /// 写さずに、印にスターターの名前だけを書くか(`--follow`。starter.follow-init)。
+    pub(crate) follow: bool,
+    /// 付けるオプション(`--option`。1つでもあれば `follow` と同じ形で作る。starter.pick-options-cli)。
+    pub(crate) options: Vec<String>,
 }
 
 /// 動かす。出す文(標準出力)か、理由(誤り)を返す。
@@ -102,7 +114,13 @@ pub(crate) fn run(op: Op, dir: Option<&Path>) -> Result<String, String> {
             Ok(out)
         }
         // ST-4: スターターから台帳を作る(根が無ければ作るので、パスの実体は取らない)。
-        Op::Init(paths, Some((name, with_samples))) => {
+        Op::Init(paths, Some(from)) => {
+            let FromStarter {
+                name,
+                with_samples,
+                follow,
+                options,
+            } = from;
             if paths.len() > 1 {
                 return Err(Msg::StarterOne.text().to_string());
             }
@@ -118,7 +136,13 @@ pub(crate) fn run(op: Op, dir: Option<&Path>) -> Result<String, String> {
                 .next()
                 .unwrap_or_else(|| PathBuf::from("."));
             let today_now = clock::today_now(|k| std::env::var(k).ok());
-            let made = starter::create(&root, s, i18n::current(), with_samples, today_now)?;
+            // 既定は丸ごと写す(tbd~starter.follow-default)。
+            let lang = i18n::current();
+            let made = if follow || !options.is_empty() {
+                starter::create_following(&root, s, lang, &options, with_samples, today_now)?
+            } else {
+                starter::create(&root, s, lang, with_samples, today_now)?
+            };
             let mut out = String::new();
             for p in made {
                 out.push_str(&Msg::WsCliInit.fill(&[&p.display()]));

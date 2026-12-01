@@ -349,7 +349,7 @@
 
 ### スターターを元に重ねる
 
-台帳の印に「元にするスターターとオプション」だけを書き、実行ファイルの中のスターター(と設定の置き場の自分のスターター)をその下に毎回重ねる(2026-11-18 に人が決めた向き)。印に自分で書いた項目が常に勝つ。読む側(重ねて開く)は作った(P1)。作る側は今も丸ごと写す(starter.init-ledger)ままで、重ねる形の印は手で書く。作る側・選ぶ画面・書き出し・知らせは次の段(P2)で、そのときに、写す形を前提にした starter.init-ledger・starter.init-ledger-verbatim・starter.same-as-manual-keys・starter.builtin-same-shape の版を上げて書き直す。
+台帳の印に「元にするスターターとオプション」だけを書き、実行ファイルの中のスターター(と設定の置き場の自分のスターター)をその下に毎回重ねる(2026-11-18 に人が決めた向き)。印に自分で書いた項目が常に勝つ。読む側(重ねて開く)は作った(P1)。作る側は、コマンドに `--follow` か `--option` を添えたときだけ重ねる形の印を書き(starter.follow-init。2026-12-01)、添えなければ今も丸ごと写す(starter.init-ledger。どちらを既定にするかは tbd~starter.follow-default)。画面から作る口・選ぶ画面・書き出し・知らせは次の段(P2)で、そのときに、写す形を前提にした starter.init-ledger・starter.init-ledger-verbatim・starter.same-as-manual-keys・starter.builtin-same-shape の版を上げて書き直す。
 
 #### 台帳の印に `starter = "<名前>"` と `options = ["<名前>", …]` を書くと、そのスターターとオプションの中身(印の項目・表・ビュー)を元にして開くべき
 `req~starter.layer-marker~2` P1
@@ -452,16 +452,18 @@
   - When: tasks を選ぶ → オプションの一覧(ai・routines など。名前と1行の説明)→ ai で Enter(印が付く)→ Tab か「[ 決める ]」→ 作る場所
   - Then: 作った印に `starter = "tasks"` と `options = ["ai"]`。オプションの無いスターターでは、この段を出さない。どの段の Esc も取りやめで何も作らない(読んで判定)。
 
-#### `--init-workspace --starter <名前>` に `--option <名前>`(何度でも)を添えて、オプションを選べるべき
-`req~starter.pick-options-cli~2` P2
+#### `--init-workspace --starter <名前>` に `--option <名前>`(何度でも)を添えて、オプションを選べ、`--follow` が無くてもスターターを元にする形(starter.follow-init)で作るべき
+`req~starter.pick-options-cli~3` P1
+- Rationale: オプションは印の `options` の行でしか効かないので、写す形の台帳には付けられないため
 - Acceptance:
-  - Given:
-  - When: `mdgrid t --init-workspace --starter tasks --option ai --option routines`
-  - Then: 印に `options = ["ai", "routines"]`。
+  - Given: オプション who と ext を持つ自分のスターター kb
+  - When: `mdgrid L --init-workspace --starter kb --option who --option ext`
+  - Then: `L/.mdgrid/workspace.toml` に `starter = "kb"` と `options = ["who", "ext"]` の行があり、作った台帳はその2つのオプションを付けた表で開く。
 - Acceptance:
-  - Given: 無い名前の `--option nope`
-  - When:
-  - Then: 理由1行と終了コード 2 で何も作らない(読んで判定)。
+  - Given: オプション who を持つ自分のスターター kb
+  - When: `mdgrid L --init-workspace --starter kb --option who --option nope`
+  - Then: nope を言う理由1行と終了コード 2 で、フォルダ `L` もファイルも作られない。
+- Needs: stest
 
 #### パレットの「この台帳のオプションを変える」で、元にしたスターターのオプションをあとから付け外しでき、印の `options` の行だけを、差分を見せてから書き換えるべき
 `req~starter.pick-change~1` P2
@@ -498,7 +500,59 @@
   - Then: 同じ行が出る。
 - Needs: stest
 
+#### `--init-workspace --starter <名前>` に `--follow` を添えると、スターターを写す代わりに、印に元にするスターターの名前だけを書き、本文の雛形は写さないべき
+`req~starter.follow-init~1` P1
+- Rationale: 自分のスターター(dotfiles で持つものなど)を直したときに、作ってある台帳でスターターの所だけが新しくなり、台帳の印に自分で書いた設定は残るようにするため(2026-12-01 に人が頼んだ)。写して作った台帳は、スターターを直しても変わらない
+- Acceptance:
+  - Given: 印と本文の雛形 `.mdgrid/templates/card.md` を持つ自分のスターター kb
+  - When: `mdgrid L --init-workspace --starter kb --follow`
+  - Then: 作られるファイルは `L/.mdgrid/workspace.toml` の1つだけで、標準出力はそのファイルの1行。印は `starter = "kb"` の行を持ち、スターターの表・ビュー・値の候補の行は持たない。`L/.mdgrid/templates/card.md` は無い。
+- Acceptance:
+  - Given: `--follow` で kb から作った台帳 `L` の印の末尾に、自分の上書き(`[rules.priority]` の `values = ["high", "low"]`)を書き足してある
+  - When: スターター kb の印にビュー Later を足す
+  - Then: `L` を開くとビュー Later が使え、優先度の候補は high・low のままで、`L` の印のバイトは書き足したときと同じ。
+- Acceptance:
+  - Given: 見本のノートを持つ自分のスターター kb
+  - When: `mdgrid L --init-workspace --starter kb --follow --with-samples`
+  - Then: 印と見本のノートが作られ、本文の雛形は作られない。
+- Acceptance:
+  - Given: `L/.mdgrid/workspace.toml` が既にある
+  - When: `mdgrid L --init-workspace --starter kb --follow`
+  - Then: 理由1行と終了コード 2 で、既にある印のバイトは変わらない(starter.init-no-overwrite と同じ)。
+- Needs: stest
+
+#### `--follow` か `--option` で作る印には、スターターが言語の変種を持つときだけ、作ったときの言語を `starter_lang` に書くべき
+`req~starter.follow-lang~1` P1
+- Rationale: 表とビューの名前は言語の変種で変わるので、別の言語の端末で開いたときに、印の自分の上書きや `open` の名前が当たらなくなるのを防ぐため(starter.layer-lang)。変種の無いスターターでは要らない行を書かない
+- Acceptance:
+  - Given: 言語が ja
+  - When: `mdgrid T --init-workspace --starter tasks --follow`
+  - Then: 印に `starter_lang = "ja"` の行があり、`LANG=en_US.UTF-8` で開いても表の名前は ja の変種のもの。
+- Acceptance:
+  - Given: `ledger/` だけで言語の変種を持たない自分のスターター kb
+  - When: `mdgrid L --init-workspace --starter kb --follow`
+  - Then: 印に `starter_lang` の行は無い。
+- Needs: stest
+
 ## 未確定事項
+
+### `--init-workspace --starter` の既定を、写す形とスターターを元にする形のどちらにするか(と、旗の名前 `--follow`)
+`tbd~starter.follow-default`
+- Decider: 人
+- Provisional: 既定は今までどおり丸ごと写し、`--follow`(か `--option`)を添えたときだけ元にする形で作る。旗の名前は `--follow`
+- Basis: 写した台帳は、そのスターターを持たない人や旧い版の mdgrid でもそのまま開ける(人に配る台帳・リポに入れる見本)。元にする形は、スターターが無い所では印に書いた中身だけになる(starter.retire-missing)。既定を変えると starter.init-ledger・starter.builtin-same-shape と、それを確かめる今のテストの期待が変わる
+
+### パレットの「スターターから台帳を作る」で、スターターを元にする形を選べるようにするか
+`tbd~starter.follow-palette`
+- Decider: 人
+- Provisional: 選べない(画面からは今までどおり丸ごと写す)。元にする形はコマンドで作る
+- Basis: 問いを1段足すと starter.palette-create の流れが変わる。オプションを選ぶ段(starter.pick-options)を作るときに一緒に決める
+
+### 写して作ってある台帳を、あとからスターターを元にする形に直す口を作るか
+`tbd~starter.follow-convert`
+- Decider: 人
+- Provisional: 作らない(印の先頭に `starter = "<名前>"` を書き、スターターと同じ中身の行を手で消す)
+- Basis: 印からスターターと同じ項目を機械で外すには印を書き直すことになり、コメントと並びが変わる。スターターにあって印で消した表やビューは、今の重ね方では表せない(tbd~starter.layer-hide)
 
 ### 組み込みのスターターをやめるとき、その台帳をどうやって手で書いた台帳に落とすか(中身は実行ファイルにしか無いので、無くなった版では書き出せない)
 `tbd~starter.retire-builtin`
