@@ -322,7 +322,7 @@
 ### 画面で回を作る操作のキー
 `tbd~routine.offer-key`
 - Decider: 人
-- Provisional: 下の帯の知らせのクリックと、パレットの「ルーチンの回を作る」。キーは割り当てない
+- Provisional: 表の画面の `r`、下の帯の知らせのクリック、パレットの「ルーチンの回を作る」。2026-12-02 に人が `r` を足すと選んだ(keyboard.mouse-has-key: クリックと同じ結果になる既定のキーが要るため)
 
 ### 回が済んだら、ルーチンの `last_done` と `next_due` を書き換えるか
 `tbd~routine.next-due`

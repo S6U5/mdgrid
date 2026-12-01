@@ -40,6 +40,8 @@ pub mod help;
 pub mod hyperlink;
 pub mod input;
 pub mod kanban;
+pub(crate) mod key_ledger;
+pub(crate) mod key_notice;
 pub mod keymap;
 pub mod list;
 pub mod listpick;
@@ -377,6 +379,8 @@ mod test_kanban_fix6;
 #[cfg(test)]
 mod test_key_ops;
 #[cfg(test)]
+mod test_keyboard;
+#[cfg(test)]
 mod test_ledger_fixes;
 #[cfg(test)]
 mod test_linked_note;
@@ -392,6 +396,8 @@ mod test_look;
 mod test_lookup_shown;
 #[cfg(test)]
 mod test_modern_rest;
+#[cfg(test)]
+mod test_mouse_keys;
 #[cfg(test)]
 mod test_new_child;
 #[cfg(test)]

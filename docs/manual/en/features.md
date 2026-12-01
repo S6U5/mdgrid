@@ -162,7 +162,7 @@ Put summaries on a view grouped by month or by category, and each group heading 
 
 ![The kanban screen](images/kanban.svg)
 
-`B` shows every status at once: one lane per status, the tasks as cards. Press `L` on a todo card and it moves to doing, with its status rewritten as an unsaved change; `u` takes it back, and `Ctrl+s` shows the diff before anything is written. The lanes follow the allowed values of the status column, so an empty status still has a lane to move into.
+`B` shows every status at once: one lane per status, the tasks as cards. Press `L` on a todo card and it moves to doing, with its status rewritten as an unsaved change; `u` takes it back, and `Ctrl+s` shows the diff before anything is written. The lanes follow the allowed values of the status column, so an empty status still has a lane to move into. The moved card stays selected, so pressing the key again sends it further. To work through one lane from the top, use `<` and `>` instead: the selection stays in the lane, on the next card.
 
 Write `children = { key = "parent" }` in the marker's `[[table]]` and every view lists children indented under their parent, with the number of children after the parent's name, like `(2)`. The number stays when you fold the parent, so you can see how many are left without opening it. Select a row and press `c` to open the new-note form with that row as the parent, so you can add children and grandchildren on the spot. On a person, `c` also makes a meeting with that person among the attendees (a quote from a book, a news item from a question work the same way), and brings you back to the row when you are done. When grouping by tags or status splits a parent and its children, the children's group shows a faint copy of the parent above them, so you can still see whose children they are. Move a parent's card to done (or set it in the table) and its unfinished children become done with it; one `u` takes it all back. You can also keep the parent open while children are left (`on_done = "refuse"`), or finish only the parent and be told how many are left (`"keep"`). Add `closed_by = "closed_by"` and the children closed together with their parent carry that mark, so setting the parent back can bring them back too (`on_reopen = "reopen"`) or ask you on the spot (`"ask"`). Children you finished yourself stay finished.
 
@@ -305,6 +305,14 @@ Vim keys and arrow keys both work. `x` lists what you can do on the cell, `:` fi
 Open the window for tags or the filter window, and its bottom edge lists the keys that work there, like `Enter Check / uncheck` and `Tab OK`. Clicking one does the same thing. Press Enter on each tag you want; the window stays open, so you can check several in a row. When you are done, press Tab or pick `[ OK ]` at the bottom.
 
 [Key bindings](../../keys.md#list_select)
+
+## Keep the keys you know
+
+![Changes to the default keys](images/key-changes.svg)
+
+You don't have to remember keys: the bottom band shows the keys that matter in each mode (leave, confirm, the main action) and `?` for help, and keeps them even on a narrow terminal. Default keys can change between versions, and the first time you open a version where they changed, mdgrid tells you once what changed. Write `base = "0.9"` under `[keys]` in the config and you keep the default keys of 0.9 after updating; actions added later still get their key when it doesn't clash. `:key_changes` shows every change, by version, at any time.
+
+[Key bindings](../../keys.md#key_changes), [`keys.base` in the config](../../config.md#keysbase)
 
 ## Edit with vim keys
 

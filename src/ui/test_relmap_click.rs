@@ -2,9 +2,11 @@
 
 use super::keymap::Mode;
 use super::test_relations::{boot_tasks, workspace};
+use super::test_screen::press;
 use super::*;
 use ratatui::backend::TestBackend;
 use ratatui::buffer::Buffer;
+use ratatui::crossterm::event::KeyCode;
 use ratatui::Terminal;
 
 /// App の大きさで描いた画面。
@@ -126,4 +128,34 @@ fn test_rel_12_narrow_list_and_wheel() {
     let (x, y) = find(&a, &text, 0);
     a.click(x + 1, y);
     assert_eq!(a.relmap.as_ref().unwrap().link, Some(last));
+}
+
+#[test]
+fn test_linked_rows_by_keys() {
+    // [utest -> req~keyboard.mouse-has-key~1] 下のつながった行のクリックと同じことをキーで: Tab で欄へ移って `>` が付き、
+    // j で次の行、Enter でその行の元のノートを開く(今の表の行なので、その行を選んで表に戻る)。Tab で欄から戻る。
+    let (_t, mut a) = open_map(160, 40, "rmc_keys");
+    let rm = a.relmap.as_ref().unwrap();
+    let link = rm.link.expect("選んだつながり");
+    let pairs = rm.links[link].pairs.clone();
+    assert!(pairs.len() >= 2, "{pairs:?}");
+    press(&mut a, KeyCode::Tab);
+    assert_eq!(a.relmap.as_ref().unwrap().row, Some(0));
+    let b = buf(&a);
+    let name = |p: &std::path::Path| mdgrid::relations::file_stem(p);
+    let (_, y) = find(&a, &name(&pairs[0].0), 0);
+    let line: String = (0..b.area.width)
+        .map(|x| b[(x, y)].symbol().to_string())
+        .collect();
+    assert!(line.contains(&format!(">{}", name(&pairs[0].0))), "{line}");
+    press(&mut a, KeyCode::Tab);
+    assert_eq!(a.relmap.as_ref().unwrap().row, None);
+    press(&mut a, KeyCode::Tab);
+    super::test_screen::ch(&mut a, 'j');
+    assert_eq!(a.relmap.as_ref().unwrap().row, Some(1));
+    press(&mut a, KeyCode::Enter);
+    assert_eq!(a.mode, Mode::Table);
+    assert!(a.relmap.is_none());
+    let row = a.cur_row().expect("選んだ行");
+    assert_eq!(std::path::Path::new(&row.0), pairs[1].0.as_path());
 }

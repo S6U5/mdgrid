@@ -244,6 +244,24 @@ fn help_rows(app: &App, from: Mode, w: usize) -> Vec<Row> {
     let mut now = entries(app, &app.keys, |b| {
         b.mode == from && !write_command(app, b.action)
     });
+    // keyboard.base-new-actions: `[keys] base` でキーの付かない新しい動作も、ここから Enter でできる(表のモードでは
+    // パレットに打つ名前を添える)。
+    for b in app
+        .keyless
+        .iter()
+        .filter(|b| b.mode == from && !write_command(app, b.action))
+    {
+        now.push(Item {
+            keys: if from == Mode::Table {
+                format!(":{}", b.action.name())
+            } else {
+                String::new()
+            },
+            label: b.text().to_string(),
+            rank: 0,
+            action: b.action,
+        });
+    }
     now.sort_by_key(|e| if e.rank == 0 { u8::MAX } else { e.rank });
     out.push(Row::plain(Msg::HelpNow.fill(&[&from.label()]), Kind::Head));
     // screen.help-run: この節の項目だけ、Enter でヘルプを閉じてその動作をする。
@@ -534,6 +552,7 @@ pub(crate) fn candidates(app: &App, query: &str) -> Vec<Cand> {
         }
         app.keys
             .iter()
+            .chain(&app.keyless)
             .find(|b| b.mode == Mode::Table && b.action == a)
             .map_or(a.name(), super::keymap::Binding::text)
             .to_string()
@@ -557,11 +576,19 @@ pub(crate) fn candidates(app: &App, query: &str) -> Vec<Cand> {
         _ => {}
     }
     let mut scored: Vec<(i32, usize, Action)> = Vec::new();
-    for b in app.keys.iter().filter(|b| b.mode == Mode::Table) {
+    // keyboard.base-new-actions: `[keys] base` でキーの付かない新しい動作も候補にする。
+    for b in app
+        .keys
+        .iter()
+        .chain(&app.keyless)
+        .filter(|b| b.mode == Mode::Table)
+    {
         let a = b.action;
         if a == Action::Palette
             || (a.cond_digit().is_some() && app.cond_label(a).is_none())
             || write_command(app, a)
+            // キーのある動作も、パレットのコマンドと同じく出すときだけ(ルーチンの回・AI の案など)。
+            || !app.command_shown(a)
             || (!app.src.notes() && Action::NOTE_ONLY.contains(&a))
             || scored.iter().any(|s| s.2 == a)
             || out.iter().any(|c| c.target == Target::Run(a))

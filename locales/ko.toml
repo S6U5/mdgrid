@@ -866,6 +866,9 @@ RebindNotInMode = "설정의 `{0}`의 동작 `{1}`은(는) {2} 모드에서 쓸 
 RebindSameKey = "설정의 {0}이(가) {1} 모드의 같은 키 `{2}`에 두 동작을 할당해 모두 적용하지 않음(SR-16)"
 ## {2} はぶつかるキー、{3} はその動作の名前。
 RebindPrefixClash = "설정의 `{0}`이(가) {1} 모드의 키 `{2}`({3})와 접두가 겹쳐 무시함(SR-16. 먼저 \"none\"으로 그 키를 지울 것)"
+KeysBaseUnreadable = "설정의 `keys.base` 버전 \"{0}\"을(를) 읽을 수 없어 지금 버전의 기본 키로 동작함(\"0.9\" 형식으로 쓸 것)"
+KeysBaseNewer = "설정의 `keys.base` 버전 \"{0}\"이(가) 지금 버전({1})보다 새로워 지금 버전의 기본 키로 동작함"
+KeysBaseTooOld = "설정의 `keys.base` 버전 \"{0}\"이(가) 키 대장의 첫 버전({1})보다 앞이라 {1}의 기본 키로 동작함"
 
 # ---- ui/help: ヘルプとパレット(SR-5・SR-14・NV-7) ----
 HelpNow = " 지금 쓸 수 있는 키({0})"
@@ -1649,7 +1652,9 @@ SwitchAlreadyHere = "{0}은(는) 지금 있는 워크스페이스"
 SwitchAddHere = "+ {0}을(를) 즐겨찾기에 추가"
 SwitchRemoveFavOnly = "즐겨찾기 행만 제거할 수 있음"
 ModeSwitch = "전환"
+ModeKeyChanges = "키 변경"
 SecInSwitch = "전환 목록에서"
+SecInKeyChanges = "키 변경 창 안"
 
 # ---- workspace: ワークスペース(WS-1〜WS-7) ----
 ## {0} はファイル、{1} は行(無ければ空)、{2} は TOML の誤り(英語のまま)。
@@ -1961,6 +1966,8 @@ ModeKanban = "칸반"
 SecInKanban = "칸반에서"
 ScreenKanban = "칸반"
 KeyKanbanView = "표와 칸반 전환"
+KeyScreenMenu = "화면 유형 고르기"
+KeyRelLinkedFocus = "연결된 행 칸으로 가기·돌아오기"
 KeyKanbanRun = "표에서 이 행 보기"
 KeyKanbanNext = "다음 카드"
 KeyKanbanPrev = "이전 카드"
@@ -1968,6 +1975,17 @@ KeyKanbanLeft = "왼쪽 레인"
 KeyKanbanRight = "오른쪽 레인"
 KeyMoveCardLeft = "카드를 왼쪽 레인으로 이동(상태를 고쳐 씀)"
 KeyMoveCardRight = "카드를 오른쪽 레인으로 이동(상태를 고쳐 씀)"
+KeyMoveCardLeftStay = "카드를 왼쪽 레인으로 이동하고 이 레인에 머묾"
+KeyMoveCardRightStay = "카드를 오른쪽 레인으로 이동하고 이 레인에 머묾"
+KeyMoveCardPair = "카드 이동"
+CmdKeyChanges = "기본 키의 변경 보기"
+KeyChangesTitle = "기본 키의 변경"
+KeyChangesTitleSince = "기본 키가 바뀜({0} → {1})"
+KeyChangesVersion = "{0}에서 바뀐 키"
+KeyChangesNone = "(없음)"
+KeyChangesEmpty = "아직 바뀐 키가 없음"
+KeyChangesHowBack = "이전 버전의 키를 그대로 쓰려면 설정의 [keys]에 base = \"{0}\"을(를) 씀"
+KeyChangesHowBackAny = "이전 버전의 키를 그대로 쓰려면 설정의 [keys]에 base = \"<그 버전>\"을 씀"
 CmdKanbanView = "칸반 열기"
 ## {0} is the status column.
 KanbanTitle = "칸반: {0}"
@@ -2346,9 +2364,10 @@ CfgAskCommand = "\"AI에게 부탁\"이 실행하는 명령과 인수(셸을 거
 ## 設定の項目 `new_note` の説明(行の区切りは --print-config のコメントの行)。
 CfgNewNote = "표에서 새 노트를 만드는 방법: mode(\"form\": 모든 입력란이 있는 입력 창, 또는\n\"editor\": 만들고 편집기로 열기), folder(연 폴더 기준 상대 경로), name(이름\n템플릿), ask(입력 창의 열. 기본값: 보이는 열), required(반드시 채워야 하는\n열), hidden(입력란 없이 적는 열), body(본문 템플릿 파일),\n[new_note.set](열 = 값). 템플릿에는 {date}, {date+7}, {date:YYYY/MM/DD},\n{time}, {now}, {weekday}, {name}, {folder}를 쓸 수 있음. 뷰 필터의 값이 먼저 들어감.\n이 테이블은 한 항목임: 더 좁은 위치에 적으면 통째로 바뀜. name_head(\"show\": 채운 틀을 이름 칸에 넣어 보여 줌, \"hide\": 칸에 보이지 않고 입력한 이름 앞에 붙임)."
 ## 設定の項目 `keys` の説明(行の区切りは --print-config のコメントの行)。
-CfgKeys = "모드별 키 다시 할당: [keys.<모드>] 아래에 키 = 동작 이름을 적음.\n\"none\"은 그 키를 없앰. 모드: table, edit, review, quit, help, palette, search,\nfilter, detail, settings, settings_input, chips, list_select, menu, freq, sorts, relations, drawer, filter_window, filter_input, screen_menu, column_type, tree, gantt, kanban, chart, notice, switch,\ninput_normal(vim 모드). 동작 이름은 명령 팔레트(:)에 나옴."
+CfgKeys = "모드별 키 다시 할당: [keys.<모드>] 아래에 키 = 동작 이름을 적음.\n\"none\"은 그 키를 없앰. 모드: table, edit, review, quit, help, palette, search,\nfilter, detail, settings, settings_input, chips, list_select, menu, freq, sorts, relations, drawer, filter_window, filter_input, screen_menu, column_type, tree, gantt, kanban, chart, notice, switch, key_changes,\ninput_normal(vim 모드). 동작 이름은 명령 팔레트(:)에 나옴."
 ## 設定の項目 `keys.vim` の説明(行の区切りは --print-config のコメントの行)。
 CfgKeysVim = "vim 모드: 입력 상자가 삽입 모드로 시작하고 Esc로 노멀 모드로 바뀜(h l 0 $ w b e,\ni a I A, x X dw db d$ D dd, cw c$ C cc, u). 표에는 dd(노트 삭제), p(y나 Y로\n복사한 값 넣기), .(마지막 값 반복)이 추가됨. false면 모든 키를 그대로 둠."
+CfgKeysBase = "기본 키의 버전. \"0.9\"라고 쓰면 0.9의 기본 키로 동작하여, 기본 키가 버전에서 바뀌어도 익숙한 키를 그대로 씀.\n그 버전 뒤에 더한 동작은 키가 겹치지 않으면 지금의 기본 키로, 겹치면 팔레트와 도움말에서 씀.\n[keys.<모드>]에 쓴 키가 이보다 먼저 듦."
 ## 設定の項目 `search.across` の説明(行の区切りは --print-config のコメントの行)。
 CfgSearchAcross = "명령 팔레트에 \"워크스페이스 전체에서 검색\"을 추가함: 현재 워크스페이스(또는 등록한 표)의\n모든 표의 모든 행에서 말을 찾아, 맞는 행을 표별로 보여 줌.\nfalse(기본값)면 팔레트는 그대로."
 ## 設定の項目 `templates` の説明(行の区切りは --print-config のコメントの行)。

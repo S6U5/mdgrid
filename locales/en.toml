@@ -866,6 +866,9 @@ RebindNotInMode = "the action `{1}` of `{0}` in the settings cannot be used in {
 RebindSameKey = "{0} in the settings give two actions to the same key `{2}` in {1} mode, so none were applied (SR-16)"
 ## {2} はぶつかるキー、{3} はその動作の名前。
 RebindPrefixClash = "`{0}` in the settings overlaps as a prefix with the key `{2}` ({3}) in {1} mode, so it was ignored (SR-16; remove that first with \"none\")"
+KeysBaseUnreadable = "Could not read the version \"{0}\" in `keys.base` in the settings, so the current version's default keys are used (write it like \"0.9\")"
+KeysBaseNewer = "The version \"{0}\" in `keys.base` in the settings is newer than this version ({1}), so the current version's default keys are used"
+KeysBaseTooOld = "The version \"{0}\" in `keys.base` in the settings is older than the first version in the key ledger ({1}), so the default keys of {1} are used"
 
 # ---- ui/help: ヘルプとパレット(SR-5・SR-14・NV-7) ----
 HelpNow = " Keys now ({0})"
@@ -1649,7 +1652,9 @@ SwitchAlreadyHere = "{0} is the workspace you are in"
 SwitchAddHere = "+ Add {0} to favorites"
 SwitchRemoveFavOnly = "only a favorite can be removed"
 ModeSwitch = "Switch"
+ModeKeyChanges = "Key changes"
 SecInSwitch = "In the switch list"
+SecInKeyChanges = "In the key changes window"
 
 # ---- workspace: ワークスペース(WS-1〜WS-7) ----
 ## {0} はファイル、{1} は行(無ければ空)、{2} は TOML の誤り(英語のまま)。
@@ -1961,6 +1966,8 @@ ModeKanban = "Kanban"
 SecInKanban = "In the kanban"
 ScreenKanban = "Kanban"
 KeyKanbanView = "Switch between the table and the kanban"
+KeyScreenMenu = "Choose the screen type"
+KeyRelLinkedFocus = "Move to the linked rows and back"
 KeyKanbanRun = "Show the row in the table"
 KeyKanbanNext = "Next card"
 KeyKanbanPrev = "Previous card"
@@ -1968,6 +1975,17 @@ KeyKanbanLeft = "Lane to the left"
 KeyKanbanRight = "Lane to the right"
 KeyMoveCardLeft = "Move the card to the lane on the left (rewrites the status)"
 KeyMoveCardRight = "Move the card to the lane on the right (rewrites the status)"
+KeyMoveCardLeftStay = "Move the card to the lane on the left and stay in this lane"
+KeyMoveCardRightStay = "Move the card to the lane on the right and stay in this lane"
+KeyMoveCardPair = "Move card"
+CmdKeyChanges = "Show changes to the default keys"
+KeyChangesTitle = "Changes to the default keys"
+KeyChangesTitleSince = "The default keys changed ({0} → {1})"
+KeyChangesVersion = "Changed in {0}"
+KeyChangesNone = "(none)"
+KeyChangesEmpty = "No default keys have changed yet"
+KeyChangesHowBack = "To keep the previous keys, write base = \"{0}\" under [keys] in the settings"
+KeyChangesHowBackAny = "To keep an earlier version's keys, write base = \"<version>\" under [keys] in the settings"
 CmdKanbanView = "Open the kanban"
 ## {0} is the status column.
 KanbanTitle = "Kanban: {0}"
@@ -2346,9 +2364,10 @@ CfgAskCommand = "The command and arguments that \"Ask AI\" runs (without a shell
 ## 設定の項目 `new_note` の説明(行の区切りは --print-config のコメントの行)。
 CfgNewNote = "How a new note is made from the table: mode (\"form\": a form with every field, or\n\"editor\": create and open in the editor), folder (relative to the opened folder), name (name\ntemplate), name_head (\"show\": put the filled template in the name field, or \"hide\": keep it\nout of the field and add it before the typed name), ask (the form's columns; default: the visible columns), required (columns that must\nbe filled), hidden (columns written without a field), body (a body template file) and\n[new_note.set] (column = value). Templates may use {date}, {date+7}, {date:YYYY/MM/DD},\n{time}, {now}, {weekday}, {name} and {folder}. Values from the view's filter come first.\nThe table is one item: a narrower place that writes it replaces it whole."
 ## 設定の項目 `keys` の説明(行の区切りは --print-config のコメントの行)。
-CfgKeys = "Key rebinding per mode: under [keys.<mode>], write key = action name.\n\"none\" removes the key. Modes: table, edit, review, quit, help, palette, search,\nfilter, detail, settings, settings_input, chips, list_select, menu, freq, sorts, relations, drawer, filter_window, filter_input, screen_menu, column_type, tree, gantt, kanban, chart, notice, switch,\ninput_normal (vim mode). Action names are shown in the command palette (:)."
+CfgKeys = "Key rebinding per mode: under [keys.<mode>], write key = action name.\n\"none\" removes the key. Modes: table, edit, review, quit, help, palette, search,\nfilter, detail, settings, settings_input, chips, list_select, menu, freq, sorts, relations, drawer, filter_window, filter_input, screen_menu, column_type, tree, gantt, kanban, chart, notice, switch, key_changes,\ninput_normal (vim mode). Action names are shown in the command palette (:)."
 ## 設定の項目 `keys.vim` の説明(行の区切りは --print-config のコメントの行)。
 CfgKeysVim = "vim mode: input boxes start in insert mode and Esc switches them to normal mode (h l 0 $ w b e,\ni a I A, x X dw db d$ D dd, cw c$ C cc, u). The table gets dd (delete the note), p (put the value\ncopied with y or Y) and . (repeat the last value). false keeps every key as it is."
+CfgKeysBase = "Version of the default keys. With \"0.9\", the default keys of 0.9 are used, so familiar keys stay when the defaults change.\nActions added after that version get their current default key when it does not clash, and are otherwise\navailable from the palette and help. Keys written under [keys.<mode>] take effect before this."
 ## 設定の項目 `search.across` の説明(行の区切りは --print-config のコメントの行)。
 CfgSearchAcross = "Add \"Search across the workspace\" to the command palette: it looks for a word in every row of every\ntable in the current workspace (or the registered tables) and lists the matching rows per table.\nfalse (the default) leaves the palette as it is."
 ## 設定の項目 `templates` の説明(行の区切りは --print-config のコメントの行)。

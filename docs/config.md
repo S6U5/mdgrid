@@ -980,6 +980,21 @@ With `false` (the default) every key works as before. The added keys are in [key
 vim = true
 ```
 
+### `keys.base`
+
+- Type: `string (version, such as "0.9")`
+- Default: none
+- Scope: global only
+
+Keeps the default keys of a version you are used to. Default keys can change between versions; with `base = "0.9"`, mdgrid uses the default keys of 0.9 even after you update, so your hands keep working. `"0.9.3"` means the same as `"0.9"` (default keys only change in minor versions). Actions added after that version still get their default key when it doesn't clash with the keys of that version; when it clashes, the action stays in the palette and help without a key. Keys you write under `[keys.<mode>]` take effect first. A version newer than the one you run, or a value that is not a version, is ignored with a one-line warning; a version older than 0.8 (the first one in the key ledger) works like 0.8.
+
+When you start a version whose default keys changed, mdgrid shows the changes once and how to write this line ([keys.md](keys.md#key_changes)); `:key_changes` in the palette shows every change.
+
+```toml
+[keys]
+base = "0.9"
+```
+
 ## `[search]` — searching across tables
 
 ### `search.across`

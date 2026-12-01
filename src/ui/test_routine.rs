@@ -166,7 +166,7 @@ fn test_routine_offer_click_opens_the_names() {
 
 #[test]
 fn test_routine_palette_opens_the_names() {
-    // [utest -> req~routine.screen-create~2, req~routine.run-words~1] パレットの「繰り返しの回を作る」(routine_runs)からも、作るノートの名前の確かめが開く(キーは割り当てない。tbd~routine.offer-key)。
+    // [utest -> req~routine.screen-create~2, req~routine.run-words~1] パレットの「繰り返しの回を作る」(routine_runs)からも、作るノートの名前の確かめが開く(キーは `r`。tbd~routine.offer-key・keyboard.mouse-has-key)。
     let (t, mut a) = boot("routine-palette", MARKER, &[REVIEW, DIARY], false);
     check(&mut a, "2026-11-24");
     let first = help::candidates(&a, "routine_runs").into_iter().next();
@@ -175,7 +175,7 @@ fn test_routine_palette_opens_the_names() {
         Some((
             "routine_runs".to_string(),
             "繰り返しの回を作る".to_string(),
-            String::new()
+            "r".to_string()
         ))
     );
     ch(&mut a, ':');

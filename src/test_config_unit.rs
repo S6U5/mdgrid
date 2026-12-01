@@ -115,6 +115,7 @@ fn test_cli_12_items_have_descriptions() {
             "look.colors",
             "new_note",
             "keys",
+            "keys.base",
             "templates",
             "conditions",
             "notices",

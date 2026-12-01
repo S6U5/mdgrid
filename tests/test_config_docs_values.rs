@@ -184,6 +184,7 @@ fn test_cli_12_table_defaults_are_real_defaults() {
             match item.path {
                 "editor" => assert_eq!(d.editor, None),
                 "keys" => assert!(d.keys.is_empty()),
+                "keys.base" => assert_eq!(d.keys_base, None),
                 "templates" => assert!(d.templates.is_empty()),
                 "conditions" => assert!(d.conditions.is_empty()),
                 "notices" => assert!(d.notices.is_empty()),

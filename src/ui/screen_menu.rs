@@ -71,7 +71,12 @@ fn hints(app: &App) -> Vec<popup::KeyHint> {
     popup::key_hints(
         app,
         Mode::ScreenMenu,
-        &[(Action::Run, None), (Action::Close, None)],
+        // keyboard.help-key-shown: 下の帯に入りきらないヘルプのキーは、窓の下の縁に出す。
+        &[
+            (Action::Run, None),
+            (Action::Close, None),
+            (Action::Help, None),
+        ],
     )
 }
 

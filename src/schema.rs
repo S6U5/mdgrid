@@ -631,6 +631,17 @@ pub const ITEMS: &[Item] = &[
         msg: Msg::CfgKeysVim,
     },
     Item {
+        path: "keys.base",
+        ty: "string (version, such as \"0.9\")",
+        ty_ja: "文字列(\"0.9\" のような版)",
+        default: None,
+        example: "[keys]\nbase = \"0.9\"",
+        scope: Scope::Global,
+        en: Msg::CfgKeysBase.en(),
+        ja: Msg::CfgKeysBase.ja(),
+        msg: Msg::CfgKeysBase,
+    },
+    Item {
         path: "search.across",
         ty: "boolean",
         ty_ja: "真偽値",
