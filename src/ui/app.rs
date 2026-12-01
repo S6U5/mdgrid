@@ -158,6 +158,12 @@ pub struct App {
     pub(crate) keyless: Vec<Binding>,
     /// keyboard.changes-notice: 既定のキーの変更の知らせ・一覧の窓(key_notice.rs)。
     pub(crate) key_changes: Option<super::key_notice::KeyChanges>,
+    /// keyboard.reach-every-mode の試験: 振り分けが受け取った動作(試験だけ)。`dry` なら受け取るだけで実行しない
+    /// (キーごとに届く動作を、エディタやブラウザを開かずに確かめる)。
+    #[cfg(test)]
+    pub(crate) applied: Vec<Action>,
+    #[cfg(test)]
+    pub(crate) dry: bool,
     /// keyboard.changes-notice: 前に起動した版を書く置き場(main が見た目の状態の置き場を入れる。None なら読まず書かない)。
     pub version_dir: Option<std::path::PathBuf>,
     /// ヘルプ(SR-5)とパレット(SR-14)の状態。
@@ -428,6 +434,10 @@ impl App {
             keyless: Vec::new(),
             key_changes: None,
             version_dir: None,
+            #[cfg(test)]
+            applied: Vec::new(),
+            #[cfg(test)]
+            dry: false,
             help: None,
             palette: None,
             editor_request: None,
@@ -923,6 +933,13 @@ impl App {
 
     /// 意図を受けて状態を変える(振り分け)。
     pub fn apply(&mut self, action: Action) {
+        #[cfg(test)]
+        {
+            self.applied.push(action);
+            if self.dry {
+                return;
+            }
+        }
         self.message = None;
         // SC-17: 行がノートでない表(CSV など)では、ノートだけの動作を理由を出して断る。
         if matches!(self.mode, Mode::Table | Mode::Detail | Mode::Menu)

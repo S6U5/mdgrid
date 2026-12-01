@@ -46,7 +46,12 @@ fn fixture(tag: &str) -> Tmp {
 
 /// 台帳を `w`×`h` の端末で開く(設定 `extra` を CONFIG に足して)。
 fn boot(tmp: &Tmp, w: u16, h: u16, extra: &str) -> (App, mdgrid::condition::Scoped) {
-    let (config, warnings) = mdgrid::config::parse(&format!("{CONFIG}{extra}")).unwrap();
+    boot_with(tmp, w, h, &format!("{CONFIG}{extra}"))
+}
+
+/// 台帳を `w`×`h` の端末で、設定 `toml` で開く。
+fn boot_with(tmp: &Tmp, w: u16, h: u16, toml: &str) -> (App, mdgrid::condition::Scoped) {
+    let (config, warnings) = mdgrid::config::parse(toml).unwrap();
     assert!(warnings.is_empty(), "{warnings:?}");
     let guard = mdgrid::condition::scoped(config.conditions.clone());
     let dir = tmp.notes();
@@ -394,5 +399,169 @@ fn test_help_key_on_screen_in_every_mode() {
         hidden.is_empty(),
         "80×24 で見えないキー:\n{}",
         hidden.join("\n")
+    );
+}
+
+/// 全部の vim でない設定(通知の欄の条件だけ)。
+const CONFIG_NO_VIM: &str =
+    "[conditions.open]\nexpr = 'status != \"done\"'\n\n[[notices]]\ncond = \"open\"\n";
+
+/// キーの名前(`key_name` の形)→ その名前になるキーの出来事。端末から来る出来事のどれからも作れない名前は、
+/// 表に書いても押せない。
+fn events() -> std::collections::HashMap<String, KeyEvent> {
+    let mut codes: Vec<KeyCode> = (0x20u8..0x7f).map(|c| KeyCode::Char(c as char)).collect();
+    codes.extend([
+        KeyCode::Enter,
+        KeyCode::Esc,
+        KeyCode::Tab,
+        KeyCode::BackTab,
+        KeyCode::Backspace,
+        KeyCode::Delete,
+        KeyCode::Up,
+        KeyCode::Down,
+        KeyCode::Left,
+        KeyCode::Right,
+        KeyCode::Home,
+        KeyCode::End,
+        KeyCode::PageUp,
+        KeyCode::PageDown,
+    ]);
+    codes.extend((1..=12).map(KeyCode::F));
+    let mods = [
+        KeyModifiers::NONE,
+        KeyModifiers::SHIFT,
+        KeyModifiers::CONTROL,
+        KeyModifiers::ALT,
+        KeyModifiers::CONTROL | KeyModifiers::SHIFT,
+        KeyModifiers::ALT | KeyModifiers::SHIFT,
+    ];
+    let mut out = std::collections::HashMap::new();
+    for code in codes {
+        for m in mods {
+            let ev = KeyEvent::new(code, m);
+            if let Some(n) = keymap::key_name(&ev) {
+                out.entry(n).or_insert(ev);
+            }
+        }
+    }
+    out
+}
+
+/// 多くの端末で、ほかのキーと同じ信号になって見分けられないキー(Ctrl+Shift+字・Ctrl+i = Tab・Ctrl+m = Enter・
+/// Ctrl+h = Backspace・Ctrl+[ = Esc)。
+fn ambiguous(part: &str) -> bool {
+    part.starts_with("Ctrl+Shift+") || ["Ctrl+i", "Ctrl+m", "Ctrl+h", "Ctrl+["].contains(&part)
+}
+
+/// 着いたモードで、そのモードの全部のキーを1つずつ送り、振り分けがキーの表の動作を受け取るか(受け取るだけで実行
+/// しない)。届かないキーを「モード キー → 表の動作(届いた動作)」の形で返す。
+fn unreachable_keys(a: &mut App, m: Mode, only: &[keymap::Binding]) -> Vec<String> {
+    let ev = events();
+    let mut out = Vec::new();
+    let keys: Vec<keymap::Binding> = a.keys.iter().filter(|b| b.mode == m).cloned().collect();
+    for b in keys
+        .iter()
+        .filter(|b| only.is_empty() || only.iter().any(|o| o.mode == b.mode && o.key == b.key))
+    {
+        a.prefix = None;
+        a.applied.clear();
+        a.dry = true;
+        for part in b.key.split(' ') {
+            match ev.get(part) {
+                Some(e) => a.key(*e),
+                None => out.push(format!("{} `{}`: 端末から送れない名前", m.name(), b.key)),
+            }
+        }
+        a.dry = false;
+        if a.applied.first() != Some(&b.action) {
+            out.push(format!(
+                "{} `{}` → {}(届いたのは {:?})",
+                m.name(),
+                b.key,
+                b.action.name(),
+                a.applied.iter().map(|x| x.name()).collect::<Vec<_>>()
+            ));
+        }
+        assert_eq!(
+            now(a),
+            m,
+            "{} `{}` を送ってモードが変わった",
+            m.name(),
+            b.key
+        );
+    }
+    out
+}
+
+#[test]
+fn test_every_default_key_reaches_its_action() {
+    // [utest -> req~keyboard.reach-every-mode~1] 全部のモードで、キーの表の全部の既定のキーを実際に送ると、振り分けがその
+    // キーの動作を受け取る(ほかの決まりに横取りされて押しても届かないキー・前置きとかぶって押せないキーが無い)。
+    // vim モードのキー(表の `d d`・`p`・`.` と入力の欄のノーマルのモード)は vim モードの台帳で確かめる。
+    let tmp = fixture("kb_every_key");
+    let mut lost = Vec::new();
+    let mut sent = 0;
+    for m in Mode::ALL.into_iter().filter(|m| *m != Mode::InputNormal) {
+        let (mut a, _g) = boot_with(&tmp, 120, 30, CONFIG_NO_VIM);
+        assert_eq!(reach(&mut a, m), m, "{}", m.name());
+        sent += a.keys.iter().filter(|b| b.mode == m).count();
+        lost.extend(unreachable_keys(&mut a, m, &[]));
+    }
+    assert!(sent > 500, "送ったキーの数 {sent}");
+    for m in [Mode::Table, Mode::InputNormal] {
+        let (mut a, _g) = boot(&tmp, 120, 30, "");
+        assert_eq!(reach(&mut a, m), m, "{}", m.name());
+        let vim: Vec<keymap::Binding> = keymap::VIM_BINDINGS
+            .iter()
+            .filter(|b| b.mode == m)
+            .cloned()
+            .collect();
+        lost.extend(unreachable_keys(&mut a, m, &vim));
+    }
+    assert!(
+        lost.is_empty(),
+        "押しても届かないキー:\n{}",
+        lost.join("\n")
+    );
+}
+
+#[test]
+fn test_every_action_has_a_key_terminals_can_send() {
+    // [utest -> req~keyboard.reach-every-mode~1] どのモードのどの動作にも、多くの端末で見分けて送れるキー
+    // (`ambiguous` でない)が1つはある。Ctrl+Shift+Z のようなキーは、ほかのキーと並べて置くだけにする。
+    let mut only_ambiguous = Vec::new();
+    for b in keymap::defaults() {
+        let any_ok = keymap::defaults()
+            .filter(|x| x.mode == b.mode && x.action == b.action)
+            .any(|x| !x.key.split(' ').any(ambiguous));
+        if !any_ok {
+            only_ambiguous.push(format!("{} {} `{}`", b.mode.name(), b.action.name(), b.key));
+        }
+    }
+    assert!(
+        only_ambiguous.is_empty(),
+        "見分けて送れるキーの無い動作:\n{}",
+        only_ambiguous.join("\n")
+    );
+}
+
+#[test]
+fn test_shadowed_key_is_reported() {
+    // [utest -> req~keyboard.reach-every-mode~1] 表に書いても押せないキー(同じキーの先の行に横取りされる)は、
+    // モードとキーを出して見つかる。表の画面の `j` の後ろに、頻度表を開く `j` の行を足して確かめる。
+    let tmp = fixture("kb_shadow");
+    let (mut a, _g) = boot_with(&tmp, 120, 30, CONFIG_NO_VIM);
+    let mut shadow = a
+        .keys
+        .iter()
+        .find(|b| b.mode == Mode::Table && b.action == Action::Freq)
+        .cloned()
+        .unwrap();
+    shadow.key = "j";
+    a.keys.push(shadow.clone());
+    let lost = unreachable_keys(&mut a, Mode::Table, &[shadow]);
+    assert!(
+        lost.iter().any(|l| l.starts_with("table `j` → freq")),
+        "{lost:?}"
     );
 }

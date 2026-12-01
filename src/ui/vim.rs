@@ -570,6 +570,13 @@ impl App {
 
     /// ノーマルのモードの動作(screen.vim-normal-keys)。
     fn vim_normal_action(&mut self, action: Action) {
+        #[cfg(test)]
+        {
+            self.applied.push(action);
+            if self.dry {
+                return;
+            }
+        }
         self.message = None;
         let Some((text, at)) = self.vim_line() else {
             return;
