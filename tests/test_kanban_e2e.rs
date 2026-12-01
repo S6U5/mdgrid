@@ -160,3 +160,32 @@ fn test_kb_3_click_card_twice_opens_row_e2e() {
     });
     assert_gone(tui.stop());
 }
+
+#[test]
+fn test_move_stay_keeps_selection_in_lane_e2e() {
+    // [stest -> req~kanban.move-stay~1] 80×24 のカンバンで todo の alpha を選んで `>` → alpha は doing のレーン(gamma と
+    // 同じ桁)へ移り、選ぶ所は todo のレーンの beta に残る。下の帯に札を動かすキー(H/L)とヘルプのキーが出ている。
+    let home = root("kanban-e2e-stay", KANBAN);
+    let mut tui = Tui::spawn(&["t", "--no-color"], home.path(), &[]);
+    tui.wait_until("表が出る", |s| {
+        s.contains("alpha") && s.contains("1/5行")
+    });
+    tui.send("B");
+    tui.wait_until("カンバンの画面で alpha を選ぶ", |s| {
+        is_kanban(s) && is_selected(s, "alpha")
+    });
+    let s = tui.screen();
+    assert!(
+        s.contains("H/L 札を動かす") && s.contains("? ヘルプ"),
+        "{s}"
+    );
+    tui.send(">");
+    tui.wait_until("alpha が doing へ移り、beta を選ぶ", |s| {
+        let same_lane = match (card_pos(s, "alpha"), card_pos(s, "gamma")) {
+            (Some((ax, _)), Some((gx, _))) => ax == gx,
+            _ => false,
+        };
+        same_lane && is_selected(s, "beta") && !is_selected(s, "alpha")
+    });
+    assert_gone(tui.stop());
+}

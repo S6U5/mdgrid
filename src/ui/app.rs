@@ -153,6 +153,13 @@ pub struct App {
     pub(crate) quit_after_save: bool,
     /// キーの表(SR-4)。既定は keymap::BINDINGS の写し。振り分け・下の帯・ヘルプ・パレットはこれを引く。
     pub(crate) keys: Vec<Binding>,
+    /// keyboard.base-new-actions: `[keys] base` の版より後に足した動作で、キーが `base` の版の割り当てとぶつかって
+    /// 付かないもの。キーでは引かず、パレットとヘルプに出す。
+    pub(crate) keyless: Vec<Binding>,
+    /// keyboard.changes-notice: 既定のキーの変更の知らせ・一覧の窓(key_notice.rs)。
+    pub(crate) key_changes: Option<super::key_notice::KeyChanges>,
+    /// keyboard.changes-notice: 前に起動した版を書く置き場(main が見た目の状態の置き場を入れる。None なら読まず書かない)。
+    pub version_dir: Option<std::path::PathBuf>,
     /// ヘルプ(SR-5)とパレット(SR-14)の状態。
     pub(crate) help: Option<HelpState>,
     pub(crate) palette: Option<PaletteState>,
@@ -418,6 +425,9 @@ impl App {
             review: None,
             quit_after_save: false,
             keys: keymap::BINDINGS.to_vec(),
+            keyless: Vec::new(),
+            key_changes: None,
+            version_dir: None,
             help: None,
             palette: None,
             editor_request: None,
@@ -547,14 +557,27 @@ impl App {
         }
         self.prof.config = c.clone();
         self.prof.scope.clear();
-        let warnings = self.apply_profile();
-        self.keys = keymap::BINDINGS.to_vec();
+        let mut warnings = self.apply_profile();
+        // keyboard.base-version: `[keys] base` の版の既定のキー(読めない・新しすぎる版は警告して今の版の既定)。
+        let base = c.keys_base.as_deref().and_then(|text| {
+            let (v, warn) = super::key_ledger::resolve_base(text);
+            warnings.extend(warn);
+            v
+        });
         // screen.vim-setting: vim モードのキーは、設定で入れたときだけ表に足す(割り当て直しより先。screen.vim-remap)。
         self.vim.on = c.vim;
-        if c.vim {
-            self.keys.extend(keymap::VIM_BINDINGS.iter().cloned());
+        self.keyless.clear();
+        if let Some(v) = base {
+            let d = super::key_ledger::defaults_for(v, c.vim);
+            self.keyless = d.keyless;
+            self.keys = d.keys;
+        } else {
+            self.keys = keymap::BINDINGS.to_vec();
+            if c.vim {
+                self.keys.extend(keymap::VIM_BINDINGS.iter().cloned());
+            }
         }
-        let mut warnings = warnings;
+        // keyboard.config-wins: 設定の `[keys.<モード>]` は、base の版の既定と今の版の既定より先に効く。
         warnings.extend(keymap::rebind(&mut self.keys, &c.keys));
         warnings.extend(self.configure_conditions(c.conditions.clone()));
         // notice.columns-present・notify.columns-present: ほかの表は、その表の印を全体の設定の条件に重ね直して数える。
@@ -915,8 +938,51 @@ impl App {
             match action {
                 Action::WsSwitch => return self.open_switcher(),
                 Action::WsFavorite => return self.favorite_current(),
+                // keyboard.changes-notice: 既定のキーの変更の一覧(パレットから。どの画面の型の上にも開く)。
+                Action::KeyChanges => return self.open_key_changes(),
+                // keyboard.reach-every-mode: 画面の型のメニュー(ヘッダーのボタンと同じ)。
+                Action::ScreenMenu => return self.open_screen_menu(),
+                // keyboard.mouse-has-key: 表でない画面の型の、パンくずの表の名前とヘッダーの設定のボタンと同じ
+                // (表の画面に戻ってから引き出し・ビューの設定を開く)。
+                Action::WsDrawer if self.mode != Mode::Table => {
+                    self.close_screen();
+                    return self.open_drawer();
+                }
+                Action::ViewSettings if self.mode != Mode::Table => {
+                    self.close_screen();
+                    return self.apply(Action::ViewSettings);
+                }
                 _ => {}
             }
+        }
+        // keyboard.mouse-has-key: 引き出しと切り替えの一覧のあいだは、パンくずのクリックと同じくキーでも行き来する。
+        match (self.mode, action) {
+            (Mode::Drawer, Action::WsSwitch) => {
+                self.close_drawer();
+                return self.open_switcher();
+            }
+            (Mode::Switch, Action::WsDrawer) => {
+                self.close_switcher();
+                return self.open_drawer();
+            }
+            _ => {}
+        }
+        // keyboard.help-key-shown: 文字を打たない窓(操作の一覧・頻度表・並べ替え・引き出し・絞り込み・画面の型・列の型・
+        // 切り替え)からもヘルプを開く(閉じると窓に戻る)。
+        if action == Action::Help
+            && matches!(
+                self.mode,
+                Mode::Menu
+                    | Mode::Freq
+                    | Mode::Sorts
+                    | Mode::Drawer
+                    | Mode::FilterWin
+                    | Mode::ScreenMenu
+                    | Mode::ColumnType
+                    | Mode::Switch
+            )
+        {
+            return self.open_help();
         }
         // stack.*: 縦に並べる動作(表の画面と、パレットを開いた元の画面の型から。stack.rs)。
         let stacked =
@@ -962,6 +1028,7 @@ impl App {
             Mode::Kanban => self.kanban_action(action),
             Mode::Chart => self.chart_action(action),
             Mode::Switch => self.switcher_action(action),
+            Mode::KeyChanges => self.key_changes_action(action),
             Mode::Table => self.table_action(action),
             // 入力の欄のノーマルのモードのキーは vim.rs が引いて当てる(`App::mode` にはならない)。
             Mode::InputNormal => {}
@@ -1310,6 +1377,8 @@ impl App {
             Mode::ScreenMenu => return self.screen_menu_click(x, y),
             // workspace.switch-open: 切り替えの一覧の行のクリックで移り、外のクリックで閉じる。
             Mode::Switch => return self.switcher_click(x, y),
+            // keyboard.changes-notice: 知らせの窓の下の縁のキーと、窓の外のクリックで閉じる。
+            Mode::KeyChanges => return self.key_changes_click(x, y),
             Mode::ColumnType => return self.type_menu_click(x, y),
             // NV-29: 絞り込みの窓の行のクリック、外のクリックで閉じる。
             Mode::FilterWin | Mode::FilterText => return self.filters_click(x, y),

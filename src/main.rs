@@ -1670,6 +1670,8 @@ fn open_app(
     app.notify.dir = config::state_dir();
     // routine.state: ルーチンの回の記録も見た目の状態の置き場に持つ。
     app.routine.dir = config::state_dir();
+    // keyboard.changes-notice: 前に起動した版の記録も見た目の状態の置き場に持つ。
+    app.version_dir = config::state_dir();
     app.prof.ui = ui;
     // SR-36: nerd_font = "auto" は端末の名前で決める(丸い端を自分で描く端末だけ)。
     app.prof.term_program = std::env::var("TERM_PROGRAM").ok();

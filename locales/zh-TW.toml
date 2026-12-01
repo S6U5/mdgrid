@@ -866,6 +866,9 @@ RebindNotInMode = "設定中 `{0}` 的動作 `{1}` 不能在{2}模式中使用�
 RebindSameKey = "設定中的 {0} 在{1}模式中把兩個動作指派給同一個按鍵 `{2}`，全部未套用（SR-16）"
 ## {2} はぶつかるキー、{3} はその動作の名前。
 RebindPrefixClash = "設定中的 `{0}` 在{1}模式中與按鍵 `{2}`（{3}）的前置部分重疊，已忽略（SR-16；請先以 \"none\" 移除該按鍵）"
+KeysBaseUnreadable = "無法讀取設定中 `keys.base` 的版本 \"{0}\"，依目前版本的預設按鍵運作（寫成 \"0.9\" 的形式）"
+KeysBaseNewer = "設定中 `keys.base` 的版本 \"{0}\" 比目前版本（{1}）新，依目前版本的預設按鍵運作"
+KeysBaseTooOld = "設定中 `keys.base` 的版本 \"{0}\" 早於按鍵台帳的第一個版本（{1}），依 {1} 的預設按鍵運作"
 
 # ---- ui/help: ヘルプとパレット(SR-5・SR-14・NV-7) ----
 HelpNow = " 可用按鍵（{0}）"
@@ -1649,7 +1652,9 @@ SwitchAlreadyHere = "{0} 是目前所在的工作區"
 SwitchAddHere = "+ 將 {0} 加入我的最愛"
 SwitchRemoveFavOnly = "只能移出我的最愛的列"
 ModeSwitch = "切換"
+ModeKeyChanges = "按鍵變更"
 SecInSwitch = "切換清單中"
+SecInKeyChanges = "按鍵變更視窗中"
 
 # ---- workspace: ワークスペース(WS-1〜WS-7) ----
 ## {0} はファイル、{1} は行(無ければ空)、{2} は TOML の誤り(英語のまま)。
@@ -1961,6 +1966,8 @@ ModeKanban = "看板"
 SecInKanban = "看板中"
 ScreenKanban = "看板"
 KeyKanbanView = "在表格與看板之間切換"
+KeyScreenMenu = "選擇畫面類型"
+KeyRelLinkedFocus = "移到關聯的列一欄・返回"
 KeyKanbanRun = "在表格中顯示該列"
 KeyKanbanNext = "下一張卡片"
 KeyKanbanPrev = "上一張卡片"
@@ -1968,6 +1975,17 @@ KeyKanbanLeft = "左邊的泳道"
 KeyKanbanRight = "右邊的泳道"
 KeyMoveCardLeft = "將卡片移到左邊的泳道（改寫狀態）"
 KeyMoveCardRight = "將卡片移到右邊的泳道（改寫狀態）"
+KeyMoveCardLeftStay = "將卡片移到左邊的泳道，並留在本泳道"
+KeyMoveCardRightStay = "將卡片移到右邊的泳道，並留在本泳道"
+KeyMoveCardPair = "移動卡片"
+CmdKeyChanges = "查看預設按鍵的變更"
+KeyChangesTitle = "預設按鍵的變更"
+KeyChangesTitleSince = "預設按鍵已變更（{0} → {1}）"
+KeyChangesVersion = "{0} 中變更的按鍵"
+KeyChangesNone = "（無）"
+KeyChangesEmpty = "還沒有變更的按鍵"
+KeyChangesHowBack = "要繼續使用舊版本的按鍵，在設定的 [keys] 中寫 base = \"{0}\""
+KeyChangesHowBackAny = "要繼續使用舊版本的按鍵，在設定的 [keys] 中寫 base = \"<版本>\""
 CmdKanbanView = "開啟看板"
 ## {0} is the status column.
 KanbanTitle = "看板：{0}"
@@ -2346,9 +2364,10 @@ CfgAskCommand = "「請 AI 處理」執行的命令和參數（不經過 shell�
 ## 設定の項目 `new_note` の説明(行の区切りは --print-config のコメントの行)。
 CfgNewNote = "從表格建立新筆記的方式：mode（\"form\"：含所有欄位的表單，或\n\"editor\"：建立後用編輯器開啟）、folder（相對於開啟的資料夾）、name（名稱\n範本）、ask（表單的欄位；預設：可見的欄位）、required（必須填寫的\n欄位）、hidden（不顯示欄位而直接寫入的欄位）、body（內文範本檔）與\n[new_note.set]（欄位 = 值）。範本可使用 {date}、{date+7}、{date:YYYY/MM/DD}、\n{time}、{now}、{weekday}、{name} 與 {folder}。來自檢視篩選的值優先。\n此表為單一項目：在較窄範圍寫入時會整個取代。 name_head（\"show\"：把填好的範本放進名稱欄；\"hide\"：不顯示，並加在輸入的名稱前面）。"
 ## 設定の項目 `keys` の説明(行の区切りは --print-config のコメントの行)。
-CfgKeys = "依模式重新指派按鍵：在 [keys.<模式>] 下寫 按鍵 = 動作名稱。\n\"none\" 會移除該按鍵。模式：table、edit、review、quit、help、palette、search、\nfilter、detail、settings、settings_input、chips、list_select、menu、freq、sorts、relations、drawer、filter_window、filter_input、screen_menu、column_type、tree、gantt、kanban、chart、notice、switch、\ninput_normal（vim 模式）。動作名稱顯示在命令面板（:）中。"
+CfgKeys = "依模式重新指派按鍵：在 [keys.<模式>] 下寫 按鍵 = 動作名稱。\n\"none\" 會移除該按鍵。模式：table、edit、review、quit、help、palette、search、\nfilter、detail、settings、settings_input、chips、list_select、menu、freq、sorts、relations、drawer、filter_window、filter_input、screen_menu、column_type、tree、gantt、kanban、chart、notice、switch、key_changes、\ninput_normal（vim 模式）。動作名稱顯示在命令面板（:）中。"
 ## 設定の項目 `keys.vim` の説明(行の区切りは --print-config のコメントの行)。
 CfgKeysVim = "vim 模式：輸入框以插入模式開始，按 Esc 切換到一般模式（h l 0 $ w b e、\ni a I A、x X dw db d$ D dd、cw c$ C cc、u）。表格可使用 dd（刪除筆記）、p（貼上\n以 y 或 Y 複製的值）與 .（重複上一個值）。false 則所有按鍵維持原樣。"
+CfgKeysBase = "預設按鍵的版本。寫成 \"0.9\" 時依 0.9 的預設按鍵運作，預設按鍵隨版本變化時也能沿用熟悉的按鍵。\n之後新增的操作，若按鍵不衝突則用目前的預設按鍵，衝突時可從命令面板和說明使用。[keys.<模式>] 中寫的按鍵優先。"
 ## 設定の項目 `search.across` の説明(行の区切りは --print-config のコメントの行)。
 CfgSearchAcross = "在命令面板中加入「在整個工作區中搜尋」：在目前工作區（或已登錄的表格）中\n每個表格的每一列尋找字詞，並依表格列出符合的列。\nfalse（預設）則命令面板維持原樣。"
 ## 設定の項目 `templates` の説明(行の区切りは --print-config のコメントの行)。

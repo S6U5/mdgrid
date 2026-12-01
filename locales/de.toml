@@ -866,6 +866,9 @@ RebindNotInMode = "die Aktion `{1}` von `{0}` in den Einstellungen geht im Modus
 RebindSameKey = "{0} in den Einstellungen geben im Modus {1} derselben Taste `{2}` zwei Aktionen, daher wurde keine übernommen (SR-16)"
 ## {2} はぶつかるキー、{3} はその動作の名前。
 RebindPrefixClash = "`{0}` in den Einstellungen überschneidet sich im Modus {1} als Präfix mit der Taste `{2}` ({3}) und wurde ignoriert (SR-16; diese zuerst mit \"none\" entfernen)"
+KeysBaseUnreadable = "Die Version \"{0}\" in `keys.base` in den Einstellungen ist nicht lesbar, daher gelten die Standardtasten der aktuellen Version (im Format \"0.9\" schreiben)"
+KeysBaseNewer = "Die Version \"{0}\" in `keys.base` in den Einstellungen ist neuer als diese Version ({1}), daher gelten die Standardtasten der aktuellen Version"
+KeysBaseTooOld = "Die Version \"{0}\" in `keys.base` in den Einstellungen ist älter als die erste Version im Tastenverzeichnis ({1}), daher gelten die Standardtasten von {1}"
 
 # ---- ui/help: ヘルプとパレット(SR-5・SR-14・NV-7) ----
 HelpNow = " Tasten jetzt ({0})"
@@ -1649,7 +1652,9 @@ SwitchAlreadyHere = "{0} ist der Workspace, in dem Sie gerade sind"
 SwitchAddHere = "+ {0} zu Favoriten hinzufügen"
 SwitchRemoveFavOnly = "nur Favoriten können entfernt werden"
 ModeSwitch = "Wechseln"
+ModeKeyChanges = "Tastenänderungen"
 SecInSwitch = "In der Wechselliste"
+SecInKeyChanges = "Im Fenster der Tastenänderungen"
 
 # ---- workspace: ワークスペース(WS-1〜WS-7) ----
 ## {0} はファイル、{1} は行(無ければ空)、{2} は TOML の誤り(英語のまま)。
@@ -1961,6 +1966,8 @@ ModeKanban = "Kanban"
 SecInKanban = "Im Kanban"
 ScreenKanban = "Kanban"
 KeyKanbanView = "Zwischen Tabelle und Kanban wechseln"
+KeyScreenMenu = "Ansichtstyp wählen"
+KeyRelLinkedFocus = "Zu den verknüpften Zeilen und zurück"
 KeyKanbanRun = "Zeile in der Tabelle zeigen"
 KeyKanbanNext = "Nächste Karte"
 KeyKanbanPrev = "Vorige Karte"
@@ -1968,6 +1975,17 @@ KeyKanbanLeft = "Spalte links"
 KeyKanbanRight = "Spalte rechts"
 KeyMoveCardLeft = "Karte in die linke Spalte verschieben (ändert den Status)"
 KeyMoveCardRight = "Karte in die rechte Spalte verschieben (ändert den Status)"
+KeyMoveCardLeftStay = "Karte in die linke Spalte verschieben und in dieser Spalte bleiben"
+KeyMoveCardRightStay = "Karte in die rechte Spalte verschieben und in dieser Spalte bleiben"
+KeyMoveCardPair = "Karte verschieben"
+CmdKeyChanges = "Änderungen der Standardtasten anzeigen"
+KeyChangesTitle = "Änderungen der Standardtasten"
+KeyChangesTitleSince = "Die Standardtasten haben sich geändert ({0} → {1})"
+KeyChangesVersion = "Geändert in {0}"
+KeyChangesNone = "(keine)"
+KeyChangesEmpty = "Bisher hat sich keine Standardtaste geändert"
+KeyChangesHowBack = "Um die bisherigen Tasten zu behalten, base = \"{0}\" unter [keys] in die Einstellungen schreiben"
+KeyChangesHowBackAny = "Um die Tasten einer früheren Version zu behalten, base = \"<Version>\" unter [keys] in die Einstellungen schreiben"
 CmdKanbanView = "Kanban öffnen"
 ## {0} is the status column.
 KanbanTitle = "Kanban: {0}"
@@ -2346,9 +2364,10 @@ CfgAskCommand = "Befehl und Argumente, die \"KI fragen\" ausführt (ohne Shell) 
 ## 設定の項目 `new_note` の説明(行の区切りは --print-config のコメントの行)。
 CfgNewNote = "Wie eine neue Notiz aus der Tabelle entsteht: mode (\"form\": ein Formular mit allen Feldern, oder\n\"editor\": anlegen und im Editor öffnen), folder (relativ zum geöffneten Ordner), name\n(Namensvorlage), ask (die Spalten des Formulars; Standard: die sichtbaren Spalten), required\n(Spalten, die ausgefüllt sein müssen), hidden (Spalten, die ohne Feld geschrieben werden), body\n(eine Vorlagendatei für den Inhalt) und [new_note.set] (Spalte = Wert). Vorlagen können {date},\n{date+7}, {date:YYYY/MM/DD}, {time}, {now}, {weekday}, {name} und {folder} verwenden. Werte aus\ndem Filter der Ansicht kommen zuerst. Die Tabelle ist ein Eintrag: eine engere Stelle, die sie\nschreibt, ersetzt sie ganz. name_head (\"show\": die ausgefüllte Vorlage steht im Namensfeld; \"hide\": sie wird nicht gezeigt und vor den getippten Namen gesetzt)."
 ## 設定の項目 `keys` の説明(行の区切りは --print-config のコメントの行)。
-CfgKeys = "Tastenbelegung je Modus: unter [keys.<Modus>] Taste = Aktionsname schreiben.\n\"none\" entfernt die Taste. Modi: table, edit, review, quit, help, palette, search, filter, detail,\nsettings, settings_input, chips, list_select, menu, freq, sorts, relations, drawer, filter_window,\nfilter_input, screen_menu, column_type, tree, gantt, kanban, chart, notice, switch, input_normal\n(vim-Modus). Die Aktionsnamen zeigt die Befehlspalette (:)."
+CfgKeys = "Tastenbelegung je Modus: unter [keys.<Modus>] Taste = Aktionsname schreiben.\n\"none\" entfernt die Taste. Modi: table, edit, review, quit, help, palette, search, filter, detail,\nsettings, settings_input, chips, list_select, menu, freq, sorts, relations, drawer, filter_window,\nfilter_input, screen_menu, column_type, tree, gantt, kanban, chart, notice, switch, key_changes, input_normal\n(vim-Modus). Die Aktionsnamen zeigt die Befehlspalette (:)."
 ## 設定の項目 `keys.vim` の説明(行の区切りは --print-config のコメントの行)。
 CfgKeysVim = "vim-Modus: Eingabefelder starten im Einfügemodus, Esc wechselt in den Normalmodus (h l 0 $ w b e,\ni a I A, x X dw db d$ D dd, cw c$ C cc, u). Die Tabelle bekommt dd (Notiz löschen), p (mit y oder\nY kopierten Wert einfügen) und . (letzten Wert wiederholen). false lässt alle Tasten, wie sie\nsind."
+CfgKeysBase = "Version der Standardtasten. Mit \"0.9\" gelten die Standardtasten von 0.9, vertraute Tasten bleiben also, wenn sich die\nStandards ändern. Später hinzugefügte Aktionen bekommen ihre aktuelle Standardtaste, wenn sie nicht kollidiert, sonst\nsind sie über die Palette und die Hilfe erreichbar. Tasten unter [keys.<Modus>] gelten vorher."
 ## 設定の項目 `search.across` の説明(行の区切りは --print-config のコメントの行)。
 CfgSearchAcross = "\"Im ganzen Workspace suchen\" zur Befehlspalette hinzufügen: sucht ein Wort in jeder Zeile jeder\nTabelle des aktuellen Workspace (oder der registrierten Tabellen) und listet die Treffer je\nTabelle. false (Standard) lässt die Palette, wie sie ist."
 ## 設定の項目 `templates` の説明(行の区切りは --print-config のコメントの行)。

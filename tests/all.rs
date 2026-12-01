@@ -119,6 +119,8 @@ mod test_kanban_cards_e2e;
 mod test_kanban_docs;
 #[path = "test_kanban_e2e.rs"]
 mod test_kanban_e2e;
+#[path = "test_keyboard_e2e.rs"]
+mod test_keyboard_e2e;
 #[path = "test_language.rs"]
 mod test_language;
 #[path = "test_language_lib.rs"]

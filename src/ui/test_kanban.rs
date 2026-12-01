@@ -1266,3 +1266,112 @@ fn test_then_if_empty_keeps_a_filled_column_when_a_card_moves() {
         Some(&NewValue::Date("2026-10-06".into()))
     );
 }
+
+/// kanban.move-stay の試験の、選んでいるレーンの見出し(`>` の付いた見出しの値)。
+fn selected_lane(a: &App) -> String {
+    let k = a.kanban.as_ref().expect("カンバンを開いている");
+    match &k.lanes[k.lane].key {
+        mdgrid::kanban::LaneKey::Value(v) => v.clone(),
+        mdgrid::kanban::LaneKey::NoValue => "(なし)".to_string(),
+    }
+}
+
+#[test]
+fn test_move_stay_keeps_selection_in_the_lane() {
+    // [utest -> req~kanban.move-stay~1] todo のレーンに alpha・beta の札があり alpha を選んでいる → `>` → alpha が doing の
+    // レーンへ移り(その行の status は doing のためる変更)、選ぶ所は todo のレーンの beta。
+    let (_t, mut a) = boot("kbstay1", NOTES, RULES, KANBAN);
+    let s = open(&mut a);
+    assert_eq!(selected(&s), ["alpha"], "{s}");
+    ch(&mut a, '>');
+    let s = screen(&a);
+    assert_kanban(&a);
+    assert_eq!(lane_of(&s, "alpha"), "doing", "{s}");
+    assert_eq!(a.changes.count(), 1);
+    assert_eq!(selected(&s), ["beta"], "元のレーンの次の札:\n{s}");
+    assert_eq!(selected_lane(&a), "todo");
+    // `<` で doing のレーンの札を左へ動かしても、選ぶ所は doing のレーンに残り、もう1枚の札を選ぶ。
+    ch(&mut a, 'l');
+    let s = screen(&a);
+    assert_eq!(selected_lane(&a), "doing", "{s}");
+    let moved = selected(&s).pop().unwrap();
+    let other = if moved == "alpha" { "gamma" } else { "alpha" };
+    ch(&mut a, '<');
+    let s = screen(&a);
+    assert_eq!(lane_of(&s, &moved), "todo", "{s}");
+    assert_eq!(selected_lane(&a), "doing", "{s}");
+    assert_eq!(selected(&s), [other], "{s}");
+}
+
+#[test]
+fn test_move_stay_last_card_leaves_the_empty_lane_selected() {
+    // [utest -> req~kanban.move-stay~1] todo のレーンに alpha の札だけがあり alpha を選んでいる → `>` → alpha が doing の
+    // レーンへ移り、空になった todo のレーンを選んでいる。
+    const ONE: &[(&str, &str)] = &[
+        ("alpha.md", "---\nstatus: todo\n---\n"),
+        ("gamma.md", "---\nstatus: doing\n---\n"),
+    ];
+    let (_t, mut a) = boot("kbstay2", ONE, RULES, KANBAN);
+    let s = open(&mut a);
+    assert_eq!(selected(&s), ["alpha"], "{s}");
+    ch(&mut a, '>');
+    let s = screen(&a);
+    assert_eq!(lane_of(&s, "alpha"), "doing", "{s}");
+    assert!(selected(&s).is_empty(), "空のレーンには選ぶ札が無い:\n{s}");
+    assert_eq!(selected_lane(&a), "todo", "{s}");
+    assert_eq!(heads(&s)[0], ("todo".to_string(), 0), "{s}");
+}
+
+#[test]
+fn test_move_stay_bound_to_l() {
+    // [utest -> req~kanban.move-stay~1] 設定に `[keys.kanban]` の `"L" = "move_card_right_stay"` → todo の alpha を選んで `L`
+    // → alpha が doing のレーンへ移り、選ぶ所は todo のレーンに残る。
+    let (_t, mut a) = boot("kbstay3", NOTES, RULES, KANBAN);
+    let w = super::keymap::rebind(
+        &mut a.keys,
+        &[("kanban".into(), "L".into(), "move_card_right_stay".into())],
+    );
+    assert!(w.is_empty(), "{w:?}");
+    open(&mut a);
+    ch(&mut a, 'L');
+    let s = screen(&a);
+    assert_eq!(lane_of(&s, "alpha"), "doing", "{s}");
+    assert_eq!(selected(&s), ["beta"], "{s}");
+    assert_eq!(selected_lane(&a), "todo");
+}
+
+#[test]
+fn test_move_stay_refuses_like_l() {
+    // [utest -> req~kanban.move-stay~1] 右の隣が「(なし)」のレーンで `>` → 札を動かさず、`L` と同じ理由を1行出す。
+    let (_t, mut a) = boot("kbstay4", NOTES, RULES, KANBAN);
+    open(&mut a);
+    // done のレーン(delta)へ移る。右の隣は (なし)。
+    for _ in 0..3 {
+        ch(&mut a, 'l');
+    }
+    assert_eq!(selected_lane(&a), "done");
+    ch(&mut a, 'L');
+    let by_l = a.message.clone();
+    assert!(by_l.is_some());
+    ch(&mut a, '>');
+    assert_eq!(a.message, by_l);
+    assert_eq!(a.changes.count(), 0);
+    assert_eq!(selected_lane(&a), "done");
+    // [utest -> req~kanban.move-stay~1] 読むだけの起動では、`>` でも動かさず、`L` と同じ理由を出す。
+    let (_t2, mut r) = boot_full(
+        "kbstay5",
+        NOTES,
+        RULES,
+        KANBAN,
+        ColorMode::None,
+        true,
+        (120, 30),
+    );
+    open(&mut r);
+    ch(&mut r, 'L');
+    let by_l = r.message.clone();
+    assert!(by_l.is_some());
+    ch(&mut r, '>');
+    assert_eq!(r.message, by_l);
+    assert_eq!(r.changes.count(), 0);
+}

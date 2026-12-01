@@ -152,6 +152,12 @@ impl App {
         if !warnings.is_empty() {
             self.message = Some(warnings.join(" / "));
         }
+        // keyboard.changes-notice: 既定のキーが変わった版を初めて起動したら、開いた画面の上に一度だけ知らせる。
+        // 読むだけの起動(WB-15)では、版の記録も書かず知らせない。
+        if !s.readonly {
+            let dir = self.version_dir.clone();
+            self.notice_key_changes(dir.as_deref(), &config);
+        }
     }
 
     /// WB-15: 空にする・取り消し・やり直し・保存・新しいノートと、詳細の表示の編集のキーを表から外し
@@ -162,7 +168,14 @@ impl App {
         self.keys.retain(|b| {
             let off = matches!(
                 b.action,
-                Action::Clear | Action::Save | Action::Undo | Action::Redo | Action::NewNote
+                Action::Clear
+                    | Action::Save
+                    | Action::Undo
+                    | Action::Redo
+                    | Action::NewNote
+                    // routine.readonly・ai.proposal-notice: ルーチンの回を作る・AI の案を入れるキーも外す。
+                    | Action::RoutineRuns
+                    | Action::AiProposals
             ) || (b.mode == Mode::Detail && b.action == Action::Edit);
             if off {
                 locked.push((b.mode, b.key));

@@ -222,6 +222,8 @@ fn edge_hints(app: &App) -> Vec<popup::KeyHint> {
             (Action::WsFavorite, None),
             (Action::RemoveItem, None),
             (Action::Close, None),
+            // keyboard.help-key-shown: ヘルプのキーは、下の帯でなく窓の下の縁に出す(帯は数字のキーと入れる・外すキー)。
+            (Action::Help, None),
         ],
     )
 }

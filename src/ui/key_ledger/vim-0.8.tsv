@@ -1,0 +1,26 @@
+table	d d	delete_note
+table	p	paste
+table	.	repeat
+input_normal	h	cursor_left
+input_normal	l	cursor_right
+input_normal	0	cursor_home
+input_normal	$	cursor_end
+input_normal	w	word_next
+input_normal	b	word_prev
+input_normal	e	word_end
+input_normal	i	insert
+input_normal	a	append
+input_normal	I	insert_start
+input_normal	A	append_end
+input_normal	x	delete_forward
+input_normal	X	delete_back
+input_normal	d w	delete_word
+input_normal	d b	delete_word_back
+input_normal	d $	delete_to_end
+input_normal	D	delete_to_end
+input_normal	d d	clear_input
+input_normal	c w	change_word
+input_normal	c $	change_to_end
+input_normal	C	change_to_end
+input_normal	c c	change_line
+input_normal	u	undo

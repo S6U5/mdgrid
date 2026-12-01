@@ -866,6 +866,9 @@ RebindNotInMode = "l'action `{1}` de `{0}` dans la configuration ne peut pas êt
 RebindSameKey = "{0} dans la configuration donnent deux actions à la même touche `{2}` en mode {1}, aucune n'a donc été appliquée (SR-16)"
 ## {2} はぶつかるキー、{3} はその動作の名前。
 RebindPrefixClash = "`{0}` dans la configuration chevauche comme préfixe la touche `{2}` ({3}) en mode {1}, il a donc été ignoré (SR-16 ; retirer d'abord celle-ci avec \"none\")"
+KeysBaseUnreadable = "Impossible de lire la version \"{0}\" de `keys.base` dans la configuration : les touches par défaut de la version actuelle sont utilisées (l'écrire comme \"0.9\")"
+KeysBaseNewer = "La version \"{0}\" de `keys.base` dans la configuration est plus récente que cette version ({1}) : les touches par défaut de la version actuelle sont utilisées"
+KeysBaseTooOld = "La version \"{0}\" de `keys.base` dans la configuration est antérieure à la première version du registre des touches ({1}) : les touches par défaut de {1} sont utilisées"
 
 # ---- ui/help: ヘルプとパレット(SR-5・SR-14・NV-7) ----
 HelpNow = " Touches actuelles ({0})"
@@ -1649,7 +1652,9 @@ SwitchAlreadyHere = "{0} est l'espace de travail où vous êtes"
 SwitchAddHere = "+ Ajouter {0} aux favoris"
 SwitchRemoveFavOnly = "seul un favori peut être retiré"
 ModeSwitch = "Changer"
+ModeKeyChanges = "Changements de touches"
 SecInSwitch = "Dans la liste des espaces"
+SecInKeyChanges = "Dans la fenêtre des changements de touches"
 
 # ---- workspace: ワークスペース(WS-1〜WS-7) ----
 ## {0} はファイル、{1} は行(無ければ空)、{2} は TOML の誤り(英語のまま)。
@@ -1961,6 +1966,8 @@ ModeKanban = "Kanban"
 SecInKanban = "Dans le Kanban"
 ScreenKanban = "Kanban"
 KeyKanbanView = "Basculer entre la table et le Kanban"
+KeyScreenMenu = "Choisir le type d'écran"
+KeyRelLinkedFocus = "Aller aux lignes liées et revenir"
 KeyKanbanRun = "Afficher la ligne dans la table"
 KeyKanbanNext = "Carte suivante"
 KeyKanbanPrev = "Carte précédente"
@@ -1968,6 +1975,17 @@ KeyKanbanLeft = "Couloir de gauche"
 KeyKanbanRight = "Couloir de droite"
 KeyMoveCardLeft = "Déplacer la carte vers le couloir de gauche (réécrit le statut)"
 KeyMoveCardRight = "Déplacer la carte vers le couloir de droite (réécrit le statut)"
+KeyMoveCardLeftStay = "Déplacer la carte vers le couloir de gauche et rester dans ce couloir"
+KeyMoveCardRightStay = "Déplacer la carte vers le couloir de droite et rester dans ce couloir"
+KeyMoveCardPair = "Déplacer la carte"
+CmdKeyChanges = "Voir les changements des touches par défaut"
+KeyChangesTitle = "Changements des touches par défaut"
+KeyChangesTitleSince = "Les touches par défaut ont changé ({0} → {1})"
+KeyChangesVersion = "Changées dans {0}"
+KeyChangesNone = "(aucune)"
+KeyChangesEmpty = "Aucune touche par défaut n'a encore changé"
+KeyChangesHowBack = "Pour garder les touches précédentes, écrire base = \"{0}\" sous [keys] dans la configuration"
+KeyChangesHowBackAny = "Pour garder les touches d'une version précédente, écrire base = \"<version>\" sous [keys] dans la configuration"
 CmdKanbanView = "Ouvrir le Kanban"
 ## {0} is the status column.
 KanbanTitle = "Kanban : {0}"
@@ -2346,9 +2364,10 @@ CfgAskCommand = "La commande et ses arguments lancés par \"Demander à l'IA\" (
 ## 設定の項目 `new_note` の説明(行の区切りは --print-config のコメントの行)。
 CfgNewNote = "Comment une nouvelle note est créée depuis la table : mode (\"form\" : un formulaire avec chaque\nchamp, ou \"editor\" : créer et ouvrir dans l'éditeur), folder (relatif au dossier ouvert), name\n(modèle de nom), ask (les colonnes du formulaire ; par défaut : les colonnes visibles), required\n(colonnes à remplir obligatoirement), hidden (colonnes écrites sans champ), body (un fichier\nmodèle de corps) et [new_note.set] (colonne = valeur). Les modèles peuvent utiliser {date},\n{date+7}, {date:YYYY/MM/DD}, {time}, {now}, {weekday}, {name} et {folder}. Les valeurs du filtre\nde la vue passent en premier. La table est un seul élément : un endroit plus étroit qui l'écrit la\nremplace entièrement. name_head (\"show\" : le modèle rempli apparaît dans le champ du nom ; \"hide\" : il n'apparaît pas et est ajouté devant le nom saisi)."
 ## 設定の項目 `keys` の説明(行の区切りは --print-config のコメントの行)。
-CfgKeys = "Réaffectation des touches par mode : sous [keys.<mode>], écrire touche = nom d'action. \"none\"\nretire la touche. Modes : table, edit, review, quit, help, palette, search, filter, detail,\nsettings, settings_input, chips, list_select, menu, freq, sorts, relations, drawer, filter_window,\nfilter_input, screen_menu, column_type, tree, gantt, kanban, chart, notice, switch, input_normal\n(mode vim). Les noms d'action sont affichés dans la palette de commandes (:)."
+CfgKeys = "Réaffectation des touches par mode : sous [keys.<mode>], écrire touche = nom d'action. \"none\"\nretire la touche. Modes : table, edit, review, quit, help, palette, search, filter, detail,\nsettings, settings_input, chips, list_select, menu, freq, sorts, relations, drawer, filter_window,\nfilter_input, screen_menu, column_type, tree, gantt, kanban, chart, notice, switch, key_changes, input_normal\n(mode vim). Les noms d'action sont affichés dans la palette de commandes (:)."
 ## 設定の項目 `keys.vim` の説明(行の区切りは --print-config のコメントの行)。
 CfgKeysVim = "Mode vim : les zones de saisie démarrent en mode insertion et Esc les passe en mode normal\n(h l 0 $ w b e, i a I A, x X dw db d$ D dd, cw c$ C cc, u). La table reçoit dd (supprimer la\nnote), p (coller la valeur copiée avec y ou Y) et . (répéter la dernière valeur). false garde\nchaque touche telle quelle."
+CfgKeysBase = "Version des touches par défaut. Avec \"0.9\", les touches par défaut de 0.9 sont utilisées : les touches habituelles\nrestent quand les valeurs par défaut changent. Les actions ajoutées ensuite reçoivent leur touche par défaut actuelle\nsi elle n'entre pas en conflit, sinon elles sont dans la palette et l'aide. Les touches de [keys.<mode>] priment."
 ## 設定の項目 `search.across` の説明(行の区切りは --print-config のコメントの行)。
 CfgSearchAcross = "Ajoute \"Rechercher dans tout l'espace de travail\" à la palette de commandes : cherche un mot dans\nchaque ligne de chaque table de l'espace de travail actuel (ou des tables inscrites) et liste les\nlignes correspondantes par table. false (par défaut) laisse la palette telle quelle."
 ## 設定の項目 `templates` の説明(行の区切りは --print-config のコメントの行)。

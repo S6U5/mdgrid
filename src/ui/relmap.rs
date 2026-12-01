@@ -27,6 +27,8 @@ pub(crate) struct RelMap {
     pub sel: usize,
     /// 選んだつながり(links の添字。選んだ表に関わるものだけを ←→ で回る)。
     pub link: Option<usize>,
+    /// keyboard.mouse-has-key: 下のつながった行の欄へ Tab で移ったとき、選んでいる行(選んだつながりの組の添字)。
+    pub row: Option<usize>,
     /// 表ごと(infos の添字)の列の名前(キー → 見せる名前。base-view.display-name-everywhere)。
     titles: Vec<HashMap<String, String>>,
 }
@@ -205,6 +207,7 @@ impl App {
             }
         } else if g.linked_h > 0 {
             if let Some((_, r)) = inner(0, w, 1 + g.top_h, g.linked_h) {
+                let r = r + linked_top(rm, g.linked_h.saturating_sub(2));
                 hit = rm
                     .link
                     .and_then(|k| rm.links[k].pairs.get(r))
@@ -305,6 +308,7 @@ impl App {
             map,
             sel,
             link: None,
+            row: None,
             titles,
         };
         rm.link = rm.links_of(sel).first().copied();
@@ -371,7 +375,39 @@ impl App {
             return self.set_mode(Mode::Table);
         };
         let n = rm.infos.len();
+        // keyboard.mouse-has-key: つながった行の欄では、↑↓ で行を選び、Enter でその行の元のノートを開く(クリックと同じ)。
+        if let Some(r) = rm.row {
+            let len = rm.link.map_or(0, |k| rm.links[k].pairs.len());
+            match action {
+                Action::Up => return rm.row = Some(r.saturating_sub(1)),
+                Action::Down => return rm.row = Some((r + 1).min(len.saturating_sub(1))),
+                Action::NextSection | Action::PrevSection => return rm.row = None,
+                Action::Run => {
+                    let note = rm
+                        .link
+                        .and_then(|k| rm.links[k].pairs.get(r))
+                        .map(|(a, _)| a.clone());
+                    if let Some(note) = note {
+                        self.relmap = None;
+                        self.set_mode(Mode::Table);
+                        self.open_note(&note);
+                    }
+                    return;
+                }
+                _ => rm.row = None,
+            }
+        }
+        let Some(rm) = self.relmap.as_mut() else {
+            return self.set_mode(Mode::Table);
+        };
         match action {
+            // keyboard.mouse-has-key: Tab で下のつながった行の欄へ移る(行の無いつながりでは移らない)。
+            Action::NextSection | Action::PrevSection => {
+                let has = rm.link.is_some_and(|k| !rm.links[k].pairs.is_empty());
+                if has {
+                    rm.row = Some(0);
+                }
+            }
             Action::Up | Action::Down => {
                 if n > 0 {
                     rm.sel = if action == Action::Up {
@@ -743,22 +779,44 @@ fn detail_body(app: &App, rm: &RelMap, w: usize) -> Vec<Line<'static>> {
 
 /// 下のつながった行の中身: 選んだつながりのリンクの組。名前は、ノートの欄と同じ名前の正規表現を当てたもの
 /// (screen.note-name-everywhere)。
-fn linked_body(app: &App, rm: &RelMap, w: usize) -> Vec<Line<'static>> {
+fn linked_body(app: &App, rm: &RelMap, w: usize, vis: usize) -> Vec<Line<'static>> {
     let Some(l) = rm.link.map(|k| &rm.links[k]) else {
         return Vec::new();
     };
     let name =
         |p: &std::path::Path| sanitize(&super::view::note_name_of(app, &relations::file_stem(p)));
+    let look = super::look::look(app);
     l.pairs
         .iter()
-        .map(|(a, b)| {
-            Line::from(fit(
-                &format!(" {}  {}  {}", name(a), "→", name(b)),
+        .enumerate()
+        .skip(linked_top(rm, vis))
+        .map(|(i, (a, b))| {
+            // keyboard.mouse-has-key: Tab で欄へ移って選んでいる行には `>`(表の選んだ行と同じ見せ方)。
+            let sel = rm.row == Some(i);
+            let text = fit(
+                &format!(
+                    "{}{}  {}  {}",
+                    if sel { ">" } else { " " },
+                    name(a),
+                    "→",
+                    name(b)
+                ),
                 w,
                 Align::Left,
-            ))
+            );
+            let st = match (&look, sel) {
+                (Some(lk), true) => lk.selected(),
+                (None, true) => Style::default().add_modifier(Modifier::REVERSED),
+                _ => Style::default(),
+            };
+            Line::from(Span::styled(text, st))
         })
         .collect()
+}
+
+/// 下のつながった行の欄で、見せる一番上の行(選んでいる行が `vis` 行の中に見えるように)。
+fn linked_top(rm: &RelMap, vis: usize) -> usize {
+    rm.row.map_or(0, |r| (r + 1).saturating_sub(vis.max(1)))
 }
 
 /// 1つの段組み(狭い画面): 表とつながりの一覧の文字。
@@ -876,10 +934,10 @@ pub(crate) fn render(app: &App, w: usize, h: usize) -> Vec<Line<'static>> {
         body.extend(panel(
             app,
             Msg::RelMapLinked.text(),
-            linked_body(app, rm, w.saturating_sub(2)),
+            linked_body(app, rm, w.saturating_sub(2), linked_h.saturating_sub(2)),
             w,
             linked_h,
-            false,
+            rm.row.is_some(),
         ));
     }
     lines.extend(body);
@@ -895,6 +953,7 @@ pub(crate) fn render(app: &App, w: usize, h: usize) -> Vec<Line<'static>> {
     super::screen_menu::overlay(app, &mut lines, w);
     // workspace.switch-open: お気に入りのワークスペースの切り替えの一覧。
     super::switch::overlay(app, &mut lines, w);
+    super::key_notice::overlay(app, &mut lines, w);
     // パレット(関係マップから開いたとき)。
     if app.mode == Mode::Palette {
         super::help::palette_overlay(app, &mut lines, w);
