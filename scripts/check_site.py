@@ -495,7 +495,7 @@ def browser_checks(base: str, blog: list) -> None:
             check(
                 copy.count() == 1
                 and pg.get_attribute(".hero .cmd code", "data-text")
-                == "cargo install mdgrid --locked",
+                == "brew install s6u5/tap/mdgrid",
                 f"{lang}/ の入れるコマンドに写すボタンがある",
             )
             pg.click("#mode")

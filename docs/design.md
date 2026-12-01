@@ -736,13 +736,17 @@ path = "/Users/.../notes"           # 開いた対象の実体のパス
 
 ## 配布(入れ方)
 
-入れ方はどれも、タグを push すると走る `.github/workflows/release.yml` の成果物から出る。アーカイブの名前(`mdgrid-<タグ>-<target>.tar.gz`、Windows は `.zip`)と中の並び(同じ名前のフォルダの下に `mdgrid`・`mdgrid.1`・`completions/`)を変えるときは、下の binstall の指定も同じ変更で直す。
+入れ方はどれも、タグを push すると走る `.github/workflows/release.yml` の成果物から出る。アーカイブの名前(`mdgrid-<タグ>-<target>.tar.gz`、Windows は `.zip`)と中の並び(同じ名前のフォルダの下に `mdgrid`・`mdgrid.1`・`completions/`)を変えるときは、下の binstall の指定と、Homebrew の tap の台本(S6U5/homebrew-tap の `scripts/bump.sh`)も同じ変更で直す。
 
-- GitHub Releases のアーカイブと crates.io(`cargo install`): release.yml の build・release・crates のジョブ。Linux は gnu(glibc を借りる)と musl(静的リンク。libc を中に持つ)を x86_64・aarch64 の両方で出す。musl の版は、Alpine・古い Linux・中身の少ないコンテナにファイル1つを置けば動く(コンテナの中のノートは、これを置いて `docker exec -it <コンテナ> mdgrid <フォルダ>` で開く。コンテナ越しに読む機能は持たない。書く前の差分と1バイトも変えない守りが、手元のファイルを直に読む前提のため)。C の依存が無いので musl-tools は要らない。ci.yml の musl のジョブが、ビルドと起動を見る。binstall の指定は gnu の名前を指したままなので、`cargo binstall` で入るのは gnu の版。
+出し先は、鍵を預けずに済み(使い捨ての OIDC の証明・ジョブだけの `GITHUB_TOKEN`・鍵なしの署名)、主流のものから選ぶ(人の判断、2026-12-01)。長く使う鍵(PAT・SSH の鍵・署名の鍵)を持つと、しまい方と期限の回し方が要り、漏れたときの入口にもなるため。
+
+- GitHub Releases のアーカイブと crates.io(`cargo install`): release.yml の build・release・crates のジョブ。crates.io は Trusted Publishing(OIDC)で、トークンを持たない。Linux は gnu(glibc を借りる)と musl(静的リンク。libc を中に持つ)を x86_64・aarch64 の両方で出す。musl の版は、Alpine・古い Linux・中身の少ないコンテナにファイル1つを置けば動く(コンテナの中のノートは、これを置いて `docker exec -it <コンテナ> mdgrid <フォルダ>` で開く。コンテナ越しに読む機能は持たない。書く前の差分と1バイトも変えない守りが、手元のファイルを直に読む前提のため)。C の依存が無いので musl-tools は要らない。ci.yml の musl のジョブが、ビルドと起動を見る。binstall の指定は gnu の名前を指したままなので、`cargo binstall` で入るのは gnu の版。
+- 証明: リポは immutable releases を有効にしてあり、GitHub がリリースの中身に署名する(`gh release verify-asset <タグ> <ファイル> --repo S6U5/mdgrid`)。加えて release のジョブが `actions/attest` で、アーカイブ(`.tar.gz`・`.zip`)にビルドの証明(SLSA の provenance、Sigstore の鍵なしの署名)を付ける(`gh attestation verify <ファイル> --repo S6U5/mdgrid`)。前者は「そのリリースのファイル」、後者は「そのタグから release.yml が作ったファイル」を確かめる。署名に要る `id-token` は、cargo の依存のビルドスクリプトが動く build のジョブには渡さず、GitHub の道具だけが動く release のジョブに渡す。v0.8.0 までのリリースにはビルドの証明が無い。
+- Homebrew: tap の S6U5/homebrew-tap(`brew install s6u5/tap/mdgrid`)。formula は macOS の2つと Linux の gnu の2つ、合わせて4つのアーカイブ(ビルド済み)を入れ、man ページと bash・zsh・fish の補完も置く。tap のリポの Bump のワークフローが6時間おきに最新のリリースを見に行き、上の2つの証明を確かめてから formula を書き、macOS と Linux で入れて試してから push する。証明が無い・合わないときは止まる。mdgrid の側は tap に書く鍵もトークンも持たない(2026-11-18 に tap を見送った理由のトークンが要らない形。人の判断、2026-12-01)。リリースから tap に届くまで最大で6時間ほど遅れるので、急ぐときは tap の Bump を手で走らせる。公開リポで 60 日のあいだ動きが無いと GitHub が予定の実行を止めるので、リリースが空いたあとは tap の Actions で Bump を有効に戻す。homebrew-core は、名の知れ方の目安(星の数など)に届いてから出す。
 - cargo binstall: `Cargo.toml` の `[package.metadata.binstall]` に、アーカイブの URL と中の実行ファイルの場所を書く。binstall は crates.io に出た版の Cargo.toml を読むので、指定はその版を出したときから効く。
 - Nix: リポの根の `flake.nix`(nixpkgs の `rustPlatform.buildRustPackage`。依存は `Cargo.lock` から取るのでハッシュの書き換えは要らない)。ソースは crate と同じファイルだけを渡し、試験は回さない(試験は `cargo test` の CI が見る)。`flake.lock` は nixpkgs の版を留めるので、`rust-version` を上げて nixpkgs の Rust が足りなくなったら `nix flake update` で進める。ci.yml の nix のジョブが `nix flake check` でビルドを見る。タグを付けない `github:S6U5/mdgrid` は main の先頭(まだ出していない変更も入る)なので、README と説明書は `github:S6U5/mdgrid/v<版>` とタグを付けて書き、ほかの入れ方と同じくリリースした版が入るようにする。版を上げたら文書の番号も直す(`tests/test_install_docs.rs` が `Cargo.toml` の版との食い違いを見る)。
 - AI のつなぎ先(コネクタ。ai.connector-plugin・ai.connector-bundle): Claude Code のプラグイン `plugins/mdgrid` の根の `.mcp.json` が、PATH の `mdgrid` をパスなしの `--mcp` で起動する(登録した表を名前で選ぶ口。ai.mcp-places)。台帳のパスを設定に持たないので、入れるときに聞くことが無い。デスクトップアプリの拡張(MCP Bundle)は、マニフェスト `packaging/mcpb/manifest.json` だけを置いてある。実行ファイルを `server/` に同梱して `.mcpb` に固める仕事(`mcpb pack`。Windows は `command` と `entry_point` を `mdgrid.exe` に替える)は release.yml にまだ無く、出す OS と配り方は人が決める(`tbd~connector-bundle-release`・`tbd~connector-bundle-binary`)。版は crate と揃える(試験が見る)ので、版を上げるときにマニフェストも上げる。
-- まだ無いもの: Homebrew(tap を持つと、formula を書き換えるトークンと守るリポが1つ増えるので見送った。人の判断、2026-11-18)、Windows の Scoop・winget、Linux の .deb・.rpm・AUR、1行のインストーラ。
+- まだ無いもの: Windows の Scoop(tap と同じく自分のリポで取りに行けるので、鍵は要らない)と winget(microsoft/winget-pkgs への PR に PAT が要る)、Linux の .deb・.rpm と AUR(SSH の鍵が要る)、1行のインストーラ。
 
 ## セッション(CLI-6〜CLI-10)
 
@@ -887,6 +891,14 @@ path = "/Users/.../notes"           # 開いた対象の実体のパス
 - **シェル**: shellcheck と shfmt(字下げ2文字、`case` の中も字下げ)。
 - **Actions**: actionlint(`.github/actionlint.yaml`)。forge-gate が作る `trace-gate.yml` は手で直せないので、わざとの書き方の知らせ(SC2016)だけを許す。`run` の中に `${{ }}` を直に埋めず、`env` で渡す。
 - **回し方**: `nix develop` の中で回す(clippy は版ごとに新しい検査が入るので、`flake.lock` の rustc と CI の安定版にそろえる。手元の別の版の clippy では、知らない検査の名前の警告が出ることがある)。Rust は `ci.sh` の fmt と clippy、それ以外は `scripts/lint.sh`(`--fix` で直せるものを直す)。CI は `lint` のジョブ(Rust)と `lint-scripts` のジョブ(`nix develop -c sh scripts/lint.sh`)。
+
+## Actions の依存のロック(2026-12-01)
+
+- **ロックの中身**: ci・demos・pages・release の4つのワークフローは、`.github/workflows/actions.lock`(GitHub の workflow lockfiles。`gh actions-lock` が書く)で、使う action のコミットと元のリポの ID を固める。composite の action の中から呼ばれる action も入る。`uses:` はタグで書き、コミットはロックが持つ。ランナーはロックのコミットを動かし、ロックに無い action があると、ジョブが始まる前に止まる。
+- **直し方**: `uses:` を足すか変えたら `gh actions-lock .github/workflows/ci.yml .github/workflows/demos.yml .github/workflows/pages.yml .github/workflows/release.yml` を走らせ、ロックも同じコミットに入れる。`--verify --fail-on-warning` を付けると、書かずに確かめる。Dependabot の更新の PR はロックも一緒に直す。
+- **外すもの**: forge-gate が作る `trace-gate.yml` は、写しを書き換えると forge-gate の錠と合わなくなるので対象から外し、今までどおりコミットのハッシュで固める。引数なしの `gh actions-lock` はこれも書き換えるので、ファイルを名指しする。
+- **Docker の action を使わない**: 入れ物を Dockerfile から作る action は、元のイメージをロックが固められない(`container-image` の知らせ)。cargo-deny は `cargo-deny-action` をやめ、`flake.lock` が固めた版を `nix develop` で回す。
+- 却下: ハッシュの固めだけを続ける。composite の中の action が固まらず、元のリポが置き換わったのにも気づけない。
 
 ## 名前を付けた条件(condition.*・navigation.expr-filter。2026-11-21)
 

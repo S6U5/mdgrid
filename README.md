@@ -33,7 +33,13 @@ Vim keys and arrow keys both work. Press `x` on any cell to see what you can do 
 
 ## Install
 
-Prebuilt binaries. Each release on the [GitHub Releases](https://github.com/S6U5/mdgrid/releases) page has archives for Linux (x86_64, aarch64), macOS (Intel, Apple silicon) and Windows (x86_64). The Linux archives named `-musl` are static binaries: they need no libc on the machine, so they also run on Alpine, old distributions and minimal containers. Unpack one and put `mdgrid` on your `PATH`. The archive also holds shell completions (`completions/`) and a man page (`mdgrid.1`).
+Homebrew, on macOS and Linux. This installs the prebuilt binary, along with the man page and completions for bash, zsh and fish:
+
+```sh
+brew install s6u5/tap/mdgrid
+```
+
+Prebuilt binaries. Each release on the [GitHub Releases](https://github.com/S6U5/mdgrid/releases) page has archives for Linux (x86_64, aarch64), macOS (Intel, Apple silicon) and Windows (x86_64). The Linux archives named `-musl` are static binaries: they need no libc on the machine, so they also run on Alpine, old distributions and minimal containers. Unpack one and put `mdgrid` on your `PATH`. The archive also holds shell completions (`completions/`) and a man page (`mdgrid.1`). To check that the archive you downloaded is the one in the release, run `gh release verify-asset <tag> <archive> --repo S6U5/mdgrid`. Releases after v0.8.0 also carry a signature from the workflow that built them, which `gh attestation verify <archive> --repo S6U5/mdgrid` checks.
 
 From crates.io. With Rust 1.90 or newer:
 
@@ -59,8 +65,6 @@ git clone https://github.com/S6U5/mdgrid.git
 cd mdgrid
 cargo install --path . --locked
 ```
-
-mdgrid is not on Homebrew yet.
 
 ## Get started
 
