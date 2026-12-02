@@ -17,58 +17,67 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # `targets` is a comma-separated list: one job builds and packages each of them in turn.
         include:
-          - { target: x86_64-unknown-linux-gnu, os: ubuntu-latest }
-          - { target: aarch64-unknown-linux-gnu, os: ubuntu-24.04-arm }
+          - { targets: x86_64-unknown-linux-gnu, os: ubuntu-latest }
+          - { targets: aarch64-unknown-linux-gnu, os: ubuntu-24.04-arm }
           # Static binaries (musl): no libc needed on the machine, so they run on Alpine, old distributions
           # and empty containers. No C dependencies, so the Rust target alone is enough (no musl-tools).
-          - { target: x86_64-unknown-linux-musl, os: ubuntu-latest }
-          - { target: aarch64-unknown-linux-musl, os: ubuntu-24.04-arm }
-          # macos-13 (Intel) runners are retired; build the Intel binary on Apple silicon.
-          - { target: x86_64-apple-darwin, os: macos-latest }
-          - { target: aarch64-apple-darwin, os: macos-latest }
-          - { target: x86_64-pc-windows-msvc, os: windows-latest }
+          - { targets: x86_64-unknown-linux-musl, os: ubuntu-latest }
+          - { targets: aarch64-unknown-linux-musl, os: ubuntu-24.04-arm }
+          # Both macOS binaries come from one Apple silicon runner (macos-13, the Intel runners, are retired).
+          # GitHub's macOS arm64 runners are sometimes short, and every job waiting for one can be cancelled
+          # unstarted, so one job instead of two halves the chance; the retry job below reruns it if it happens.
+          - { targets: "aarch64-apple-darwin,x86_64-apple-darwin", os: macos-latest }
+          - { targets: x86_64-pc-windows-msvc, os: windows-latest }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4.4.0
       - uses: dtolnay/rust-toolchain@v1
         with:
           toolchain: stable
-          targets: ${{ matrix.target }}
-      - run: cargo build --release --locked --target ${{ matrix.target }}
-      - name: Package
+          targets: ${{ matrix.targets }}
+      - name: Build and package
         shell: bash
-        # The target comes in through the environment, not pasted into the script (GitHub's advice for
-        # expressions in `run`), so the shell and actionlint read it as a variable.
+        # The targets come in through the environment, not pasted into the script (GitHub's advice for
+        # expressions in `run`), so the shell and actionlint read them as a variable.
         env:
-          TARGET: ${{ matrix.target }}
+          TARGETS: ${{ matrix.targets }}
         run: |
           set -euo pipefail
-          name="mdgrid-${GITHUB_REF_NAME}-${TARGET}"
-          bin="target/${TARGET}/release/mdgrid"
-          [ -f "$bin.exe" ] && bin="$bin.exe"
-          mkdir -p "dist/$name/completions"
-          cp "$bin" README.md LICENSE-MIT LICENSE-APACHE "dist/$name/"
-          for sh in bash zsh fish elvish powershell; do
-            "$bin" --completions "$sh" > "dist/$name/completions/mdgrid.$sh"
+          IFS=, read -ra targets <<< "$TARGETS"
+          for target in "${targets[@]}"; do
+            cargo build --release --locked --target "$target"
+            name="mdgrid-${GITHUB_REF_NAME}-${target}"
+            bin="target/${target}/release/mdgrid"
+            [ -f "$bin.exe" ] && bin="$bin.exe"
+            mkdir -p "dist/$name/completions"
+            cp "$bin" README.md LICENSE-MIT LICENSE-APACHE "dist/$name/"
+            # The Intel binary also runs here, through Rosetta 2 on Apple silicon.
+            for sh in bash zsh fish elvish powershell; do
+              "$bin" --completions "$sh" > "dist/$name/completions/mdgrid.$sh"
+            done
+            "$bin" --man > "dist/$name/mdgrid.1"
+            (
+              cd dist
+              if [[ "$target" == *windows* ]]; then
+                7z a -tzip "$name.zip" "$name" > /dev/null
+                archive="$name.zip"
+              else
+                tar czf "$name.tar.gz" "$name"
+                archive="$name.tar.gz"
+              fi
+              if command -v sha256sum > /dev/null; then
+                sha256sum "$archive" > "$archive.sha256"
+              else
+                shasum -a 256 "$archive" > "$archive.sha256"
+              fi
+            )
           done
-          "$bin" --man > "dist/$name/mdgrid.1"
-          cd dist
-          if [[ "$TARGET" == *windows* ]]; then
-            7z a -tzip "$name.zip" "$name" > /dev/null
-            archive="$name.zip"
-          else
-            tar czf "$name.tar.gz" "$name"
-            archive="$name.tar.gz"
-          fi
-          if command -v sha256sum > /dev/null; then
-            sha256sum "$archive" > "$archive.sha256"
-          else
-            shasum -a 256 "$archive" > "$archive.sha256"
-          fi
       - uses: actions/upload-artifact@v4.6.2
         with:
-          name: ${{ matrix.target }}
+          # Unique per job and kept across reruns; the release job takes every artifact of the run.
+          name: build-${{ strategy.job-index }}
           path: |
             dist/*.tar.gz
             dist/*.zip
@@ -125,6 +134,24 @@ jobs:
         run: |
           mv dist/NOTES.md NOTES.md
           gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "mdgrid $GITHUB_REF_NAME" --notes-file NOTES.md
+
+  retry:
+    # GitHub's macOS arm64 runners are sometimes short: a job that no hosted runner takes within about 15 minutes
+    # is cancelled unstarted ("The job was not acquired by Runner of type hosted"), and then the release job is
+    # skipped and nothing is published. A run cannot rerun itself while it is still going, so this hands the run
+    # to rerun.yml, which waits for it to finish and reruns it only when such a cancelled job is in it. A real
+    # build failure, or a run someone cancelled, is left alone. Three reruns at most (run_attempt 1 to 3 hand off).
+    needs: [build]
+    if: ${{ always() && needs.build.result != 'success' && github.run_attempt < 4 }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Hand the run to rerun.yml
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # Without --ref, rerun.yml runs from the default branch.
+        run: gh workflow run rerun.yml --repo "$GITHUB_REPOSITORY" -f run_id="$GITHUB_RUN_ID"
 
   crates:
     # crates.io Trusted Publishing: no long-lived token; the auth action gets one that lives only for this job.
