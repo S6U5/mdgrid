@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "mdgrid",
   "display_name": "mdgrid",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "description": "Read and edit the front matter of your Markdown notes as tables. Connects to the tables you registered in mdgrid; changes outside the columns a ledger allows become proposals for you to review.",
   "author": {
     "name": "S6U5"
