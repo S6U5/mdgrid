@@ -1198,6 +1198,14 @@ fn read_display(
             }
             continue;
         }
+        // cell-view.row-lines-columns: 折り返す列の並び。空の並びは書かないのと同じ。文字列の並びでなければ警告。
+        if k == "row_wrap" {
+            match crate::display::RowWrap::from_toml(v) {
+                Some(n) => d.row_wrap = n,
+                None => warn(w, file, &p, not(Msg::WantStringList)),
+            }
+            continue;
+        }
         // SR-47: ノートの欄の名前の正規表現。空の文字列は書かないのと同じ。読めなければ警告して使わない。
         if k == "note_name" {
             match v.as_str().map(crate::display::NoteName::new) {

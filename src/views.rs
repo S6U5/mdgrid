@@ -181,6 +181,17 @@ fn check_view(v: &toml::Table, warns: &mut Vec<String>) {
                 );
             }
         }
+        // cell-view.row-lines-columns: 折り返す列の並び。文字列の並びでない値は警告して使わない。
+        if let Some(v) = d.get("row_wrap") {
+            if crate::display::RowWrap::from_toml(v).is_none() {
+                crate::profile::warn(
+                    warns,
+                    FILE_NAME,
+                    "table.view.settings.display.row_wrap",
+                    crate::profile::not(Msg::WantStringList),
+                );
+            }
+        }
         // SR-47: ノートの欄の名前の正規表現。読めない値は警告して使わない(読むときは持たない)。
         if let Some(v) = d.get("note_name") {
             let bad = match v.as_str() {

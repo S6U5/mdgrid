@@ -274,3 +274,88 @@ fn test_row_lines_note_name_one_line_at_zero() {
     let y = line_of(&l, &name[..20]);
     assert!(l[y + 1].contains("v2"), "{}", l.join("\n"));
 }
+
+/// 長い名前(70 字)と長い desc(50 字)のノートと、短い名前で長い desc のノート。
+fn wrap_notes(name: &str) -> Vec<(String, String)> {
+    vec![
+        (
+            format!("{name}.md"),
+            format!("---\ndesc: {LONG50}\nk: v1\n---\n"),
+        ),
+        (
+            "b.md".to_string(),
+            format!("---\ndesc: {LONG50}\nk: v2\n---\n"),
+        ),
+        (
+            "c.md".to_string(),
+            "---\ndesc: tiny\nk: v3\n---\n".to_string(),
+        ),
+    ]
+}
+
+fn boot_wrap(dir: &str, name: &str, extra: &str) -> (Tmp, App) {
+    let notes = wrap_notes(name);
+    let refs: Vec<(&str, String)> = notes.iter().map(|(n, t)| (n.as_str(), t.clone())).collect();
+    boot(dir, &refs, extra, ColorMode::None)
+}
+
+#[test]
+fn test_row_wrap_only_note_name() {
+    // [utest -> req~cell-view.row-lines-columns~1] row_wrap = ["file.name"]: 名前は折り返して全部見え、desc は1行のまま … で終わる。短い名前の行は1行の高さ。
+    let name = long_name(70);
+    let (_t, a) = boot_wrap(
+        "rw_name",
+        &name,
+        "row_extra_lines = 2\nrow_wrap = [\"file.name\"]\n",
+    );
+    let l = lines(&a);
+    let y = line_of(&l, &name[..20]);
+    assert!(l[y].contains("abcdefghijklmnopqrs…"), "{}", l.join("\n"));
+    assert!(!l[y + 1].contains("ABCDEFGHIJ"), "{}", l.join("\n"));
+    assert!(l[y + 2].contains(&name[58..]), "{}", l.join("\n"));
+    // 短い名前で長い desc の行(b)は1行: すぐ下が c。
+    assert!(l[y + 3].contains("v2"), "{}", l.join("\n"));
+    assert!(l[y + 4].contains("v3"), "{}", l.join("\n"));
+}
+
+#[test]
+fn test_row_wrap_only_value_column() {
+    // [utest -> req~cell-view.row-lines-columns~1] row_wrap = ["desc"]: desc は3行に折り返し、名前は1行のまま … で終わる。
+    let name = long_name(70);
+    let (_t, a) = boot_wrap(
+        "rw_desc",
+        &name,
+        "row_extra_lines = 2\nrow_wrap = [\"desc\"]\n",
+    );
+    let l = lines(&a);
+    let y = line_of(&l, &name[..20]);
+    assert!(l[y].contains('…'), "{}", l.join("\n"));
+    assert!(l[y].contains("abcdefghijklmnopqrst"), "{}", l.join("\n"));
+    assert!(
+        l[y + 1].contains("ABCDEFGHIJKLMNOPQRST"),
+        "{}",
+        l.join("\n")
+    );
+    assert!(l[y + 2].contains("0123456789"), "{}", l.join("\n"));
+    assert!(!l[y + 1].contains(&name[29..40]), "{}", l.join("\n"));
+}
+
+#[test]
+fn test_row_wrap_unset_wraps_all() {
+    // [utest -> req~cell-view.row-lines-columns~1] row_wrap を書かない・空の並びでは、名前も値の列も折り返す。
+    let name = long_name(70);
+    for extra in [
+        "row_extra_lines = 2\n",
+        "row_extra_lines = 2\nrow_wrap = []\n",
+    ] {
+        let (_t, a) = boot_wrap("rw_all", &name, extra);
+        let l = lines(&a);
+        let y = line_of(&l, &name[..20]);
+        assert!(l[y + 1].contains(&name[29..40]), "{}", l.join("\n"));
+        assert!(
+            l[y + 1].contains("ABCDEFGHIJKLMNOPQRST"),
+            "{}",
+            l.join("\n")
+        );
+    }
+}
