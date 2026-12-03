@@ -82,7 +82,7 @@ fn open(url: &str) -> String {
     format!("\x1b]8;;{url}\x1b\\")
 }
 
-// [utest -> req~cell-view.url-full-target~1]
+// [utest -> req~cell-view.url-full-target~2]
 /// 表で `…` に切った URL の文字に、全体の URL が行き先として付く。
 #[test]
 fn test_table_cut_url_links_to_full_url() {
@@ -97,10 +97,11 @@ fn test_table_cut_url_links_to_full_url() {
     assert!(bytes[at..at + end].contains("https://example.com/doc"));
 }
 
-// [utest -> req~cell-view.url-full-target~1]
-/// 折り返した URL の行のどれにも、同じ全体の URL が行き先として付く。
+// [utest -> req~cell-view.url-full-target~2]
+/// 行を伸ばす設定でも、表の URL のセルは1行のまま `…` で切り、全体の URL が行き先として付く。
 #[test]
-fn test_wrapped_url_links_every_line() {
+fn test_url_stays_one_line_with_row_lines() {
+    // [utest -> req~cell-view.row-lines-url-single~1]
     let (_tmp, a) = boot(
         "url_links_wrap",
         &[("a.md", &note(URL))],
@@ -108,11 +109,26 @@ fn test_wrapped_url_links_every_line() {
         "",
     );
     let (_, found) = written(&a);
-    // 51 字を 24 桁で折り返すと 24・24・3 の3行。
-    assert_eq!(found, vec![(URL.to_string(), URL.to_string(), 3)]);
+    assert_eq!(found, vec![(URL.to_string(), CUT.to_string(), 1)]);
 }
 
-// [utest -> req~cell-view.url-full-target~1]
+/// 値の全体が URL でない長い文(URL を含む)は、今までどおり折り返す。
+#[test]
+fn test_text_with_url_still_wraps() {
+    // [utest -> req~cell-view.row-lines-url-single~1]
+    let text = "see https://example.com/docs/guide and then read the rest";
+    let (_tmp, a) = boot(
+        "url_links_text",
+        &[("a.md", &note(text))],
+        "row_extra_lines = 2\n",
+        "",
+    );
+    let screen = super::test_screen::screen(&a);
+    assert!(screen.contains("docs/guide and then read"), "{screen}");
+    assert!(screen.contains("the rest"), "{screen}");
+}
+
+// [utest -> req~cell-view.url-full-target~2]
 /// 木の画面の右の欄で `…` に切った URL の文字に、全体の URL が行き先として付く。
 #[test]
 fn test_tree_cut_url_links_to_full_url() {
@@ -129,7 +145,7 @@ fn test_tree_cut_url_links_to_full_url() {
     assert_eq!(found, vec![(URL.to_string(), CUT.to_string(), 1)]);
 }
 
-// [utest -> req~cell-view.url-full-target~1]
+// [utest -> req~cell-view.url-full-target~2]
 /// 詳細の表示で2行に折り返した URL のどちらの行にも、全体の URL が行き先として付く。
 #[test]
 fn test_detail_wrapped_url_links_both_lines() {
@@ -141,7 +157,7 @@ fn test_detail_wrapped_url_links_both_lines() {
     assert_eq!(found, vec![(URL.to_string(), URL.to_string(), 2)]);
 }
 
-// [utest -> req~cell-view.url-full-target~1]
+// [utest -> req~cell-view.url-full-target~2]
 /// 開かない URL(実行ファイルを指す)と、値の全体が URL でない値には、行き先を付けない。
 #[test]
 fn test_refused_and_partial_urls_get_no_link() {
@@ -159,7 +175,7 @@ fn test_refused_and_partial_urls_get_no_link() {
     assert_eq!(bytes, "");
 }
 
-// [utest -> req~cell-view.url-full-target~1]
+// [utest -> req~cell-view.url-full-target~2]
 /// url のセルに重なった操作の一覧の窓の文字には、行き先を付けない。
 #[test]
 fn test_overlapped_cell_gets_no_link() {
@@ -185,7 +201,7 @@ fn test_overlapped_cell_gets_no_link() {
     press(&mut a, KeyCode::Esc);
 }
 
-// [utest -> req~cell-view.url-full-target~1]
+// [utest -> req~cell-view.url-full-target~2]
 /// `TERM=dumb` では、行き先の列を端末へ書かない。
 #[test]
 fn test_dumb_terminal_writes_no_link() {

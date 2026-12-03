@@ -455,7 +455,7 @@ pub(crate) fn shown(app: &App, row: &RowId, col: &str) -> Shown {
 }
 
 /// CV-8: セル `s`(`shown` の結果)の文字を幅 `cw` で折り返した行。最大 `max` 行で、入らなければ最後の行の
-/// 後ろに `…`。改行は改行で分ける(CV-3)。札(部品の並び)と、列の幅に入り改行の無い文字は1行のまま。
+/// 後ろに `…`。改行は改行で分ける(CV-3)。札(部品の並び)・値の全体が URL のセル・列の幅に入り改行の無い文字は1行のまま。
 pub(crate) fn cell_lines(
     app: &App,
     s: &Shown,
@@ -464,9 +464,11 @@ pub(crate) fn cell_lines(
     cw: usize,
     max: usize,
 ) -> Vec<String> {
+    // cell-view.row-lines-url-single: 値の全体が URL のセルは折り返さない(`…` で切り、行き先は全体の URL)。
     let one = max <= 1
         || matches!(s.part, CellPart::Chips { .. })
-        || (width(&s.text) <= cw && !s.text.contains('⏎'));
+        || (width(&s.text) <= cw && !s.text.contains('⏎'))
+        || app.value_url(row, col).is_some();
     if one {
         return vec![s.text.clone()];
     }

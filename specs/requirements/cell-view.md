@@ -207,6 +207,18 @@
   - When: 表を開く
   - Then: 1行のままで、名前の終わりが `…`。
 
+#### 行を伸ばしても、値の全体が `http://` か `https://` の URL のセルは折り返さず、1行のまま `…` で切るべき
+`req~cell-view.row-lines-url-single~1` P1
+- Rationale: URL は読むものではなく開くもので、切って見せても全体の URL が開く(cell-view.url-full-target)。折り返すと、URL の列が画面の外にあるときも行が伸び、空きの行ができるため(2026-12-03 の報告)
+- Acceptance:
+  - Given: `row_extra_lines = 2`、url の列の幅が 24 桁の表と、url が 51 字の URL で、ほかの値が短いノート
+  - When: 表を描く
+  - Then: その行は1行の高さで、url のセルは `…` で終わる。
+- Acceptance:
+  - Given: `row_extra_lines = 2`、幅 24 桁の列に、URL を含む 51 字の文(値の全体は URL でない)
+  - When: 表を描く
+  - Then: その値は今までどおり列の幅で折り返す。
+
 #### 伸ばした行の2行目より下の行には、行の印(`>` など)と行番号を出さないべき
 `req~cell-view.row-lines-continuation~1` P1
 - Acceptance:
@@ -293,7 +305,7 @@
   - Then: 「選べる値ではない」。
 
 #### 値の全体が `http://` か `https://` の URL(tree.open-url-scheme で開いてよい形)の値を、表のセル・木の画面の右の欄・詳細の表示で、切って見せるときも折り返して見せるときも、見えている文字には、切る前の URL の全体を、端末が開く行き先(OSC 8 のハイパーリンク)として付けるべき
-`req~cell-view.url-full-target~1` P1
+`req~cell-view.url-full-target~2` P1
 - Rationale: 端末は画面の文字から URL を見つけて開くので、`…` で切った文字や折り返した1行だけだと、途中までの URL が開くため(2026-11-24 の報告)。OSC 8 は、文字と別に行き先を端末へ伝える決まりで、知らない端末は読み飛ばす
 - Acceptance:
   - Given: url が `https://example.com/docs/guide/chapter-12/section-3` のノートと、url の列の幅が 24 桁の表
@@ -302,7 +314,7 @@
 - Acceptance:
   - Given: 同じノートと、`row_extra_lines = 2` で url の列の幅が 24 桁の表
   - When: 表を描く
-  - Then: 折り返した url の行のどれにも、同じ全体の URL が行き先として付く。
+  - Then: url のセルは1行のまま `…` で終わり(cell-view.row-lines-url-single)、その文字に全体の URL が行き先として付く。
 - Acceptance:
   - Given: 同じノートを右の欄に出した木の画面(値の欄は 24 桁まで)
   - When: 木の画面を描く
