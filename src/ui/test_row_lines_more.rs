@@ -190,3 +190,87 @@ fn test_cv_8_view_override_applies() {
         l.join("\n")
     );
 }
+
+/// ノートの欄の幅の上限(幅 100 の画面の3割 = 29)より長い名前のノート。`n` 字の名前(英数字)。
+fn long_name(n: usize) -> String {
+    "abcdefghijklmnopqrstuvwxyz0123456789"
+        .chars()
+        .cycle()
+        .take(n)
+        .collect()
+}
+
+/// 名前 `name` のノートの行から続く `k` 行の、ノートの欄(左の端から値の列の手前まで)の字をつないだもの。
+fn name_shown(l: &[String], name: &str, k: usize) -> String {
+    let y = line_of(l, &name[..20]);
+    let end = l[y][..l[y].find("v1").expect("値の列")].chars().count();
+    (y..y + k)
+        .map(|i| {
+            // 左の1桁は行の印(`>`)。
+            let t: String = l[i].chars().skip(1).take(end - 1).collect();
+            t.trim().to_string()
+        })
+        .collect()
+}
+
+#[test]
+fn test_row_lines_note_name_wraps() {
+    // [utest -> req~cell-view.row-lines-note-name~1] row_extra_lines = 2 で、欄の幅(29)より長い 70 字の名前は3行に折り返し、全部見える。
+    let name = long_name(70);
+    let notes = [
+        (format!("{name}.md"), "---\nk: v1\n---\n".to_string()),
+        ("b.md".to_string(), "---\nk: v2\n---\n".to_string()),
+    ];
+    let refs: Vec<(&str, String)> = notes.iter().map(|(n, t)| (n.as_str(), t.clone())).collect();
+    let (_t, a) = boot(
+        "rl_name_wrap",
+        &refs,
+        "row_extra_lines = 2\n",
+        ColorMode::None,
+    );
+    let l = lines(&a);
+    assert_eq!(name_shown(&l, &name, 3), name, "{}", l.join("\n"));
+    // 次のノートは、伸ばした3行の下。
+    let y = line_of(&l, &name[..20]);
+    assert!(l[y + 3].contains("v2"), "{}", l.join("\n"));
+}
+
+#[test]
+fn test_row_lines_note_name_ellipsis() {
+    // [utest -> req~cell-view.row-lines-note-name~1] 3行に入りきらない 120 字の名前は、3行目の終わりが `…`。
+    let name = long_name(120);
+    let refs = vec![("x.md", String::new())];
+    let tmp_name = format!("{name}.md");
+    let mut notes: Vec<(&str, String)> = vec![(tmp_name.as_str(), "---\nk: v1\n---\n".to_string())];
+    notes.extend(refs);
+    let (_t, a) = boot(
+        "rl_name_ell",
+        &notes,
+        "row_extra_lines = 2\n",
+        ColorMode::None,
+    );
+    let l = lines(&a);
+    let shown = name_shown(&l, &name, 3);
+    assert!(shown.ends_with('…'), "{}", l.join("\n"));
+    assert!(
+        name.starts_with(shown.trim_end_matches('…')),
+        "{}",
+        l.join("\n")
+    );
+}
+
+#[test]
+fn test_row_lines_note_name_one_line_at_zero() {
+    // [utest -> req~cell-view.row-lines-note-name~1] row_extra_lines = 0 では、長い名前は1行のままで終わりが `…`。
+    let name = long_name(70);
+    let tmp_name = format!("{name}.md");
+    let notes: Vec<(&str, String)> = vec![
+        (tmp_name.as_str(), "---\nk: v1\n---\n".to_string()),
+        ("b.md", "---\nk: v2\n---\n".to_string()),
+    ];
+    let (_t, a) = boot("rl_name_zero", &notes, "", ColorMode::None);
+    let l = lines(&a);
+    assert!(name_shown(&l, &name, 1).ends_with('…'), "{}", l.join("\n"));
+    let y = line_of(&l, &name[..20]);
+    assert!(l[y + 1].contains("v2"), "{}", l.join("\n"));
+}

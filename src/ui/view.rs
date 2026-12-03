@@ -461,6 +461,45 @@ pub(crate) fn label_fit(app: &App, row: &RowId, lift: usize, named: bool, w: usi
     )
 }
 
+/// cell-view.row-lines-note-name: 表の行の名前の欄の字を、幅 `w` で折り返した行(最大 `max` 行)。名前の前
+/// (印・字下げ・▾/▸・WBS の番号)は1行目だけに出し、2行目より下はその幅だけ空けて名前の頭をそろえる。
+/// 入らなければ最後の行の名前を `…` で切り、名前の後(子の数・進み具合)を残す。1行に入る名前・名前を出さない
+/// 表・`max` が 1 のときは `label_fit` の1行。
+pub(crate) fn label_lines(app: &App, row: &RowId, w: usize, max: usize) -> Vec<String> {
+    let one = || vec![label_fit(app, row, 0, false, w)];
+    if max <= 1 || label_hidden(app) {
+        return one();
+    }
+    let (head, name, tail) = label_parts(app, row, 0, note_name(app, row));
+    let hw = width(&head);
+    let room = w.saturating_sub(hw);
+    if hw + width(&name) + width(&tail) <= w || room < 2 {
+        return one();
+    }
+    let mut body = super::width::wrap(&format!("{name}{tail}"), room);
+    if body.len() > max {
+        // 名前の後を残す分と `…` の分を空けて、名前を切る。
+        let keep = room.saturating_sub(width(&tail) + width("…"));
+        let rest: String = super::width::wrap(&name, room)
+            .into_iter()
+            .skip(max - 1)
+            .collect();
+        body.truncate(max - 1);
+        body.push(if keep >= 1 {
+            format!("{}…{tail}", super::width::take(&rest, keep))
+        } else {
+            format!("{}…", super::width::take(&rest, room.saturating_sub(1)))
+        });
+    }
+    body.iter()
+        .enumerate()
+        .map(|(n, t)| {
+            let lead = if n == 0 { head.clone() } else { " ".repeat(hw) };
+            fit(&format!("{lead}{t}"), w, Align::Left)
+        })
+        .collect()
+}
+
 /// ガントの名前の欄の名前(名前を出さない設定でもノートの道筋)。
 fn label_name_always(app: &App, row: &RowId) -> String {
     if label_hidden(app) {
@@ -707,20 +746,25 @@ fn data_row(
     let mut spans = vec![Span::styled(lead, lead_st)];
     // SR-20: 行番号。
     spans.extend(num_span(app, lay, i));
-    spans.push(Span::styled(
-        label_fit(app, row, 0, false, lay.label_w),
-        label_st,
-    ));
+    // cell-view.row-lines-note-name: 伸ばせるときは、名前も欄の幅で折り返す(1行に入る名前は今までどおり)。
+    let names = label_lines(app, row, lay.label_w, ctx.max.max(1));
+    spans.push(Span::styled(names[0].clone(), label_st));
     let edit = if sel_row && app.note.flow.is_none() {
         input_box(app, lay, cols)
     } else {
         None
     };
     let sep = col_sep(app);
-    // CV-8: 2行目より下の行。左の欄(行の印・行番号・名前)は空け、セルは折り返した続き。
+    // CV-8: 2行目より下の行。左の欄の行の印・行番号は空け、名前とセルは折り返した続き。
     let max = ctx.max.max(1);
     let mut more: Vec<Vec<Span<'static>>> = (1..k)
-        .map(|_| vec![Span::raw(" ".repeat(lay.label_x() + lay.label_w))])
+        .map(|n| {
+            let name = match names.get(n) {
+                Some(t) => Span::styled(t.clone(), label_st),
+                None => Span::raw(" ".repeat(lay.label_w)),
+            };
+            vec![Span::raw(" ".repeat(lay.label_x())), name]
+        })
         .collect();
     // 入力ボックスが列より広く右の列に重なれば、1行目はそこまで(2行目より下は続ける)。
     let mut covered = false;
