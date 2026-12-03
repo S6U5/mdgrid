@@ -2339,6 +2339,7 @@ CfgDisplayTopPadding = "標題列上方的留白行數：0、0.5、1、1.5 或 2
 ## 設定の項目 `display.row_extra_lines` の説明(行の区切りは --print-config のコメントの行)。
 CfgDisplayRowExtraLines = "表格的列最多可額外增加幾行：含有長值或換行的列，會依欄寬折行，\n最多增高到 1 + 此數值的行數（每列只增高到所需的高度）。\n放不下的部分以 … 結尾。0 會讓每列都保持一行，\n換行顯示為 …⏎。其他值會顯示警告並改用預設值。"
 ## 設定の項目 `display.note_path` の説明(行の区切りは --print-config のコメントの行)。
+CfgDisplayRowWrap = "列變高時(row_extra_lines)換行的欄：只有列出的欄換行並決定列高，\n其他欄維持一行並以 … 截斷。file.name 是左側的筆記欄。\n[](預設)讓所有欄換行。不是字串清單的值會提出警告並忽略。"
 CfgDisplayNotePath = "左側筆記欄顯示各筆記的方式：\"common\" 省略所有列共用的資料夾，\n\"name\" 只顯示名稱，\"full\" 顯示從根目錄起的路徑，\"off\" 不顯示名稱（只有列標示）。\n其他值會顯示警告並改用預設值。"
 ## 設定の項目 `display.tab_wrap` の説明(行の区切りは --print-config のコメントの行)。
 CfgDisplayTabWrap = "檢視分頁放不進檢視列那一行時，將它們全部移到搜尋框與按鈕下方，\n需要幾行就用幾行，讓每個分頁都看得到（表格會因此往下移）。\nfalse 則維持一行，在畫面較窄時省略其他分頁。"

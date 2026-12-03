@@ -467,7 +467,7 @@ pub(crate) fn label_fit(app: &App, row: &RowId, lift: usize, named: bool, w: usi
 /// 表・`max` が 1 のときは `label_fit` の1行。
 pub(crate) fn label_lines(app: &App, row: &RowId, w: usize, max: usize) -> Vec<String> {
     let one = || vec![label_fit(app, row, 0, false, w)];
-    if max <= 1 || label_hidden(app) {
+    if max <= 1 || label_hidden(app) || !super::rows::wraps(app, "file.name") {
         return one();
     }
     let (head, name, tail) = label_parts(app, row, 0, note_name(app, row));

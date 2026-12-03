@@ -696,6 +696,20 @@ note_name = '^\d{8}_'
 
 With `note_path = "name"`, this shows `20261015_report.md` as `report`; `note_name = '^(?P<name>.+)_v\d+$'` shows `plan_v3.md` as `plan`.
 
+### `display.row_wrap`
+
+- Type: `list of strings (column names)`
+- Default: `[]`
+- Scope: global, workspace, table, view
+
+Which columns wrap when rows grow (`display.row_extra_lines` is 1 or more). Only the listed columns wrap and set the row height; every other column stays on one line, however long, and is cut with `…`. Name a column as the view does (`description`, `formula.left` and so on; a leading `note.` makes no difference), and use `file.name` for the note column on the left. `[]` (the default) wraps every column. A name that is not a column of the table does nothing. A value that is not a list of strings is warned about and ignored.
+
+```toml
+[display]
+row_extra_lines = 2
+row_wrap = ["file.name", "description"]
+```
+
 ### `display.note_path`
 
 - Type: `string ("common", "name", "full" or "off")`

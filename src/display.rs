@@ -238,6 +238,65 @@ impl NoteName {
     }
 }
 
+/// 行を伸ばすときに折り返す列の並び(cell-view.row-lines-columns)。`Display` を Copy のまま持つため、読んだ並びは
+/// 表に置き、番号で指す。ノートの欄(名前)は `file.name`。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RowWrap(u32);
+
+fn row_wraps() -> &'static std::sync::Mutex<Vec<Vec<String>>> {
+    static LISTS: std::sync::OnceLock<std::sync::Mutex<Vec<Vec<String>>>> =
+        std::sync::OnceLock::new();
+    LISTS.get_or_init(Default::default)
+}
+
+impl RowWrap {
+    /// 列の並びを覚える。空の並びは書かないのと同じ(None。全部の列が折り返す)。
+    pub fn new(cols: &[String]) -> Option<RowWrap> {
+        if cols.is_empty() {
+            return None;
+        }
+        let mut lists = row_wraps()
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if let Some(i) = lists.iter().position(|l| l == cols) {
+            return Some(RowWrap(i as u32));
+        }
+        lists.push(cols.to_vec());
+        Some(RowWrap((lists.len() - 1) as u32))
+    }
+
+    /// 書いた列の並び。
+    pub fn cols(self) -> Vec<String> {
+        let lists = row_wraps()
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        lists.get(self.0 as usize).cloned().unwrap_or_default()
+    }
+
+    /// 列 `col` が並びにあるか。`note.` の頭は、書いた側と列の側のどちらにあっても同じ列。
+    pub fn has(self, col: &str) -> bool {
+        let bare = |c: &str| c.strip_prefix("note.").unwrap_or(c).to_string();
+        let want = bare(col);
+        self.cols().iter().any(|c| bare(c) == want)
+    }
+
+    /// 設定の値(文字列の並び)から。文字列の並びでなければ None。空の並びは Some(None)(書かないのと同じ)。
+    pub fn from_toml(v: &toml::Value) -> Option<Option<RowWrap>> {
+        let cols = v
+            .as_array()?
+            .iter()
+            .map(|x| x.as_str().map(str::to_string))
+            .collect::<Option<Vec<String>>>()?;
+        Some(RowWrap::new(&cols))
+    }
+}
+
+impl Serialize for RowWrap {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        self.cols().serialize(s)
+    }
+}
+
 impl Serialize for NoteName {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         s.serialize_str(&self.pattern())
@@ -364,6 +423,8 @@ pub struct Display {
     pub top_padding: Pad,
     /// データの1行を最大で「1 + この数」の行の高さまで伸ばす(CV-8。0〜9。既定 0)。
     pub row_extra_lines: u8,
+    /// 行を伸ばすときに折り返す列(cell-view.row-lines-columns。既定なし = 全部の列)。
+    pub row_wrap: Option<RowWrap>,
     /// ノートの欄のフォルダの出し方(SR-29・SR-46。既定 common)。
     pub note_path: NotePath,
     /// ノートの欄の名前の正規表現(SR-47。既定なし)。
@@ -388,6 +449,7 @@ impl Default for Display {
             bar_padding: Pad::DEFAULT,
             top_padding: Pad::DEFAULT,
             row_extra_lines: 0,
+            row_wrap: None,
             note_path: NotePath::Common,
             note_name: None,
             tab_wrap: false,
@@ -523,6 +585,13 @@ pub struct DisplayOverride {
         deserialize_with = "row_extra_lines_in_range"
     )]
     pub row_extra_lines: Option<u8>,
+    /// 文字列の並びでない値は持たない。空の並びは「書かない」(警告は読む側。views.rs・profile.rs)。
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "row_wrap_ok"
+    )]
+    pub row_wrap: Option<RowWrap>,
     /// 知らない値は持たない(既定にする。警告は読む側。views.rs・profile.rs)。
     #[serde(
         skip_serializing_if = "Option::is_none",
@@ -551,6 +620,20 @@ fn note_name_ok<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<NoteNam
     }
     Ok(match Raw::deserialize(d)? {
         Raw::S(s) => NoteName::new(&s).ok().flatten(),
+        Raw::Other(_) => None,
+    })
+}
+
+/// ビューの上書きの `row_wrap` を読む(cell-view.row-lines-columns)。文字列の並びでない値と空の並びは None。
+fn row_wrap_ok<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<RowWrap>, D::Error> {
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Raw {
+        L(Vec<String>),
+        Other(serde::de::IgnoredAny),
+    }
+    Ok(match Raw::deserialize(d)? {
+        Raw::L(cols) => RowWrap::new(&cols),
         Raw::Other(_) => None,
     })
 }
@@ -605,6 +688,7 @@ pub const OVERRIDE_KEYS: &[&str] = &[
     "bar_padding",
     "top_padding",
     "row_extra_lines",
+    "row_wrap",
     "note_path",
     "note_name",
     "tab_wrap",
@@ -630,6 +714,7 @@ impl DisplayOverride {
             bar_padding: Some(d.bar_padding),
             top_padding: Some(d.top_padding),
             row_extra_lines: Some(d.row_extra_lines),
+            row_wrap: d.row_wrap,
             note_path: Some(d.note_path),
             note_name: d.note_name,
             tab_wrap: Some(d.tab_wrap),
@@ -680,6 +765,10 @@ impl DisplayOverride {
         if let Some(v) = self.note_name {
             d.note_name = Some(v);
             out.push("note_name");
+        }
+        if let Some(v) = self.row_wrap {
+            d.row_wrap = Some(v);
+            out.push("row_wrap");
         }
         out
     }

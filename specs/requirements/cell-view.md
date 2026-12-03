@@ -207,6 +207,30 @@
   - When: 表を開く
   - Then: 1行のままで、名前の終わりが `…`。
 
+#### 行を伸ばすとき、設定 `display.row_wrap`(列の名前の並び。ノートの欄は `file.name`。既定は空 = 全部の列)に並べた列だけを折り返し、ほかの列は1行のままにして、行の高さは折り返す列だけで決めるべき
+`req~cell-view.row-lines-columns~1` P1
+- Rationale: 名前だけを全部読みたいのに、説明や URL のような長い値の列まで折り返すと、どの行も高くなって一覧で見渡せないため(2026-12-03 の報告)。URL の列が画面の外にあっても行が伸び、空きの行ができていた
+- Acceptance:
+  - Given: `row_extra_lines = 2`・`row_wrap = ["file.name"]`、ノートの欄の幅より長い名前で、列の幅 20 に 50 字の説明のあるノート
+  - When: 表を開く
+  - Then: 名前は折り返して全部見え、説明は1行のまま `…` で終わる。
+- Acceptance:
+  - Given: `row_extra_lines = 2`・`row_wrap = ["file.name"]`、短い名前で、列の幅 20 に 50 字の説明のあるノート
+  - When: 表を開く
+  - Then: その行は1行の高さ。
+- Acceptance:
+  - Given: `row_extra_lines = 2`・`row_wrap = ["desc"]`、ノートの欄の幅より長い名前で、列の幅 20 に 50 字の desc のあるノート
+  - When: 表を開く
+  - Then: desc は3行に折り返し、名前は1行のまま `…` で終わる。
+- Acceptance:
+  - Given: `row_extra_lines = 2` で `row_wrap` を書かない(または `row_wrap = []`)
+  - When: 表を開く
+  - Then: 今までどおり、名前も値の列も折り返す。
+- Acceptance:
+  - Given: `[display] row_wrap = "desc"`(文字列の並びでない値)
+  - When: 設定を読む
+  - Then: `display.row_wrap` の警告が1つ出て、全部の列が折り返す設定のまま。
+
 #### 伸ばした行の2行目より下の行には、行の印(`>` など)と行番号を出さないべき
 `req~cell-view.row-lines-continuation~1` P1
 - Acceptance:

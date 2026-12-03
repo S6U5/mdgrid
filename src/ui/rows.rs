@@ -16,6 +16,16 @@ pub(crate) fn extra(app: &App) -> usize {
     usize::from(app.settings.display.over(&app.display).row_extra_lines)
 }
 
+/// cell-view.row-lines-columns: 列 `col`(ノートの欄は `file.name`)が、行を伸ばすときに折り返す列か。
+/// `display.row_wrap` を書かなければ全部の列。
+pub(crate) fn wraps(app: &App, col: &str) -> bool {
+    app.settings
+        .display
+        .over(&app.display)
+        .row_wrap
+        .is_none_or(|w| w.has(col))
+}
+
 /// slot `i` の行の数(1〜1 + extra)。ノートの行だけが伸びる。
 pub(crate) fn height(app: &App, cols: &[(usize, usize)], i: usize) -> usize {
     let n = extra(app);

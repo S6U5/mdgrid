@@ -466,6 +466,17 @@ pub const ITEMS: &[Item] = &[
         msg: Msg::CfgDisplayRowExtraLines,
     },
     Item {
+        path: "display.row_wrap",
+        ty: "list of strings (column names)",
+        ty_ja: "文字列の並び(列の名前)",
+        default: Some("[]"),
+        example: "[display]\nrow_extra_lines = 2\nrow_wrap = [\"file.name\", \"description\"]",
+        scope: Scope::Profile,
+        en: Msg::CfgDisplayRowWrap.en(),
+        ja: Msg::CfgDisplayRowWrap.ja(),
+        msg: Msg::CfgDisplayRowWrap,
+    },
+    Item {
         path: "display.note_path",
         ty: "string (\"common\", \"name\", \"full\" or \"off\")",
         ty_ja: "文字列(\"common\"・\"name\"・\"full\"・\"off\")",

@@ -114,6 +114,7 @@ When a column is too narrow for all its chips, the chips that fit are shown whol
 | `[display] column_lines = true` | Draw `│` between columns. |
 | `[display] group_gap = true` | Leave an empty line above every group heading but the first. |
 | `[display] row_extra_lines = 2` | Wrap long values, values with line breaks, and note names too long for the note column at the column width, growing a row up to 3 lines (only as tall as needed; what does not fit ends with `…`). 0 keeps one line. |
+| `[display] row_wrap = ["file.name"]` | Pick which columns wrap when rows grow (`file.name` is the note column on the left). Only the listed columns wrap; the others stay on one line. Unset wraps every column. |
 
 Each view can override the `[display]` items in its view settings (`o`, the "Display" section), and a saved mdgrid view keeps them.
 

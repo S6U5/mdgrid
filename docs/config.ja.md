@@ -696,6 +696,20 @@ note_name = '^\d{8}_'
 
 `note_path = "name"` と合わせると、`20261015_資料.md` は `資料` になる。`note_name = '^(?P<name>.+)_v\d+$'` なら `企画_v3.md` は `企画`。
 
+### `display.row_wrap`
+
+- 型: `文字列の並び(列の名前)`
+- 既定: `[]`
+- 範囲: 全体・ワークスペース・表・ビュー
+
+行を伸ばすとき(`display.row_extra_lines` が 1 以上)に折り返す列。並べた列だけが折り返して行の高さを決め、ほかの列は長くても1行のまま `…` で切る。列は、ビューの列の名前(`description`・`formula.left` など。`note.` の頭は付けても付けなくても同じ)で書き、左のノートの欄(名前)は `file.name` で指す。`[]`(既定)は全部の列が折り返す。表に無い列の名前は何もしない。文字列の並びでない値は警告して使わない。
+
+```toml
+[display]
+row_extra_lines = 2
+row_wrap = ["file.name", "description"]
+```
+
 ### `display.note_path`
 
 - 型: `文字列("common"・"name"・"full"・"off")`

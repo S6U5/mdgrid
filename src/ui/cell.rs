@@ -464,9 +464,11 @@ pub(crate) fn cell_lines(
     cw: usize,
     max: usize,
 ) -> Vec<String> {
+    // cell-view.row-lines-columns: 折り返す列に選ばれていない列は1行のまま。
     let one = max <= 1
         || matches!(s.part, CellPart::Chips { .. })
-        || (width(&s.text) <= cw && !s.text.contains('⏎'));
+        || (width(&s.text) <= cw && !s.text.contains('⏎'))
+        || !super::rows::wraps(app, col);
     if one {
         return vec![s.text.clone()];
     }
