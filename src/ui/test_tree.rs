@@ -111,7 +111,7 @@ fn test_nv_27_sort_within_siblings() {
 
 #[test]
 fn test_nv_27_shift_z_folds_and_unfolds() {
-    // [utest -> req~navigation.parent-child-fold~2] 設計で Z → 子孫が隠れて ▸ 設計。もう一度 Z → 戻る。子の無い行は理由。
+    // [utest -> req~navigation.parent-child-fold~3] 設計で Z → 子孫が隠れて ▸ 設計。もう一度 Z → 戻る。子の無い行は理由。
     let (_t, mut a) = notes("nv27c");
     tree_on(&mut a);
     let total = a.slots.len();
@@ -198,7 +198,7 @@ fn test_nv_27_settings_section_turns_on() {
 
 #[test]
 fn test_nv_27_click_mark_folds() {
-    // [utest -> req~navigation.parent-child-fold~2] 名前の欄の ▾ をクリック → 畳んで ▸。もう一度 → 開く。名前のほかの所のクリックは畳まない。
+    // [utest -> req~navigation.parent-child-fold~3] 名前の欄の ▾ をクリック → 畳んで ▸。もう一度 → 開く。名前のほかの所のクリックは畳まない。
     let (_t, mut a) = notes("nv27f");
     tree_on(&mut a);
     let total = a.slots.len();
@@ -911,7 +911,7 @@ fn configured(name: &str, config: &str) -> (Tmp, App) {
     (t, a)
 }
 
-// [utest -> req~navigation.parent-child-lines~1]
+// [utest -> req~navigation.parent-child-lines~2]
 /// 既定で、下に兄弟が続く行は `├─`、最後の兄弟は `└─`、子の無い行は ▾ の所に `─`。一番上の段に線は無い。
 #[test]
 fn test_tree_lines_default_on() {
@@ -928,7 +928,7 @@ fn test_tree_lines_default_on() {
     );
 }
 
-// [utest -> req~navigation.parent-child-lines~1]
+// [utest -> req~navigation.parent-child-lines~2]
 /// 上の段の行に下の兄弟が続くあいだは、その段に `│` が通る。
 #[test]
 fn test_tree_lines_pipe_while_upper_sibling_follows() {
@@ -945,7 +945,7 @@ fn test_tree_lines_pipe_while_upper_sibling_follows() {
     assert_eq!(n[at + 1..at + 3], ["│ └── 部品", "└── API"], "{n:?}");
 }
 
-// [utest -> req~navigation.parent-child-lines~1]
+// [utest -> req~navigation.parent-child-lines~2]
 /// `tree_lines = false` なら線は無く、名前の始まる桁は線のあるときと同じ。
 #[test]
 fn test_tree_lines_off_keeps_columns() {
@@ -973,7 +973,7 @@ fn test_tree_lines_off_keeps_columns() {
     assert_eq!(blank, names(&off));
 }
 
-// [utest -> req~navigation.parent-child-lines~1]
+// [utest -> req~navigation.parent-child-lines~2]
 /// 幅があいまいな字を全角として数える設定では、線は ASCII の字で、名前の桁は変わらない。
 #[test]
 fn test_tree_lines_ascii_with_ambiguous_wide() {
@@ -995,7 +995,7 @@ fn test_tree_lines_ascii_with_ambiguous_wide() {
     }
 }
 
-// [utest -> req~navigation.parent-child-lines~1]
+// [utest -> req~navigation.parent-child-lines~2]
 /// ガントの画面の名前の欄には線を引かない。
 #[test]
 fn test_tree_lines_not_in_gantt() {
@@ -1027,7 +1027,7 @@ fn names_plain(a: &App) -> Vec<String> {
     slot_lines(a).into_iter().map(|(_, n)| n).collect()
 }
 
-// [utest -> req~navigation.parent-child-lines~1]
+// [utest -> req~navigation.parent-child-lines~2]
 /// ビューの設定の「表示」の区画で「親子の線」をオフにして反映すると、線が消える。
 #[test]
 fn test_tree_lines_off_from_settings_screen() {
@@ -1045,4 +1045,117 @@ fn test_tree_lines_off_from_settings_screen() {
         "{:?}",
         names(&a)
     );
+}
+
+// [utest -> req~navigation.parent-child-lines~2]
+/// 高さが2行の行では、2行目の名前の欄にも線が続く: 下に兄弟が続く段と、開いている親の ▾ の下に `│`。
+#[test]
+fn test_tree_lines_continue_on_tall_rows() {
+    let long = "あ".repeat(60);
+    let memo = format!("memo: {long}\n");
+    let (_t, mut a) = make(
+        "treelines7",
+        &[
+            ("設計.md", &format!("---\nstatus: doing\n{memo}---\n")),
+            (
+                "画面.md",
+                &format!("---\nparent: \"[[設計]]\"\nstatus: todo\n{memo}---\n"),
+            ),
+            (
+                "API.md",
+                &format!("---\nparent: \"[[設計]]\"\nstatus: todo\n{memo}---\n"),
+            ),
+            (
+                "部品.md",
+                &format!("---\nparent: \"[[画面]]\"\nstatus: done\n{memo}---\n"),
+            ),
+        ],
+    );
+    a.configure(
+        &mdgrid::config::parse("[display]\nrow_extra_lines = 1\n")
+            .unwrap()
+            .0,
+    );
+    tree_on(&mut a);
+    let lay = super::view::layout(&a);
+    let (x0, w) = (lay.label_x(), lay.label_w);
+    let s = screen(&a);
+    let got: Vec<String> = s
+        .lines()
+        .skip(super::view::data_y(&a))
+        .take(8)
+        .map(|l| {
+            let mut col = 0;
+            let mut out = String::new();
+            for c in l.chars() {
+                let cw = super::width::width(&c.to_string());
+                if col >= x0 && col + cw <= x0 + w {
+                    out.push(c);
+                }
+                col += cw;
+            }
+            out.trim_end().to_string()
+        })
+        .collect();
+    assert_eq!(
+        got,
+        [
+            "▾ 設計 (2)",
+            "│",
+            "├── API",
+            "│",
+            "└─▾ 画面 (1)",
+            "  │",
+            "  └── 部品",
+            "",
+        ],
+        "{s}"
+    );
+}
+
+// [utest -> req~navigation.parent-child-fold~3]
+/// ノートの欄を狭めて ▾ が欄に入らないとき、▾ があるはずの桁(値のセルの上)をクリックしても畳まない。
+#[test]
+fn test_fold_mark_outside_narrow_name_column_does_not_fold() {
+    let (_t, mut a) = configured("foldnarrow", "");
+    a.set_note_width(1);
+    let at = a
+        .slots
+        .iter()
+        .position(
+            |s| matches!(s, super::grid::Slot::Row(r) if a.src.label(&a.rows[*r]).contains("画面")),
+        )
+        .unwrap();
+    let lay = super::view::layout(&a);
+    let y = (super::view::data_y(&a) + at) as u16;
+    // 深さ1の ▾ は、欄の頭から2桁目と3桁目。
+    for dx in 2..4 {
+        a.click((lay.label_x() + dx) as u16, y);
+    }
+    assert!(a.tree_folded.is_empty(), "値のセルのクリックで畳んだ");
+}
+
+// [utest -> req~screen.click-name~3]
+/// 選んだ子の行の、親子の線の上をクリックしてもエディタは開かない。名前の字の上なら開く。
+#[test]
+fn test_click_on_tree_lines_does_not_open_editor() {
+    let (_t, mut a) = configured("clicklines", "");
+    let at = a
+        .slots
+        .iter()
+        .position(
+            |s| matches!(s, super::grid::Slot::Row(r) if a.src.label(&a.rows[*r]).contains("API")),
+        )
+        .unwrap();
+    let lay = super::view::layout(&a);
+    let y = (super::view::data_y(&a) + at) as u16;
+    // `├── API`: 線は欄の頭の4桁、名前はその右。
+    let x0 = lay.label_x() as u16;
+    a.click(x0, y);
+    assert_eq!(a.row, at);
+    a.click(x0 + 1, y);
+    assert!(!a.wants_editor(), "親子の線の上のクリックで開いた");
+    assert_eq!(a.mode, Mode::Table);
+    a.click(x0 + 4, y);
+    assert!(a.wants_editor(), "名前の字の上のクリックで開かない");
 }

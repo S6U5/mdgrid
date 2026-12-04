@@ -1607,9 +1607,13 @@ impl App {
                 Some(super::grid::Slot::Row(r)) => self.rows.get(*r).cloned(),
                 _ => None,
             };
-            if row
-                .as_ref()
-                .is_some_and(|r| view::tree_mark_at(self, r, x as usize))
+            // 高さが2行より多い行では、印のある1行目だけ。
+            let first_line =
+                super::rows::slot_y(self, i).map(|dy| view::data_y(self) + dy) == Some(y as usize);
+            if first_line
+                && row
+                    .as_ref()
+                    .is_some_and(|r| view::tree_mark_at(self, r, x as usize))
             {
                 self.row = i;
                 self.message = None;
@@ -1647,7 +1651,15 @@ impl App {
             if same_row {
                 // SR-19: 選んだ行のファイル名(行の名前の欄・`file.name` のセル)は `e` と同じ。
                 let file_name = self.cols.get(j).is_some_and(|c| c == "file.name");
-                if (in_name || file_name) && self.cur_row().is_some() {
+                // 名前の欄は、名前の字の上だけ(字下げ・親子の線・開閉の印の上は、選ぶだけ)。
+                let on_name = in_name
+                    && row
+                        .as_ref()
+                        .is_none_or(|r| view::name_text_at(self, r, x as usize));
+                if in_name && !on_name {
+                    return;
+                }
+                if (on_name || file_name) && self.cur_row().is_some() {
                     self.apply(Action::OpenEditor);
                 } else {
                     self.apply(Action::Edit);

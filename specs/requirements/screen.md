@@ -779,7 +779,7 @@
   - Then: コピーになり、読み込みは止まらない。
 
 #### 行のファイル名(左の行の名前の欄と、`file.name` の列のセル)をクリックしたとき、選んでいない行なら選ぶだけにし(screen.mouse)、選んだ行なら `e`(screen.editor)を押したのと同じ振る舞いで、そのノートをエディタで開くべき
-`req~screen.click-name~2` P1
+`req~screen.click-name~3` P1
 - Acceptance:
   - Given:
   - When: 別の行のファイル名を1回クリック
@@ -788,6 +788,10 @@
   - Given:
   - When: 選んだ行のファイル名をクリック
   - Then: エディタが起動し、戻るとその行を読み直す。`EDITOR` が空のときと読むだけの起動のときも、`e` と同じ結果。
+- Acceptance:
+  - Given: 親子で並べた表で、選んだ行が子の行(名前の前に親子の線 `├── ` がある)
+  - When: その行の名前の欄の、親子の線の上をクリック
+  - Then: エディタは開かない(名前の字の上のクリックだけが開く)。
 
 #### 表の画面で、値の全体が `http://` か `https://` の URL(tree.open-url-scheme で開いてよい形)のセルは、選んでいないセルのクリックではそのセルを選ぶだけにし、選んでいるセルをもう一度クリックしたら、`O`(screen.open-url-key)と同じ守り(tree.open-url-show・tree.open-url-disguised)で、そのセルの切る前の URL の全体を開くべき
 `req~screen.url-click-open~1` P1

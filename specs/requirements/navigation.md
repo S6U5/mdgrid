@@ -802,7 +802,7 @@
   - Then: 名前のほうを `…` で切り、`(1)` は欄の中に残る。
 
 #### 親子で並べたとき、`Z`(Shift+z。とその印のクリック)で子孫を畳む・開くべき
-`req~navigation.parent-child-fold~2` P1
+`req~navigation.parent-child-fold~3` P1
 - Acceptance:
   - Given:
   - When: 「設計」で `Z`
@@ -811,6 +811,10 @@
   - Given:
   - When: もう一度 `Z`
   - Then: 戻る。
+- Acceptance:
+  - Given: ノートの欄の幅を4桁に狭めて、深さ1の親「画面」の ▾ が欄に入らない表
+  - When: ▾ があるはずの桁(欄の外の、値のセルの上)をクリック
+  - Then: 畳まない(値のセルのクリックとして扱う)。
 
 #### 親が今の表に無い子(絞り込みで外れた・解けないリンク)と、親子が輪になった行は、一番上の段に並べるべき(親が別のまとまりにある子は navigation.parent-child-away-mark)
 `req~navigation.parent-child-orphans~3` P1
@@ -858,7 +862,7 @@
 - Needs: utest
 
 #### 親子で並べた表の行は、既定で、字下げの所に木の線を引いて、どの親の下かを見せるべき(設定 `display.tree_lines`。真偽。既定 true。false なら字下げだけ)
-`req~navigation.parent-child-lines~1` P1
+`req~navigation.parent-child-lines~2` P1
 - Rationale: 字下げだけでは、子が多いときや孫があるときに、どの行がどの親の下で、どこで兄弟が終わるのかを目で追いにくい。`tree` コマンドのような線があると、親子のつながりが形で見える(2026-12-04 に人が「タスクをツリーコマンドみたいに表示できるとかも欲しい。視覚的に分かりやすい。デフォルトでオンにしといてほしい」と言った)
 - Acceptance:
   - Given: `parent: "[[設計]]"` の「画面」と「API」、`parent: "[[画面]]"` の「部品」と、親の無い「メモ」がある表で親子をオン(名前の順で API・画面)
@@ -884,6 +888,10 @@
   - Given: 1つ目の受け入れの表
   - When: ビューの設定(`o`)の「表示」の区画で「親子の線」をオフにして反映
   - Then: そのビューの線が消える。
+- Acceptance:
+  - Given: 「設計」の下に「API」と「画面」(その下に「部品」)がある表で、どの行も長い値の列があり、`[display] row_extra_lines = 1` で行の高さが2行
+  - When: 表を描く
+  - Then: 2行目のノートの欄にも線が続く: 「設計」の2行目は `│`(開いている親の ▾ の下)、「API」の2行目は `│`(下に兄弟「画面」が続く)、「画面」の2行目は `  │`(最後の兄弟なので自分の段は空き、▾ の下に `│`)、「部品」の2行目は空き。
 - Needs: utest
 
 #### グループ分け(navigation.settings-group)があるときは、まとまりの中で親子に並べるべき

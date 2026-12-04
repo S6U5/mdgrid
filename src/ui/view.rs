@@ -452,7 +452,8 @@ fn tree_chars(app: &App) -> TreeChars {
 
 /// navigation.parent-child-lines: 深さ `depth`(1以上)の行 `row` の名前の前の木の線(深さ1つごとに2桁)。
 /// 上の段は、その段の祖先に下の兄弟が続けば `│ `、無ければ空き。自分の段は、下に兄弟が続けば `├─`、最後なら `└─`。
-fn tree_guides(app: &App, row: &RowId, depth: usize) -> String {
+/// `cont` は、折り返した行の2行目より下の線(自分の段は、下に兄弟が続けば `│ `、無ければ空き)。
+fn tree_guides(app: &App, row: &RowId, depth: usize, cont: bool) -> String {
     let chars = tree_chars(app);
     let Some(at) = app.rows.iter().position(|r| r == row) else {
         return "  ".repeat(depth);
@@ -486,8 +487,43 @@ fn tree_guides(app: &App, row: &RowId, depth: usize) -> String {
     for k in 1..depth {
         out.push_str(if more(k) { chars.pipe } else { "  " });
     }
-    out.push_str(if more(depth) { chars.tee } else { chars.last });
+    out.push_str(match (cont, more(depth)) {
+        (false, true) => chars.tee,
+        (false, false) => chars.last,
+        (true, true) => chars.pipe,
+        (true, false) => "  ",
+    });
     out
+}
+
+/// navigation.parent-child-lines: 高さが2行より多い行の、2行目より下の名前の欄の頭(幅 `hw`)。親子の線を出して
+/// いれば、上の段の `│` と、下に兄弟が続く自分の段の `│`、開いている親の ▾ の下の `│` を続ける。ほかは空き。
+fn label_cont(app: &App, row: &RowId, hw: usize) -> String {
+    let blank = " ".repeat(hw);
+    let Some(n) = app.tree.get(row) else {
+        return blank;
+    };
+    if !app.shows(mdgrid::display::Item::TreeLines) {
+        return blank;
+    }
+    let mut out = String::new();
+    // 1行目の `!`・`~` の印の幅。
+    let flag = app.changes.external(row) || app.src.mark(row).is_some();
+    if flag {
+        out.push(' ');
+    }
+    if app.held.contains(row) {
+        out.push_str(&" ".repeat(width(&HELD_MARK.to_string())));
+    }
+    out.push_str(group_indent(app));
+    if n.depth > 0 {
+        out.push_str(&tree_guides(app, row, n.depth, true));
+    }
+    // 開いている親の下には子が続く(子の `├─` は親の ▾ の真下)。
+    if n.has_kids && !app.tree_folded.contains(row) {
+        out.push_str(tree_chars(app).pipe);
+    }
+    fit(&out, hw, Align::Left)
 }
 
 /// navigation.group-rows-indent: まとまりに分けた表で、行の名前の欄の頭に入れる字下げ(見出しの ▾/▸ の2桁ぶん)。
@@ -528,7 +564,7 @@ fn label_parts(
     if let Some(n) = app.tree.get(row) {
         // navigation.parent-child-lines: 表では、字下げの所に木の線を引く(ガントは字下げのまま)。
         let guides = (grouped && app.shows(mdgrid::display::Item::TreeLines) && n.depth > 0)
-            .then(|| tree_guides(app, row, n.depth));
+            .then(|| tree_guides(app, row, n.depth, false));
         let mark = match (n.has_kids, app.tree_folded.contains(row)) {
             (false, _) if guides.is_some() => tree_chars(app).leaf,
             (false, _) => "  ",
@@ -633,10 +669,20 @@ pub(crate) fn label_lines(app: &App, row: &RowId, w: usize, max: usize) -> Vec<S
     body.iter()
         .enumerate()
         .map(|(n, t)| {
-            let lead = if n == 0 { head.clone() } else { " ".repeat(hw) };
+            let lead = if n == 0 {
+                head.clone()
+            } else {
+                label_cont(app, row, hw)
+            };
             fit(&format!("{lead}{t}"), w, Align::Left)
         })
         .collect()
+}
+
+/// 名前が1行に収まった行の、2行目より下の名前の欄(幅 `w`)。親子の線だけを続ける。
+fn label_cont_line(app: &App, row: &RowId, w: usize) -> String {
+    let (head, _, _) = label_parts(app, row, 0, String::new(), true);
+    fit(&label_cont(app, row, width(&head)), w, Align::Left)
 }
 
 /// ガントの名前の欄の名前(名前を出さない設定でもノートの道筋)。
@@ -657,8 +703,18 @@ pub(crate) fn tree_mark_at(app: &App, row: &RowId, x: usize) -> bool {
     let Some(at) = text.find(['▾', '▸']) else {
         return false;
     };
-    let x0 = layout(app).label_x() + width(&text[..at]);
-    (x0..x0 + 2).contains(&x)
+    let lay = layout(app);
+    let x0 = lay.label_x() + width(&text[..at]);
+    // 印が名前の欄に入っていないとき(狭い欄・深い段)は、隣の値のセルを印と取り違えない。
+    x0 + 2 <= lay.label_x() + lay.label_w && (x0..x0 + 2).contains(&x)
+}
+
+/// 画面の桁 `x` が、行 `row` の名前の欄の、名前の字(字下げ・親子の線・印より右)の上か(SR-19 のクリック)。
+pub(crate) fn name_text_at(app: &App, row: &RowId, x: usize) -> bool {
+    let lay = layout(app);
+    let (head, _, _) = label_parts(app, row, 0, String::new(), true);
+    let x0 = lay.label_x() + width(&head);
+    (x0..lay.label_x() + lay.label_w).contains(&x)
 }
 
 /// navigation.parent-child-away-fold: 画面の (x, y) が、添えた薄い行の ▾/▸ の印の上なら、その行の親。
@@ -669,8 +725,9 @@ pub(crate) fn ghost_mark_at(app: &App, x: u16, y: u16) -> Option<RowId> {
         return None;
     }
     let g = app.ghost_at(super::rows::slot_at(app, y - dy)?)?;
-    let x0 = layout(app).label_x() + width(group_indent(app)) + g.depth * 2;
-    (x0..x0 + 2).contains(&x).then(|| g.row.clone())
+    let lay = layout(app);
+    let x0 = lay.label_x() + width(group_indent(app)) + g.depth * 2;
+    (x0 + 2 <= lay.label_x() + lay.label_w && (x0..x0 + 2).contains(&x)).then(|| g.row.clone())
 }
 
 pub(crate) fn pending_color(mode: ColorMode) -> Option<Color> {
@@ -908,7 +965,8 @@ fn data_row(
         .map(|n| {
             let name = match names.get(n) {
                 Some(t) => Span::styled(t.clone(), label_st),
-                None => Span::raw(" ".repeat(lay.label_w)),
+                // 名前が折り返さなくても、ほかの列で高くなった行は、親子の線を続ける。
+                None => Span::styled(label_cont_line(app, row, lay.label_w), label_st),
             };
             vec![Span::raw(" ".repeat(lay.label_x())), name]
         })

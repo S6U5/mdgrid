@@ -625,6 +625,12 @@ const PLACES: &[(&str, &str, Mode, &[Action])] = &[
         &[Action::OpenEditor],
     ),
     (
+        "name_text_at",
+        "選んでいる行の名前の字(字下げ・親子の線・印を除いた所。エディタで開く)",
+        Mode::Table,
+        &[Action::OpenEditor],
+    ),
+    (
         "click",
         "選んでいる URL のセル(ブラウザで開く)",
         Mode::Table,
