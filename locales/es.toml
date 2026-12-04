@@ -607,6 +607,7 @@ CondNotEmpty = "no está vacío"
 DisplayRowNumbers = "Números de fila"
 DisplayZebra = "Filas alternas"
 DisplayColumnLines = "Líneas de columna"
+DisplayHeaderLines = "Líneas del encabezado"
 DisplayGroupGap = "Espacio entre grupos"
 DisplayTabs = "Pestañas"
 DisplaySearchBar = "Barra de búsqueda"
@@ -2322,6 +2323,8 @@ CfgDisplayRowNumbers = "Números 1, 2, 3... a la izquierda de cada fila, en el o
 CfgDisplayZebra = "Sombrear filas alternas (no sin colores)."
 ## 設定の項目 `display.column_lines` の説明(行の区切りは --print-config のコメントの行)。
 CfgDisplayColumnLines = "Dibujar │ entre las columnas."
+## 設定の項目 `display.header_lines` の説明(行の区切りは --print-config のコメントの行)。
+CfgDisplayHeaderLines = "Dibujar │ entre columnas solo en la fila de encabezados (donde se arrastra para cambiar el ancho de una columna)."
 ## 設定の項目 `display.group_gap` の説明(行の区切りは --print-config のコメントの行)。
 CfgDisplayGroupGap = "Una línea vacía encima de cada encabezado de grupo salvo el primero."
 ## 設定の項目 `display.tabs` の説明(行の区切りは --print-config のコメントの行)。

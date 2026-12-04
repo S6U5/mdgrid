@@ -407,6 +407,8 @@ pub struct Display {
     pub zebra: bool,
     /// 列の間に `│` を引く(既定 false)。
     pub column_lines: bool,
+    /// 列の見出しの行にだけ `│` を引く(screen.header-lines。既定 false)。
+    pub header_lines: bool,
     /// 2つ目以降のまとまりの見出しの上に空きの行を入れる(SR-30。既定 false)。
     pub group_gap: bool,
     /// ビューのタブの行(SR-34。既定 always)。
@@ -441,6 +443,7 @@ impl Default for Display {
             row_numbers: false,
             zebra: false,
             column_lines: false,
+            header_lines: false,
             group_gap: false,
             tabs: TabsMode::Always,
             search_bar: true,
@@ -479,6 +482,7 @@ impl Display {
             Item::RowNumbers => self.row_numbers,
             Item::Zebra => self.zebra,
             Item::ColumnLines => self.column_lines,
+            Item::HeaderLines => self.header_lines,
             Item::GroupGap => self.group_gap,
             Item::Tabs => self.tabs != TabsMode::Never,
             Item::SearchBar => self.search_bar,
@@ -508,6 +512,8 @@ pub enum Item {
     /// ヘッダーの上の余白(SR-1。`top_padding`。0〜2 を 0.5 刻みで順に切り替える)。
     TopPadding,
     Chips,
+    /// 列の見出しの行にだけ区切り線(screen.header-lines。`header_lines`)。
+    HeaderLines,
     /// 行を伸ばす数(CV-8。`row_extra_lines`。0〜3 を順に切り替える)。
     RowExtraLines,
     /// ノートの欄のフォルダの出し方(SR-46。`note_path`。common・name・full・off を順に切り替える)。
@@ -521,6 +527,7 @@ impl Item {
             Item::RowNumbers => Msg::DisplayRowNumbers,
             Item::Zebra => Msg::DisplayZebra,
             Item::ColumnLines => Msg::DisplayColumnLines,
+            Item::HeaderLines => Msg::DisplayHeaderLines,
             Item::GroupGap => Msg::DisplayGroupGap,
             Item::Tabs => Msg::DisplayTabs,
             Item::SearchBar => Msg::DisplaySearchBar,
@@ -540,10 +547,11 @@ impl Item {
 }
 
 /// 「表示」の節の項目と名前(この順で並べる)。名前は日本語の文。画面には今の言語の `Item::label` を出す(SR-23)。
-pub const ITEMS: [(Item, &str); 12] = [
+pub const ITEMS: [(Item, &str); 13] = [
     (Item::RowNumbers, Item::RowNumbers.msg().ja()),
     (Item::Zebra, Item::Zebra.msg().ja()),
     (Item::ColumnLines, Item::ColumnLines.msg().ja()),
+    (Item::HeaderLines, Item::HeaderLines.msg().ja()),
     (Item::GroupGap, Item::GroupGap.msg().ja()),
     (Item::Tabs, Item::Tabs.msg().ja()),
     (Item::SearchBar, Item::SearchBar.msg().ja()),
@@ -565,6 +573,7 @@ pub struct DisplayOverride {
     pub zebra: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub column_lines: Option<bool>,
+    pub header_lines: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub group_gap: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -680,6 +689,7 @@ pub const OVERRIDE_KEYS: &[&str] = &[
     "row_numbers",
     "zebra",
     "column_lines",
+    "header_lines",
     "group_gap",
     "tabs",
     "search_bar",
@@ -706,6 +716,7 @@ impl DisplayOverride {
             row_numbers: Some(d.row_numbers),
             zebra: Some(d.zebra),
             column_lines: Some(d.column_lines),
+            header_lines: Some(d.header_lines),
             group_gap: Some(d.group_gap),
             tabs: Some(d.tabs),
             search_bar: Some(d.search_bar),
@@ -730,6 +741,7 @@ impl DisplayOverride {
             "tab_wrap_gap" => &mut self.tab_wrap_gap,
             "zebra" => &mut self.zebra,
             "column_lines" => &mut self.column_lines,
+            "header_lines" => &mut self.header_lines,
             "group_gap" => &mut self.group_gap,
             "search_bar" => &mut self.search_bar,
             "chips" => &mut self.chips,
@@ -751,6 +763,7 @@ impl DisplayOverride {
         put!(row_numbers);
         put!(zebra);
         put!(column_lines);
+        put!(header_lines);
         put!(group_gap);
         put!(tabs);
         put!(search_bar);
@@ -793,6 +806,7 @@ impl DisplayOverride {
             Item::RowNumbers => self.row_numbers = (!same).then_some(on),
             Item::Zebra => self.zebra = (!same).then_some(on),
             Item::ColumnLines => self.column_lines = (!same).then_some(on),
+            Item::HeaderLines => self.header_lines = (!same).then_some(on),
             Item::GroupGap => self.group_gap = (!same).then_some(on),
             Item::SearchBar => self.search_bar = (!same).then_some(on),
             Item::Chips => self.chips = (!same).then_some(on),

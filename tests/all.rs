@@ -107,6 +107,8 @@ mod test_gantt_e2e;
 mod test_group_totals_e2e;
 #[path = "test_group_values.rs"]
 mod test_group_values;
+#[path = "test_header_lines_config.rs"]
+mod test_header_lines_config;
 #[path = "test_hwheel_e2e.rs"]
 mod test_hwheel_e2e;
 #[path = "test_i18n.rs"]

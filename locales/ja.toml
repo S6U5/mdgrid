@@ -606,6 +606,7 @@ CondNotEmpty = "空でない"
 DisplayRowNumbers = "行番号"
 DisplayZebra = "一行おきの色"
 DisplayColumnLines = "列の区切り線"
+DisplayHeaderLines = "見出しの区切り線"
 DisplayGroupGap = "まとまりの間"
 DisplayTabs = "タブ"
 DisplaySearchBar = "検索の欄"
@@ -2321,6 +2322,8 @@ CfgDisplayRowNumbers = "各行の左に、今の表示の並びの 1・2・3… 
 CfgDisplayZebra = "一行おきに背景の色を付ける(色を使わない表示では付けない)。"
 ## 設定の項目 `display.column_lines` の説明(行の区切りは --print-config のコメントの行)。
 CfgDisplayColumnLines = "列の間に │ を引く。"
+## 設定の項目 `display.header_lines` の説明(行の区切りは --print-config のコメントの行)。
+CfgDisplayHeaderLines = "列の見出しの行にだけ、列の間に │ を引く(列の幅をドラッグするときにつかむ所)。"
 ## 設定の項目 `display.group_gap` の説明(行の区切りは --print-config のコメントの行)。
 CfgDisplayGroupGap = "2つ目からのまとまりの見出しの上に空きの行を1つ入れる。"
 ## 設定の項目 `display.tabs` の説明(行の区切りは --print-config のコメントの行)。

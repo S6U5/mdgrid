@@ -607,6 +607,7 @@ CondNotEmpty = "不為空"
 DisplayRowNumbers = "列號"
 DisplayZebra = "斑馬紋"
 DisplayColumnLines = "欄分隔線"
+DisplayHeaderLines = "表頭分隔線"
 DisplayGroupGap = "群組間距"
 DisplayTabs = "分頁"
 DisplaySearchBar = "搜尋列"
@@ -2322,6 +2323,8 @@ CfgDisplayRowNumbers = "依顯示順序，在每列左側標上 1、2、3...。"
 CfgDisplayZebra = "隔列加上底色（不使用色彩時不加）。"
 ## 設定の項目 `display.column_lines` の説明(行の区切りは --print-config のコメントの行)。
 CfgDisplayColumnLines = "在欄位之間繪製 │。"
+## 設定の項目 `display.header_lines` の説明(行の区切りは --print-config のコメントの行)。
+CfgDisplayHeaderLines = "只在欄標題列的欄之間畫 │(拖曳調整欄寬的位置)。"
 ## 設定の項目 `display.group_gap` の説明(行の区切りは --print-config のコメントの行)。
 CfgDisplayGroupGap = "除了第一個以外，每個群組標題上方空一行。"
 ## 設定の項目 `display.tabs` の説明(行の区切りは --print-config のコメントの行)。

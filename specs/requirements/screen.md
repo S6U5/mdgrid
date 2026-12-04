@@ -1704,6 +1704,10 @@
   - Given: `[display] header_lines = "yes"`
   - When: 表を開く
   - Then: `display.header_lines` を言う警告を出し、既定(false)で描く。
+- Acceptance:
+  - Given: `header_lines` を書いていない表
+  - When: ビューの設定(`o`)の「表示」の区画で「見出しの区切り線」をオンにして反映
+  - Then: そのビューの列の見出しの行に `│` が出る(ほかの `[display]` の真偽の項目と同じく、ビューごとに上書きできる)。
 - Needs: utest・stest
 
 #### 表の見せ方の4つ(行番号・一行おきの色・列の区切り線・上の帯)は、ビューの設定(navigation.view-settings)の「表示」の区画(navigation.settings-layout)でビューごとに切り替えられ、mdgrid のビュー(base-view.own-views)に保存できるべき
@@ -1732,7 +1736,7 @@
   - Then: 偶数の行の背景も同じ。
 
 #### screen.display-options の設定は、`[display]` の表に16の項目を持つべき
-`req~screen.display-config-keys~3` P1
+`req~screen.display-config-keys~4` P1
 - Acceptance:
   - Given: `[display] row_numbers = true`
   - When:
@@ -1740,7 +1744,7 @@
 - Acceptance:
   - Given: `[display] search_bar = false`
   - When:
-  - Then: 検索の欄が無い。`--print-config` の `[display]` に16項目: `row_numbers`(既定 false)・`zebra`(既定 false)・`column_lines`(既定 false。true で列の間に `│` を引く)・`group_gap`(既定 false。screen.group-gap)・`tabs`(既定 `"always"`。screen.tabs-setting)・`search_bar`(既定 true。navigation.search-box)・`chips`(既定 true)・`buttons`(既定 `"plain"`。navigation.search-box)・`bar_padding`(既定 1。navigation.search-box)・`top_padding`(既定 1。screen.layout)・`row_extra_lines`(既定 0。cell-view.row-lines)・`row_wrap`(既定 `[]`。cell-view.row-lines-columns)・`note_path`(既定 `"common"`。screen.note-column・screen.note-path)・`note_name`(既定なし。screen.note-name)・`tab_wrap`(既定 false。navigation.tab-wrap)・`tab_wrap_gap`(既定 false。navigation.tab-wrap)。
+  - Then: 検索の欄が無い。`--print-config` の `[display]` に17項目: `row_numbers`(既定 false)・`zebra`(既定 false)・`column_lines`(既定 false。true で列の間に `│` を引く)・`header_lines`(既定 false。screen.header-lines)・`group_gap`(既定 false。screen.group-gap)・`tabs`(既定 `"always"`。screen.tabs-setting)・`search_bar`(既定 true。navigation.search-box)・`chips`(既定 true)・`buttons`(既定 `"plain"`。navigation.search-box)・`bar_padding`(既定 1。navigation.search-box)・`top_padding`(既定 1。screen.layout)・`row_extra_lines`(既定 0。cell-view.row-lines)・`row_wrap`(既定 `[]`。cell-view.row-lines-columns)・`note_path`(既定 `"common"`。screen.note-column・screen.note-path)・`note_name`(既定なし。screen.note-name)・`tab_wrap`(既定 false。navigation.tab-wrap)・`tab_wrap_gap`(既定 false。navigation.tab-wrap)。
 
 #### ビューごとの表示の値は、ビューの設定(settings)の `display` に、設定と違う項目だけを持ってよい
 `req~screen.display-config-view-diff~1` P1
@@ -2498,9 +2502,3 @@
 - Decider: 人
 - Provisional: キーは足していない(ドラッグだけ)。`<` `>` は選んだ値の列の幅を変えるキーで、ノートの欄はセルとして選べないので、そのままでは届かない。keyboard.mouse-has-key(マウスでしかできない操作を作らない)に照らすと、キーの手が要る。案 A: 既定のキーを2つ足す(`{` で1桁狭く・`}` で1桁広く。表の画面で空いている。台帳に1行)。案 B: キーは足さず、パレットの動作(「ノートの欄を狭く・広く」)だけにする(keyboard.mouse-has-key は既定のキーを求めるので、その要求の側を変える必要がある)。案 C: 設定 `display.column_width` の `"file.name"`(cell-view.column-width-config)で決められることを、キーの手の代わりとする。決まったら、この区切りを消して screen.note-column-drag-width に受け入れ基準を足す。
 - Basis: 2026-12-04 の話: ノートの欄(ファイル名の所)の幅がドラッグで変えられない。
-
-### `display.header_lines` の既定と、設定の画面に入れるか
-`tbd~screen.header-lines-default`
-- Decider: 人
-- Provisional: 既定は false(今の画面を変えない)で、スターター(daily-tasks)の印で true にする。設定の画面(`o`)の「表示」の区画には「見出しの区切り線」としてオン・オフを足し、ビューごとに上書きできる(ほかの `[display]` の真偽の項目と同じ)。既定を true にすると、つかむ所が誰にでも見えるが、今ある全部の表の見た目が変わる。
-- Basis: 2026-12-04 の話。`column_lines` を3つの値(false・"header"・true)にする案もあったが、`column_lines` は真偽の項目として設定の画面と試験が読んでいるので、別の項目にした。まだ作っていない(要求だけ先に書いた)。作るときは `[display]` の項目が増えるので screen.display-config-keys の版を上げる。

@@ -378,6 +378,17 @@ pub const ITEMS: &[Item] = &[
         msg: Msg::CfgDisplayColumnLines,
     },
     Item {
+        path: "display.header_lines",
+        ty: "boolean",
+        ty_ja: "真偽値",
+        default: Some("false"),
+        example: "[display]\nheader_lines = true",
+        scope: Scope::Profile,
+        en: Msg::CfgDisplayHeaderLines.en(),
+        ja: Msg::CfgDisplayHeaderLines.ja(),
+        msg: Msg::CfgDisplayHeaderLines,
+    },
+    Item {
         path: "display.group_gap",
         ty: "boolean",
         ty_ja: "真偽値",

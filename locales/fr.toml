@@ -607,6 +607,7 @@ CondNotEmpty = "n'est pas vide"
 DisplayRowNumbers = "Numéros de ligne"
 DisplayZebra = "Lignes zébrées"
 DisplayColumnLines = "Traits de colonne"
+DisplayHeaderLines = "Lignes d'en-tête"
 DisplayGroupGap = "Espace entre groupes"
 DisplayTabs = "Onglets"
 DisplaySearchBar = "Barre de recherche"
@@ -2322,6 +2323,8 @@ CfgDisplayRowNumbers = "Numéros 1, 2, 3... à gauche de chaque ligne, dans l'or
 CfgDisplayZebra = "Ombrer une ligne sur deux (pas sans couleurs)."
 ## 設定の項目 `display.column_lines` の説明(行の区切りは --print-config のコメントの行)。
 CfgDisplayColumnLines = "Tracer │ entre les colonnes."
+## 設定の項目 `display.header_lines` の説明(行の区切りは --print-config のコメントの行)。
+CfgDisplayHeaderLines = "Tracer │ entre les colonnes sur la ligne d'en-tête seulement (là où l'on fait glisser pour redimensionner une colonne)."
 ## 設定の項目 `display.group_gap` の説明(行の区切りは --print-config のコメントの行)。
 CfgDisplayGroupGap = "Une ligne vide au-dessus de chaque en-tête de groupe sauf le premier."
 ## 設定の項目 `display.tabs` の説明(行の区切りは --print-config のコメントの行)。

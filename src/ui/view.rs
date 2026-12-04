@@ -676,7 +676,8 @@ fn column_header(app: &App, lay: &Layout, cols: &[(usize, usize)]) -> Line<'stat
         .as_ref()
         .map(super::look::Look::faint)
         .unwrap_or_default();
-    let sep = col_sep(app);
+    // screen.header-lines: 見出しの行だけの区切り線(つかむ所を見せる)。
+    let sep = super::display::head_sep(app);
     let cross = look
         .as_ref()
         .filter(|_| super::look::select(app) == Some(mdgrid::style::Select::Cross));

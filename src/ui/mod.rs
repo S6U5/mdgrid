@@ -361,6 +361,8 @@ mod test_half_explicit_rounds_up;
 #[cfg(test)]
 mod test_header_buttons;
 #[cfg(test)]
+mod test_header_lines;
+#[cfg(test)]
 mod test_kanban;
 #[cfg(test)]
 mod test_kanban_cards;

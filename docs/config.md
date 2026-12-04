@@ -550,6 +550,19 @@ Draw `│` between columns. Each view can override this in its view settings (`o
 column_lines = true
 ```
 
+### `display.header_lines`
+
+- Type: `boolean`
+- Default: `false`
+- Scope: global, workspace, table, view
+
+Draw `│` between columns on the column heading row only. The note rows stay plain, and you can still see where each column ends. That line is also where you drag to resize a column: press it and move left or right to change the width of the column on its left (the line to the right of the note column works the same way). The line takes the one blank cell between columns, so no column moves. With `column_lines = true` every row already has the lines, so this changes nothing. Each view can override this in its view settings (`o`, the "Display" section).
+
+```toml
+[display]
+header_lines = true
+```
+
 ### `display.group_gap`
 
 - Type: `boolean`

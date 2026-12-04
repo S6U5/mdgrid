@@ -607,6 +607,7 @@ CondNotEmpty = "비어 있지 않음"
 DisplayRowNumbers = "행 번호"
 DisplayZebra = "줄무늬"
 DisplayColumnLines = "열 구분선"
+DisplayHeaderLines = "머리글 구분선"
 DisplayGroupGap = "그룹 간격"
 DisplayTabs = "탭"
 DisplaySearchBar = "검색 창"
@@ -2322,6 +2323,8 @@ CfgDisplayRowNumbers = "각 행 왼쪽에 보이는 순서대로 1, 2, 3... 번�
 CfgDisplayZebra = "한 줄 걸러 배경색을 입힘(색이 없으면 안 함)."
 ## 設定の項目 `display.column_lines` の説明(行の区切りは --print-config のコメントの行)。
 CfgDisplayColumnLines = "열 사이에 │를 그음."
+## 設定の項目 `display.header_lines` の説明(行の区切りは --print-config のコメントの行)。
+CfgDisplayHeaderLines = "열 머리글 줄에만 열 사이에 │ 를 그린다(열 너비를 끌어서 바꾸는 곳)."
 ## 設定の項目 `display.group_gap` の説明(行の区切りは --print-config のコメントの行)。
 CfgDisplayGroupGap = "첫 번째를 뺀 모든 그룹 머리글 위에 빈 줄 하나."
 ## 設定の項目 `display.tabs` の説明(行の区切りは --print-config のコメントの行)。

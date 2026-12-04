@@ -152,9 +152,18 @@ pub(crate) fn num_width(app: &App) -> usize {
 /// 位置は区切りを1桁として数える)。`│` は East Asian Ambiguous で、`ambiguous_wide`(CV-6)では幅2に
 /// なるので、そのときは幅1の `|` を引く。
 pub(crate) fn col_sep(app: &App) -> &'static str {
+    sep_for(app, false)
+}
+
+/// 列の見出しの行の、列の間の区切り(screen.header-lines: `header_lines` なら、列の区切り線を入れない表でも `│`)。
+pub(crate) fn head_sep(app: &App) -> &'static str {
+    sep_for(app, app.shows(Item::HeaderLines))
+}
+
+fn sep_for(app: &App, force: bool) -> &'static str {
     use mdgrid::style::Rules;
     let lines = matches!(super::look::rules(app), Rules::Columns | Rules::Grid);
-    if !app.shows(Item::ColumnLines) && !lines {
+    if !app.shows(Item::ColumnLines) && !lines && !force {
         " "
     } else if app.ambiguous_wide || app.style.frames == mdgrid::style::Frames::Ascii {
         "|"

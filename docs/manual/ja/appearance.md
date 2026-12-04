@@ -112,6 +112,7 @@ owner = "chip"        # 自動で札にならない列も札に(列の設定が�
 | `[display] row_numbers = true` | 表示の順に 1・2・3… の行番号。 |
 | `[display] zebra = true` | 一行おきに背景の色(色を使うときだけ)。 |
 | `[display] column_lines = true` | 列の間に `│`。 |
+| `[display] header_lines = true` | 列の見出しの行にだけ `│`。列の幅をドラッグするときにつかむ所が見える。 |
 | `[display] group_gap = true` | 2つ目からのまとまりの見出しの上を1行空ける。 |
 | `[display] row_extra_lines = 2` | 長い値や改行のある値、ノートの欄に入りきらない長い名前を幅で折り返し、行を最大3行まで伸ばす(要るだけの高さ。入らない分は `…`)。0 なら1行。 |
 | `[display] row_wrap = ["file.name"]` | 行を伸ばすときに折り返す列を選ぶ(`file.name` は左のノートの欄)。並べた列だけが折り返し、ほかの列は1行のまま。書かなければ全部の列。 |
