@@ -389,6 +389,17 @@ pub const ITEMS: &[Item] = &[
         msg: Msg::CfgDisplayHeaderLines,
     },
     Item {
+        path: "display.tree_lines",
+        ty: "boolean",
+        ty_ja: "真偽値",
+        default: Some("true"),
+        example: "[display]\ntree_lines = false",
+        scope: Scope::Profile,
+        en: Msg::CfgDisplayTreeLines.en(),
+        ja: Msg::CfgDisplayTreeLines.ja(),
+        msg: Msg::CfgDisplayTreeLines,
+    },
+    Item {
         path: "display.group_gap",
         ty: "boolean",
         ty_ja: "真偽値",

@@ -609,6 +609,7 @@ DisplayZebra = "斑馬紋"
 DisplayColumnLines = "欄分隔線"
 DisplayHeaderLines = "表頭分隔線"
 DisplayGroupGap = "群組間距"
+DisplayTreeLines = "樹狀線"
 DisplayTabs = "分頁"
 DisplaySearchBar = "搜尋列"
 DisplayChips = "設定列"
@@ -2327,6 +2328,8 @@ CfgDisplayColumnLines = "在欄位之間繪製 │。"
 CfgDisplayHeaderLines = "只在欄標題列的欄之間畫 │(拖曳調整欄寬的位置)。"
 ## 設定の項目 `display.group_gap` の説明(行の区切りは --print-config のコメントの行)。
 CfgDisplayGroupGap = "除了第一個以外，每個群組標題上方空一行。"
+## 設定の項目 `display.tree_lines` の説明(行の区切りは --print-config のコメントの行)。
+CfgDisplayTreeLines = "在依父子排列的表中，在子項名稱前畫樹狀線(├─、└─、│)，顯示它屬於哪個父項。false 時只縮排。"
 ## 設定の項目 `display.tabs` の説明(行の区切りは --print-config のコメントの行)。
 CfgDisplayTabs = "檢視分頁列：\"always\"、\"auto\"（只在有兩個以上的檢視時顯示；只有一個檢視時\n該行給表格使用）或 \"never\"。無論哪一種，分頁按鍵都能使用。"
 ## 設定の項目 `display.search_bar` の説明(行の区切りは --print-config のコメントの行)。

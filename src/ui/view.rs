@@ -404,6 +404,77 @@ fn label_around(app: &App, row: &RowId, lift: usize, name: String) -> String {
     format!("{head}{name}{tail}")
 }
 
+/// 木の線の字(どれも2桁)。`│` などは East Asian Ambiguous なので、`ambiguous_wide`(CV-6)と ASCII の枠では
+/// ASCII の字にする(列の区切り線 `col_sep` と同じ決まり)。
+struct TreeChars {
+    /// 下に兄弟が続く行の枝。
+    tee: &'static str,
+    /// 最後の兄弟の枝。
+    last: &'static str,
+    /// 上の段の兄弟が下に続くときの縦の線。
+    pipe: &'static str,
+    /// 子の無い行の、▾/▸ の所に引く線。
+    leaf: &'static str,
+}
+
+fn tree_chars(app: &App) -> TreeChars {
+    if app.ambiguous_wide || app.style.frames == mdgrid::style::Frames::Ascii {
+        TreeChars {
+            tee: "|-",
+            last: "`-",
+            pipe: "| ",
+            leaf: "- ",
+        }
+    } else {
+        TreeChars {
+            tee: "├─",
+            last: "└─",
+            pipe: "│ ",
+            leaf: "─ ",
+        }
+    }
+}
+
+/// navigation.parent-child-lines: 深さ `depth`(1以上)の行 `row` の名前の前の木の線(深さ1つごとに2桁)。
+/// 上の段は、その段の祖先に下の兄弟が続けば `│ `、無ければ空き。自分の段は、下に兄弟が続けば `├─`、最後なら `└─`。
+fn tree_guides(app: &App, row: &RowId, depth: usize) -> String {
+    let chars = tree_chars(app);
+    let Some(at) = app.rows.iter().position(|r| r == row) else {
+        return "  ".repeat(depth);
+    };
+    // 同じまとまりの中だけを見る。
+    let end = app
+        .groups
+        .iter()
+        .find(|(_, range)| range.contains(&at))
+        .map_or(app.rows.len(), |(_, range)| range.end);
+    // 祖先の並び(chain[k] は深さ k の祖先。親が今のまとまりに無い段は None)。
+    let mut chain: Vec<Option<&RowId>> = vec![None; depth + 1];
+    chain[depth] = Some(row);
+    for k in (1..=depth).rev() {
+        chain[k - 1] = chain[k].and_then(|r| app.tree.get(r)?.parent.as_ref());
+    }
+    let parent_of = |r: Option<&RowId>| r.and_then(|r| app.tree.get(r)?.parent.as_ref());
+    // 段 k の祖先(か自分)に、下の兄弟が続くか: 後ろの行で深さが k 以下の最初の行が、同じ親の深さ k の行。
+    let more = |k: usize| {
+        let next = app.rows[at + 1..end]
+            .iter()
+            .find(|r| app.tree.get(*r).is_none_or(|n| n.depth <= k));
+        next.is_some_and(|r| {
+            app.tree.get(r).is_some_and(|n| n.depth == k)
+                && parent_of(Some(r)) == parent_of(chain[k])
+                // 別の親を薄い行で添えた行は、別の親の下の始まり。
+                && !app.tree_ghosts.contains_key(r)
+        })
+    };
+    let mut out = String::new();
+    for k in 1..depth {
+        out.push_str(if more(k) { chars.pipe } else { "  " });
+    }
+    out.push_str(if more(depth) { chars.tee } else { chars.last });
+    out
+}
+
 /// navigation.group-rows-indent: まとまりに分けた表で、行の名前の欄の頭に入れる字下げ(見出しの ▾/▸ の2桁ぶん)。
 /// まとまりの無い表では空。
 fn group_indent(app: &App) -> &'static str {
@@ -440,12 +511,19 @@ fn label_parts(
     // navigation.parent-child-indent: 子の無い行も印の2桁を空けて兄弟の名前の頭をそろえ、子の名前を親の名前より
     // 右に出す。
     if let Some(n) = app.tree.get(row) {
+        // navigation.parent-child-lines: 表では、字下げの所に木の線を引く(ガントは字下げのまま)。
+        let guides = (grouped && app.shows(mdgrid::display::Item::TreeLines) && n.depth > 0)
+            .then(|| tree_guides(app, row, n.depth));
         let mark = match (n.has_kids, app.tree_folded.contains(row)) {
+            (false, _) if guides.is_some() => tree_chars(app).leaf,
             (false, _) => "  ",
             (true, false) => "▾ ",
             (true, true) => "▸ ",
         };
-        head.push_str(&"  ".repeat(n.depth.saturating_sub(lift)));
+        match guides {
+            Some(g) => head.push_str(&g),
+            None => head.push_str(&"  ".repeat(n.depth.saturating_sub(lift))),
+        }
         head.push_str(mark);
         let num = app.wbs_num.get(row);
         // NV-28: WBS の番号を名前の前に。
@@ -1237,7 +1315,13 @@ fn ghost_parts(app: &App, g: &super::grid::Ghost) -> (String, String, String) {
         note_name(app, &g.row)
     };
     // navigation.group-rows-indent: 添えた行も、まとまりの下の行と同じだけ字下げする(添えた行はまとまりのある表だけ)。
-    let mut head = format!("{}{}{mark}", group_indent(app), "  ".repeat(g.depth));
+    // navigation.parent-child-lines: 深さのある添えた行(祖先の下の親)は、上の添えた行からの枝。
+    let lead = if g.depth > 0 && app.shows(mdgrid::display::Item::TreeLines) {
+        format!("{}{}", "  ".repeat(g.depth - 1), tree_chars(app).last)
+    } else {
+        "  ".repeat(g.depth)
+    };
+    let mut head = format!("{}{lead}{mark}", group_indent(app));
     if let Some(num) = &g.num {
         head.push_str(&format!("{num} "));
     }

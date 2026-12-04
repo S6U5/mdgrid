@@ -609,6 +609,7 @@ DisplayZebra = "Lignes zébrées"
 DisplayColumnLines = "Traits de colonne"
 DisplayHeaderLines = "Lignes d'en-tête"
 DisplayGroupGap = "Espace entre groupes"
+DisplayTreeLines = "Lignes d'arbre"
 DisplayTabs = "Onglets"
 DisplaySearchBar = "Barre de recherche"
 DisplayChips = "Bandeau des réglages"
@@ -2327,6 +2328,8 @@ CfgDisplayColumnLines = "Tracer │ entre les colonnes."
 CfgDisplayHeaderLines = "Tracer │ entre les colonnes sur la ligne d'en-tête seulement (là où l'on fait glisser pour redimensionner une colonne)."
 ## 設定の項目 `display.group_gap` の説明(行の区切りは --print-config のコメントの行)。
 CfgDisplayGroupGap = "Une ligne vide au-dessus de chaque en-tête de groupe sauf le premier."
+## 設定の項目 `display.tree_lines` の説明(行の区切りは --print-config のコメントの行)。
+CfgDisplayTreeLines = "Dans un tableau ordonné par parent et enfant, tracer des lignes d'arbre (├─, └─, │) devant les noms des enfants pour montrer à quel parent ils appartiennent. false ne garde que le retrait."
 ## 設定の項目 `display.tabs` の説明(行の区切りは --print-config のコメントの行)。
 CfgDisplayTabs = "La rangée des onglets de vue : \"always\", \"auto\" (seulement avec deux vues ou plus ; avec une seule\nvue, la table prend cette rangée) ou \"never\". Les touches des onglets fonctionnent dans tous les\ncas."
 ## 設定の項目 `display.search_bar` の説明(行の区切りは --print-config のコメントの行)。

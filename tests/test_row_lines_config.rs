@@ -1,5 +1,5 @@
 //! 表の行を伸ばす設定 `display.row_extra_lines`(CV-8)の読み込みと書き出し(SR-21)の受け入れ試験。
-//! 0〜9 の整数。既定 0。範囲の外・整数でない値は警告して既定。`--print-config` の `[display]` は17項目(2026-12-04 に header_lines、2026-12-03 に row_wrap が増えた。2026-10-15-note-path で note_path、2026-10-15-note-name で note_name、2026-10-15-tab-wrap で tab_wrap、2026-10-15-tab-wrap-below で tab_wrap_gap が増えた)。
+//! 0〜9 の整数。既定 0。範囲の外・整数でない値は警告して既定。`--print-config` の `[display]` は18項目(2026-12-04 に header_lines と tree_lines、2026-12-03 に row_wrap が増えた。2026-10-15-note-path で note_path、2026-10-15-note-name で note_name、2026-10-15-tab-wrap で tab_wrap、2026-10-15-tab-wrap-below で tab_wrap_gap が増えた)。
 //! 記録: specs/_history/decidespec/_changes/2026-10-12-row-lines.md(タスク #1)。環境変数は書き換えない(子の環境だけ)。
 
 use mdgrid::config::parse;
@@ -78,7 +78,7 @@ fn test_cv_8_config_view_override_is_known() {
 
 #[test]
 fn test_sr_21_row_extra_lines_in_print_config() {
-    // [stest -> req~screen.display-config-keys~4, req~cell-view.row-lines-view-override~1] --print-config の [display] に row_extra_lines = 0 が出て、項目は17。
+    // [stest -> req~screen.display-config-keys~4, req~cell-view.row-lines-view-override~1] --print-config の [display] に row_extra_lines = 0 が出て、項目は18。
     let nowhere =
         std::env::temp_dir().join(format!("mdgrid-row-lines-none-{}", std::process::id()));
     let out = Command::new(env!("CARGO_BIN_EXE_mdgrid"))
@@ -98,5 +98,5 @@ fn test_sr_21_row_extra_lines_in_print_config() {
         Some(0),
         "{text}"
     );
-    assert_eq!(display.len(), 17, "{display:?}");
+    assert_eq!(display.len(), 18, "{display:?}");
 }

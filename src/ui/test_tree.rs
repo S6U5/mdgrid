@@ -61,20 +61,25 @@ fn names(a: &App) -> Vec<String> {
 
 #[test]
 fn test_nv_27_indent_under_parent() {
-    // [utest -> req~navigation.parent-child-rows~1, req~navigation.parent-child-indent~2] 設計の下に画面・その下に部品(リストの先頭のリンク)・API。
+    // [utest -> req~navigation.parent-child-rows~1, req~navigation.parent-child-indent~3] 設計の下に画面・その下に部品(リストの先頭のリンク)・API。
     // 子の無い行も ▾ の2桁を空けるので、名前の前は設計とメモが2桁、画面と API が4桁、部品が6桁。
     let (_t, mut a) = notes("nv27a");
     tree_on(&mut a);
     let n = names(&a);
     let at = |s: &str| {
         n.iter()
-            .position(|x| x.trim_start_matches(['▾', '▸', ' ']).split(" (").next() == Some(s))
+            .position(|x| {
+                x.trim_start_matches(['▾', '▸', ' ', '├', '└', '│', '─'])
+                    .split(" (")
+                    .next()
+                    == Some(s)
+            })
             .unwrap()
     };
     assert!(n.contains(&"▾ 設計 (2)".to_string()), "{n:?}");
-    assert!(n.contains(&"  ▾ 画面 (1)".to_string()), "{n:?}");
-    assert!(n.contains(&"      部品".to_string()), "{n:?}");
-    assert!(n.contains(&"    API".to_string()), "{n:?}");
+    assert!(n.contains(&"└─▾ 画面 (1)".to_string()), "{n:?}");
+    assert!(n.contains(&"  └── 部品".to_string()), "{n:?}");
+    assert!(n.contains(&"├── API".to_string()), "{n:?}");
     assert!(at("設計") < at("画面") && at("画面") < at("部品"), "{n:?}");
     assert!(at("設計") < at("API"), "{n:?}");
     assert!(n.contains(&"  メモ".to_string()), "{n:?}");
@@ -135,7 +140,7 @@ fn test_nv_27_shift_z_folds_and_unfolds() {
 
 #[test]
 fn test_nv_27_missing_parent_goes_top_and_off_restores() {
-    // [utest -> req~navigation.parent-child-orphans~3, req~navigation.parent-child-indent~2] 設計を絞り込みで外す → 画面と API が一番上の段(行は落ちない)。親子をオフ → 字下げも ▾ の空きも無い。
+    // [utest -> req~navigation.parent-child-orphans~3, req~navigation.parent-child-indent~3] 設計を絞り込みで外す → 画面と API が一番上の段(行は落ちない)。親子をオフ → 字下げも ▾ の空きも無い。
     let (_t, mut a) = notes("nv27d");
     tree_on(&mut a);
     a.settings.filters = vec![Cond {
@@ -147,7 +152,7 @@ fn test_nv_27_missing_parent_goes_top_and_off_restores() {
     let n = names(&a);
     assert!(n.contains(&"▾ 画面 (1)".to_string()), "{n:?}");
     assert!(n.contains(&"  API".to_string()), "{n:?}");
-    assert!(n.contains(&"    部品".to_string()), "{n:?}");
+    assert!(n.contains(&"└── 部品".to_string()), "{n:?}");
     a.settings.tree = None;
     a.regrid = true;
     a.refresh_if_needed();
@@ -185,7 +190,7 @@ fn test_nv_27_settings_section_turns_on() {
     assert_eq!(a.mode, Mode::Table);
     assert_eq!(a.settings.tree.as_deref(), Some("parent"));
     assert!(
-        names(&a).contains(&"  ▾ 画面 (1)".to_string()),
+        names(&a).contains(&"└─▾ 画面 (1)".to_string()),
         "{:?}",
         names(&a)
     );
@@ -219,20 +224,20 @@ fn test_nv_27_click_mark_folds() {
 
 #[test]
 fn test_nv_27_count_direct_children() {
-    // [utest -> req~navigation.parent-child-count~2] 子を持つ行の名前のあとに直の子の数: 設計は (2)(孫の部品は数えない)、画面は (1)。
+    // [utest -> req~navigation.parent-child-count~3] 子を持つ行の名前のあとに直の子の数: 設計は (2)(孫の部品は数えない)、画面は (1)。
     // 子の無い API と部品に数は無い。
     let (_t, mut a) = notes("nv27cnt1");
     tree_on(&mut a);
     let n = names(&a);
     assert!(n.contains(&"▾ 設計 (2)".to_string()), "{n:?}");
-    assert!(n.contains(&"  ▾ 画面 (1)".to_string()), "{n:?}");
-    assert!(n.contains(&"    API".to_string()), "{n:?}");
-    assert!(n.contains(&"      部品".to_string()), "{n:?}");
+    assert!(n.contains(&"└─▾ 画面 (1)".to_string()), "{n:?}");
+    assert!(n.contains(&"├── API".to_string()), "{n:?}");
+    assert!(n.contains(&"  └── 部品".to_string()), "{n:?}");
 }
 
 #[test]
 fn test_nv_27_count_stays_when_folded() {
-    // [utest -> req~navigation.parent-child-count~2] 設計で Z → 子は隠れても `▸ 設計 (2)`。
+    // [utest -> req~navigation.parent-child-count~3] 設計で Z → 子は隠れても `▸ 設計 (2)`。
     let (_t, mut a) = notes("nv27cnt2");
     tree_on(&mut a);
     a.refresh_if_needed();
@@ -249,7 +254,7 @@ fn test_nv_27_count_stays_when_folded() {
 
 #[test]
 fn test_nv_27_count_only_rows_in_view() {
-    // [utest -> req~navigation.parent-child-count~2] 子の API(done)を絞り込みで外す → `▾ 設計 (1)`(今のビューに並ぶ子だけを数える)。
+    // [utest -> req~navigation.parent-child-count~3] 子の API(done)を絞り込みで外す → `▾ 設計 (1)`(今のビューに並ぶ子だけを数える)。
     let (_t, mut a) = make(
         "nv27cnt3",
         &[
@@ -271,7 +276,7 @@ fn test_nv_27_count_only_rows_in_view() {
 
 #[test]
 fn test_nv_27_count_before_wbs_progress() {
-    // [utest -> req~navigation.parent-child-count~2] WBS をオン → 数は名前のすぐあとで、進み具合の前(`▾ 1 設計 (2) · 割合%`)。
+    // [utest -> req~navigation.parent-child-count~3] WBS をオン → 数は名前のすぐあとで、進み具合の前(`▾ 1 設計 (2) · 割合%`)。
     let (_t, mut a) = notes("nv27cnt4");
     tree_on(&mut a);
     let v = |value: &str, percent: u8, label: &str| mdgrid::settings::WbsValue {
@@ -382,7 +387,7 @@ fn test_away_parent_shown_as_context_row() {
     todo[1..].sort_unstable();
     assert_eq!(
         todo[1..],
-        [("", "      API"), ("", "      画面")],
+        [("", "  └── 画面"), ("", "  ├── API")],
         "{got:?}"
     );
 }
@@ -497,8 +502,8 @@ fn test_away_context_rows_for_grandparents() {
         todo,
         [
             ("^", "  ▾ 計画 (1)"),
-            ("^", "    ▾ 設計 (1)"),
-            ("", "        画面")
+            ("^", "  └─▾ 設計 (1)"),
+            ("", "    └── 画面")
         ],
         "{got:?}"
     );
@@ -531,8 +536,8 @@ fn test_away_child_keeps_own_kids_indented() {
         todo,
         [
             ("^", "  ▾ 設計 (1)"),
-            ("", "    ▾ 画面 (1)"),
-            ("", "        部品")
+            ("", "  └─▾ 画面 (1)"),
+            ("", "    └── 部品")
         ],
         "{got:?}"
     );
@@ -550,7 +555,7 @@ fn test_no_group_no_context_row() {
         got.iter().all(|(l, _)| l.trim() != "^" && l != "#"),
         "{got:?}"
     );
-    assert!(got.iter().any(|(_, n)| n == "    画面"), "{got:?}");
+    assert!(got.iter().any(|(_, n)| n == "└── 画面"), "{got:?}");
 }
 
 // [utest -> req~navigation.parent-child-away-mark~4]
@@ -659,7 +664,7 @@ fn test_same_group_children_under_parent() {
         .unwrap_or_else(|| panic!("{n:?}"));
     let mut kids = n[at + 1..at + 3].to_vec();
     kids.sort();
-    assert_eq!(kids, vec!["      API", "      画面"], "{n:?}");
+    assert_eq!(kids, vec!["  └── 画面", "  ├── API"], "{n:?}");
 }
 
 // [utest -> req~navigation.parent-child-groups~1]
@@ -675,7 +680,7 @@ fn test_same_group_sort_keeps_children_under_parent() {
         .iter()
         .position(|x| x == "  ▾ 設計 (2)")
         .unwrap_or_else(|| panic!("{n:?}"));
-    assert_eq!(n[at + 1..at + 3], ["      画面", "      API"], "{n:?}");
+    assert_eq!(n[at + 1..at + 3], ["  ├── 画面", "  └── API"], "{n:?}");
 }
 
 #[test]
@@ -768,8 +773,8 @@ fn test_away_click_mark_folds_and_unfolds() {
     assert_eq!(
         todo[1..],
         [
-            (String::new(), "      API".to_string()),
-            (String::new(), "      画面".to_string())
+            (String::new(), "  └── 画面".to_string()),
+            (String::new(), "  ├── API".to_string())
         ]
     );
 }
@@ -894,5 +899,150 @@ fn test_group_rows_indent_off_without_groups() {
         ],
     );
     tree_on(&mut a);
-    assert_eq!(names(&a), ["▾ 設計 (1)", "    画面"]);
+    assert_eq!(names(&a), ["▾ 設計 (1)", "└── 画面"]);
+}
+
+// ---- navigation.parent-child-lines: 木の線 ----
+
+fn configured(name: &str, config: &str) -> (Tmp, App) {
+    let (t, mut a) = notes(name);
+    a.configure(&mdgrid::config::parse(config).unwrap().0);
+    tree_on(&mut a);
+    (t, a)
+}
+
+// [utest -> req~navigation.parent-child-lines~1]
+/// 既定で、下に兄弟が続く行は `├─`、最後の兄弟は `└─`、子の無い行は ▾ の所に `─`。一番上の段に線は無い。
+#[test]
+fn test_tree_lines_default_on() {
+    let (_t, a) = configured("treelines1", "");
+    assert_eq!(
+        names(&a),
+        [
+            "  メモ",
+            "▾ 設計 (2)",
+            "├── API",
+            "└─▾ 画面 (1)",
+            "  └── 部品"
+        ]
+    );
+}
+
+// [utest -> req~navigation.parent-child-lines~1]
+/// 上の段の行に下の兄弟が続くあいだは、その段に `│` が通る。
+#[test]
+fn test_tree_lines_pipe_while_upper_sibling_follows() {
+    let (_t, mut a) = configured("treelines2", "");
+    // n の順で 画面(1)・API(2)。
+    a.settings.sorts = vec![("n".into(), Dir::Asc)];
+    a.regrid = true;
+    a.refresh_if_needed();
+    let n = names(&a);
+    let at = n
+        .iter()
+        .position(|x| x == "├─▾ 画面 (1)")
+        .unwrap_or_else(|| panic!("{n:?}"));
+    assert_eq!(n[at + 1..at + 3], ["│ └── 部品", "└── API"], "{n:?}");
+}
+
+// [utest -> req~navigation.parent-child-lines~1]
+/// `tree_lines = false` なら線は無く、名前の始まる桁は線のあるときと同じ。
+#[test]
+fn test_tree_lines_off_keeps_columns() {
+    let (_t, on) = configured("treelines3a", "");
+    let (_t2, off) = configured("treelines3b", "[display]\ntree_lines = false\n");
+    assert_eq!(
+        names(&off),
+        [
+            "  メモ",
+            "▾ 設計 (2)",
+            "    API",
+            "  ▾ 画面 (1)",
+            "      部品"
+        ]
+    );
+    let lines = ['├', '└', '│', '─'];
+    let blank: Vec<String> = names(&on)
+        .iter()
+        .map(|n| {
+            n.chars()
+                .map(|c| if lines.contains(&c) { ' ' } else { c })
+                .collect()
+        })
+        .collect();
+    assert_eq!(blank, names(&off));
+}
+
+// [utest -> req~navigation.parent-child-lines~1]
+/// 幅があいまいな字を全角として数える設定では、線は ASCII の字で、名前の桁は変わらない。
+#[test]
+fn test_tree_lines_ascii_with_ambiguous_wide() {
+    let (_t, a) = configured("treelines4", "[terminal]\nambiguous_wide = true\n");
+    let s = screen(&a);
+    for (lead, name) in [("|-- ", "API"), ("`-", "画面"), ("`-- ", "部品")] {
+        let l = s
+            .lines()
+            .find(|l| l.contains(name))
+            .unwrap_or_else(|| panic!("{name}:\n{s}"));
+        assert!(l.contains(lead), "{name}: {l}\n{s}");
+    }
+    for c in ['├', '└', '│', '─'] {
+        let table: String = s
+            .lines()
+            .filter(|l| l.contains("todo") || l.contains("done"))
+            .collect();
+        assert!(!table.contains(c), "{c}:\n{s}");
+    }
+}
+
+// [utest -> req~navigation.parent-child-lines~1]
+/// ガントの画面の名前の欄には線を引かない。
+#[test]
+fn test_tree_lines_not_in_gantt() {
+    let (_t, mut a) = make(
+        "treelines5",
+        &[
+            ("設計.md", "---\nstart: 2026-10-01\ndue: 2026-10-09\n---\n"),
+            (
+                "画面.md",
+                "---\nparent: \"[[設計]]\"\nstart: 2026-10-02\ndue: 2026-10-05\n---\n",
+            ),
+        ],
+    );
+    tree_on(&mut a);
+    assert_eq!(names_plain(&a), ["▾ 設計 (1)", "└── 画面"]);
+    ch(&mut a, 'C');
+    assert_eq!(a.mode, Mode::Gantt, "{:?}", a.message);
+    let s = screen(&a);
+    let l = s
+        .lines()
+        .find(|l| l.contains("画面"))
+        .unwrap_or_else(|| panic!("{s}"));
+    let before = &l[..l.find("画面").unwrap()];
+    assert!(!before.contains('└') && !before.contains('─'), "{l}");
+}
+
+/// `names` と同じ(行を status の値で選ばない。どの行も)。
+fn names_plain(a: &App) -> Vec<String> {
+    slot_lines(a).into_iter().map(|(_, n)| n).collect()
+}
+
+// [utest -> req~navigation.parent-child-lines~1]
+/// ビューの設定の「表示」の区画で「親子の線」をオフにして反映すると、線が消える。
+#[test]
+fn test_tree_lines_off_from_settings_screen() {
+    let (_t, mut a) = configured("treelines6", "");
+    assert!(names(&a).contains(&"├── API".to_string()));
+    ch(&mut a, 'o');
+    assert_eq!(a.mode, Mode::Settings);
+    assert!(!super::test_display_options::toggle_display(
+        &mut a,
+        "親子の線"
+    ));
+    super::test_settings_screen::apply_btn(&mut a);
+    assert!(
+        names(&a).contains(&"    API".to_string()),
+        "{:?}",
+        names(&a)
+    );
 }

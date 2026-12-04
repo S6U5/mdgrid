@@ -305,7 +305,7 @@ fn test_detail_shows_link_names_like_the_cell() {
 
 #[test]
 fn test_child_count_survives_a_cut_name() {
-    // [utest -> req~navigation.parent-child-count~2] ノートの欄に入らない長い名前の親 → 名前を `…` で切り、`(1)` は欄に残る。
+    // [utest -> req~navigation.parent-child-count~3] ノートの欄に入らない長い名前の親 → 名前を `…` で切り、`(1)` は欄に残る。
     let long = "家の光熱費を年に3万円下げられるかを調べてまとめる";
     let file = format!("T/{long}.md");
     let child = format!("---\nparent: \"[[{long}]]\"\n---\n");

@@ -164,7 +164,7 @@ fn test_children_key_opens_the_table_in_parent_child_order() {
         .iter()
         .position(|x| x == "▾ 設計 (1)")
         .unwrap_or_else(|| panic!("{n:?}\n{:?}", a.message));
-    assert_eq!(n.get(at + 1).map(String::as_str), Some("    画面"), "{n:?}");
+    assert_eq!(n.get(at + 1).map(String::as_str), Some("└── 画面"), "{n:?}");
 }
 
 /// ビューが2つ(全部・完了)の `.base`。名前はノートの欄に出す(`file.name` の列を並べない)。
@@ -190,7 +190,7 @@ fn toggle_tree_in_settings(a: &mut App) {
 }
 
 fn indented(a: &App) -> bool {
-    names(a).iter().any(|n| n == "    画面")
+    names(a).iter().any(|n| n == "└── 画面")
 }
 
 // [utest -> req~navigation.parent-child-config~1]

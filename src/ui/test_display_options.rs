@@ -291,7 +291,7 @@ fn display_checked(a: &App, label: &str) -> bool {
 }
 
 /// 「表示」の節で `label` を選び、Space で切り替える。切り替えたあとの値を返す。
-fn toggle_display(a: &mut App, label: &str) -> bool {
+pub(super) fn toggle_display(a: &mut App, label: &str) -> bool {
     display_section(a);
     let before = display_checked(a, label);
     // 項目の数だけ下へ(2026-10-12-row-lines で 11 項目になった。数を決め打ちしない)。

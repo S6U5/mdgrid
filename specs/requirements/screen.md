@@ -1744,7 +1744,7 @@
 - Acceptance:
   - Given: `[display] search_bar = false`
   - When:
-  - Then: 検索の欄が無い。`--print-config` の `[display]` に17項目: `row_numbers`(既定 false)・`zebra`(既定 false)・`column_lines`(既定 false。true で列の間に `│` を引く)・`header_lines`(既定 false。screen.header-lines)・`group_gap`(既定 false。screen.group-gap)・`tabs`(既定 `"always"`。screen.tabs-setting)・`search_bar`(既定 true。navigation.search-box)・`chips`(既定 true)・`buttons`(既定 `"plain"`。navigation.search-box)・`bar_padding`(既定 1。navigation.search-box)・`top_padding`(既定 1。screen.layout)・`row_extra_lines`(既定 0。cell-view.row-lines)・`row_wrap`(既定 `[]`。cell-view.row-lines-columns)・`note_path`(既定 `"common"`。screen.note-column・screen.note-path)・`note_name`(既定なし。screen.note-name)・`tab_wrap`(既定 false。navigation.tab-wrap)・`tab_wrap_gap`(既定 false。navigation.tab-wrap)。
+  - Then: 検索の欄が無い。`--print-config` の `[display]` に18項目: `row_numbers`(既定 false)・`zebra`(既定 false)・`column_lines`(既定 false。true で列の間に `│` を引く)・`header_lines`(既定 false。screen.header-lines)・`tree_lines`(既定 true。navigation.parent-child-lines)・`group_gap`(既定 false。screen.group-gap)・`tabs`(既定 `"always"`。screen.tabs-setting)・`search_bar`(既定 true。navigation.search-box)・`chips`(既定 true)・`buttons`(既定 `"plain"`。navigation.search-box)・`bar_padding`(既定 1。navigation.search-box)・`top_padding`(既定 1。screen.layout)・`row_extra_lines`(既定 0。cell-view.row-lines)・`row_wrap`(既定 `[]`。cell-view.row-lines-columns)・`note_path`(既定 `"common"`。screen.note-column・screen.note-path)・`note_name`(既定なし。screen.note-name)・`tab_wrap`(既定 false。navigation.tab-wrap)・`tab_wrap_gap`(既定 false。navigation.tab-wrap)。
 
 #### ビューごとの表示の値は、ビューの設定(settings)の `display` に、設定と違う項目だけを持ってよい
 `req~screen.display-config-view-diff~1` P1

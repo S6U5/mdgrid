@@ -192,7 +192,7 @@ fn print_config() -> String {
 
 #[test]
 fn test_sr_21_print_config_has_display() {
-    // [stest -> req~screen.display-config-keys~4, req~cli.print-config-output~1] --print-config に [display] の17項目が既定値で出る(TOML として読んで判定)。
+    // [stest -> req~screen.display-config-keys~4, req~cli.print-config-output~1] --print-config に [display] の18項目が既定値で出る(TOML として読んで判定)。
     let text = print_config();
     let table: toml::Table = text.parse().expect("--print-config の出力は TOML");
     let display = table
@@ -236,7 +236,7 @@ fn test_sr_21_print_config_has_display() {
         "[display] の row_extra_lines\n---\n{text}"
     );
     // 2026-10-15-note-path で note_path(既定 "common")が、2026-10-15-note-name で note_name(既定 "")が、2026-10-15-tab-wrap で tab_wrap(既定 false)が、2026-10-15-tab-wrap-below で tab_wrap_gap(既定 false)が増えた。
-    assert_eq!(display.len(), 17, "[display] は17項目: {display:?}");
+    assert_eq!(display.len(), 18, "[display] は18項目: {display:?}");
     assert!(
         !table.contains_key("search_bar"),
         "検索の欄は [display] の中"

@@ -200,7 +200,7 @@ fn test_sr_21_note_path_in_print_config() {
         Some("common"),
         "{text}"
     );
-    assert_eq!(display.len(), 17, "[display] は17項目: {display:?}");
+    assert_eq!(display.len(), 18, "[display] は18項目: {display:?}");
     let (_, w) = parse(&text).expect("読める");
     assert!(w.is_empty(), "{w:?}");
 }

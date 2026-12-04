@@ -563,6 +563,19 @@ Draw `│` between columns on the column heading row only. The note rows stay pl
 header_lines = true
 ```
 
+### `display.tree_lines`
+
+- Type: `boolean`
+- Default: `true`
+- Scope: global, workspace, table, view
+
+In a table ordered by parent and child, draw tree lines (`├─`, `└─`, `│`) before child names to show which parent they belong to. A row with more siblings below gets `├─`, the last sibling gets `└─`, and `│` runs down while a sibling of an upper level is still to come. The lines take the place of the indent, so names start in the same column. `false` leaves only the indent. With `terminal.ambiguous_wide` the lines are ASCII (`|-` and so on). The gantt screen's name column has no lines. Each view can override this in its view settings (`o`, the "Display" section).
+
+```toml
+[display]
+tree_lines = false
+```
+
 ### `display.group_gap`
 
 - Type: `boolean`

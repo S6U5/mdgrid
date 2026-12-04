@@ -609,6 +609,7 @@ DisplayZebra = "Zebra stripes"
 DisplayColumnLines = "Column lines"
 DisplayHeaderLines = "Header lines"
 DisplayGroupGap = "Group gaps"
+DisplayTreeLines = "Tree lines"
 DisplayTabs = "Tabs"
 DisplaySearchBar = "Search bar"
 DisplayChips = "Settings band"
@@ -2327,6 +2328,8 @@ CfgDisplayColumnLines = "Draw │ between columns."
 CfgDisplayHeaderLines = "Draw │ between columns on the column heading row only (where you drag to resize a column)."
 ## 設定の項目 `display.group_gap` の説明(行の区切りは --print-config のコメントの行)。
 CfgDisplayGroupGap = "An empty line above every group heading but the first."
+## 設定の項目 `display.tree_lines` の説明(行の区切りは --print-config のコメントの行)。
+CfgDisplayTreeLines = "In a table ordered by parent and child, draw tree lines (├─, └─, │) before child names to show which parent they belong to. false leaves only the indent."
 ## 設定の項目 `display.tabs` の説明(行の区切りは --print-config のコメントの行)。
 CfgDisplayTabs = "The row of view tabs: \"always\", \"auto\" (only with two or more views; with one view the\ntable gets that row) or \"never\". The tab keys work either way."
 ## 設定の項目 `display.search_bar` の説明(行の区切りは --print-config のコメントの行)。
