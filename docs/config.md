@@ -546,6 +546,8 @@ zebra = true
 
 Draw `│` between columns. Each view can override this in its view settings (`o`, the "Display" section).
 
+The `paper` and `grid` presets (`look.preset`) and `[look.style] rules = "columns"` or `"grid"` draw the same lines. With those, the lines show even when this setting is false: either one alone turns them on.
+
 ```toml
 [display]
 column_lines = true
@@ -584,6 +586,8 @@ tree_lines = false
 - Scope: global, workspace, table, view
 
 In a grouped view, leave an empty line above every group heading but the first. The empty line is not a row: it is not counted or numbered, the cursor skips it, and clicking it does nothing. Each view can override this in its view settings (`o`, the "Display" section).
+
+In a view with `[look.style] groups = "rule"` (a line between groups), the line takes that same row even when this setting is false: the line is drawn in place of the gap.
 
 ```toml
 [display]

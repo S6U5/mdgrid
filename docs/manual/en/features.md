@@ -140,7 +140,9 @@ Press `u` right after creating a note by mistake and it moves to the trash; `Ctr
 
 Group by status and the groups come in the order of the column's allowed values (todo, doing, waiting, done), not the alphabet. Give those values a glyph and a name (`icons`, `labels`) and the headings, the kanban lanes, the cells and the detail view all read "○ To do". When you edit, each choice shows the value after its name ("○ To do todo"), so you see what gets written. The notes and `--print` keep `todo`. In a grouped table the rows sit one step in from the group heading, so headings and rows are easy to tell apart; with parent and child rows on, children go one step further in.
 
-[Shape a view and save it](tasks.md#shape-a-view-and-save-it), [Column rules](../../config.md#rules)
+Change a column's width by dragging its edge in the header, or with `<` and `>`. The note column on the left (the file names) uses `{` and `}`. `=` drops the widths you set by hand and goes back to automatic ones. To fix a width in the ledger itself, say "always give the description more room", write `column_width = { description = 50 }` in the settings. When there are many groups or rows with children, `_` folds them all, and pressing it again unfolds them all.
+
+[Shape a view and save it](tasks.md#shape-a-view-and-save-it), [Column rules](../../config.md#rules), [Column widths](../../config.md#displaycolumn_width)
 
 ## Subtotals per group and number formats
 
