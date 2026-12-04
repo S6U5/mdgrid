@@ -1054,6 +1054,8 @@ impl App {
             self.refresh();
             // KB-4: カンバンの画面では、札を動かした・取り消したあとに組み直す(札は動かした先のレーンで選んだまま)。
             self.rebuild_kanban();
+            // tree.move-row-pending・tree.reorder-renumber: 木の画面でも、移した・並べ替えた・取り消したあとに組み直す。
+            self.rebuild_tree();
         }
         // TR-2・GA-1・KB-1: 行の無かった表に行ができたら(新しいノートを作ったあとなど)、画面の型の設定の列を
         // 確かめる。動作の知らせのあとに警告を足すので、知らせに上書きされない。

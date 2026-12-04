@@ -1906,6 +1906,21 @@ TreeNotSet = "此表格没有树的设置（请在工作区标记的 [[table]] �
 TreeNoUrl = "此行没有 http 或 https 的 URL"
 TreeShowInTable = "在表格中显示此行"
 TreeRowHidden = "该行未在表格中显示（在折叠的分组中或被筛选掉）"
+KeyTreeMoveRow = "将行移到另一个文件夹"
+TreeMoveTo = "移到"
+## {0} is the note name.
+TreeMovePick = "选择要将 {0} 移到的文件夹并按 Enter（Esc 取消）"
+## {0} is the note name, {1} the folder path.
+TreeMoved = "已将 {0} 移到 {1}（保存时写入）"
+TreeMoveSame = "该行已在此文件夹中"
+TreeMoveToNone = "不能移到（无）（要清空层级列，请在表格中删除）"
+TreeMoveCancelled = "已取消移动"
+TreeNoOrder = "要重新排序，请在工作区标记的 tree 中写 order = \"<列>\""
+TreeReorderEdge = "不能再往这个方向移动"
+## {0} is the note name, {1} the order column.
+TreeReordered = "已移动 {0}，并将此文件夹的 {1} 按 10 的间隔重新编号（保存时写入）"
+## {0} is the column.
+TreeListColumn = "{0} 是列表列，树视图不写入它"
 ## {0} is the URL.
 UrlOpening = "正在打开 {0}"
 ## {0} is the URL, {1} the reason.
