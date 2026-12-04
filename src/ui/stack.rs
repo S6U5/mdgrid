@@ -443,6 +443,7 @@ impl App {
             return;
         };
         std::mem::swap(&mut self.changes, &mut other.changes);
+        std::mem::swap(&mut self.link_srcs, &mut other.link_srcs);
         other.git_pending.append(&mut self.git_pending);
         other.term_bg = self.term_bg;
         self.prefix = None;
@@ -807,6 +808,7 @@ impl App {
             return;
         };
         std::mem::swap(&mut self.changes, &mut next.changes);
+        std::mem::swap(&mut self.link_srcs, &mut next.link_srcs);
         next.git_pending.append(&mut self.git_pending);
         next.term_bg = self.term_bg;
         let gen = next.changes.generation();
@@ -1072,6 +1074,15 @@ impl App {
             for o in st.tables.iter_mut().flatten() {
                 list.push(o.src.as_mut());
             }
+        }
+        // relations.rename-links: 名前の変更でリンクの書き換えをためたほかの表も、並べた表のあとに見出しを付けて。
+        if !self.link_srcs.is_empty() && shown.is_empty() {
+            shown.push(self.rows.iter().cloned().collect());
+        }
+        for (k, (name, src)) in self.link_srcs.iter_mut().enumerate() {
+            names.push((MAX_TABLES + k, name.clone()));
+            shown.push(HashSet::new());
+            list.push(src.as_mut());
         }
         (&mut self.changes, AllSources { list, names, shown })
     }

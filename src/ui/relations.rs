@@ -49,6 +49,11 @@ impl LinkCtx {
     pub(crate) fn notes(&self) -> Vec<&Notes> {
         self.current.iter().chain(self.registered.iter()).collect()
     }
+
+    /// ワークスペースの表(登録した表と今の表。relations.rename-links で、ほかの表のノートを探すのに使う)。
+    pub(crate) fn tables(&self) -> &[Table] {
+        &self.tables
+    }
 }
 
 /// App に持たせる入れ物(描くときにも作り直せるように RefCell)。

@@ -110,6 +110,8 @@ impl App {
 
     /// 保存の確認の画面を(作り直して)開く(WB-9)。ためた変更が無ければ表に戻る。
     pub(crate) fn open_review(&mut self) {
+        // relations.rename-links: ためた変更の無くなったほかの表は、差分の前に手放す。
+        self.prune_link_srcs();
         let sel = self.review.as_ref().map_or(0, |r| r.sel);
         // stack.close-pending: 並べた表を閉じる確かめからは、その表だけの変更。
         let only = self.stack_closing_rows();
@@ -205,6 +207,7 @@ impl App {
             }
         };
         self.report(results, false);
+        self.prune_link_srcs();
     }
 
     /// 保存の結果を出す。止まった行があるか、1ファイルだけ書いて残りがあれば、保存の確認の画面に残る。

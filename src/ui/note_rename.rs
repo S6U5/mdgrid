@@ -8,8 +8,9 @@ use super::app::App;
 use super::native_io::Ask;
 use super::startup::READONLY;
 use mdgrid::i18n::Msg;
-use mdgrid::relations::{self, Form, RenameLinks};
-use mdgrid::source::{NewValue, RowId, Value};
+use mdgrid::relations::{self, Form, RenameLinks, Table};
+use mdgrid::source::{NewValue, RowId, Source, Value};
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 /// ためる書き換え1つ(行と新しい値)。
@@ -111,6 +112,7 @@ impl App {
         let new_row = match self.src.rename(row, &to) {
             Ok(r) => r,
             Err(e) => {
+                self.link_srcs.clear();
                 self.message = Some(Msg::RenameNoteFailed.fill(&[&e]));
                 return;
             }
@@ -145,7 +147,10 @@ impl App {
         self.message = Some(match (n, mode) {
             (0, _) => Msg::RenameNoteDone.fill(&[&file]),
             (_, RenameLinks::Always) => Msg::RenameNoteLinks.fill(&[&file, &staged]),
-            (_, RenameLinks::Never) => Msg::RenameNoteKeptLinks.fill(&[&file, &n]),
+            (_, RenameLinks::Never) => {
+                self.prune_link_srcs();
+                Msg::RenameNoteKeptLinks.fill(&[&file, &n])
+            }
             (_, RenameLinks::Ask) => {
                 self.open_ask(Ask::RenameLinks {
                     file,
@@ -170,6 +175,7 @@ impl App {
             self.refresh();
             Msg::RenameNoteLinks.fill(&[&file, &staged])
         } else {
+            self.prune_link_srcs();
             Msg::RenameNoteKeptLinks.fill(&[&file, &n])
         });
     }
@@ -177,15 +183,90 @@ impl App {
     /// cell-edit.rename-note-links-resolved: 開いている表のノートの値のうち、値を持つノートから解いた行き先が `from`
     /// (名前を変える前のファイル)のリンクを、行き先の名前の部分だけ `new`(`to` が新しいファイル)にした書き換え。
     /// `[[名前]]` の形で、新しい名前のノートがほかのフォルダにもあるときは、取り違えないように相対のパスにする。
-    fn link_rewrites(&self, from: &Path, old: &str, new: &str, to: &Path) -> Rewrites {
+    /// relations.rename-links: 登録した表(ワークスペースの表)のうち開いている表に無いノートも同じく書き換え、
+    /// その表を読み込み口として `link_srcs` に足す(保存の前の差分に表の名前の見出しで出る)。
+    fn link_rewrites(&mut self, from: &Path, old: &str, new: &str, to: &Path) -> Rewrites {
         let Ok(real) = std::fs::canonicalize(from) else {
             return Vec::new();
         };
         let clash = self.with_links(|ctx| relations::count_name(new, &ctx.notes()) > 0);
+        let mut by_col: Rewrites = Vec::new();
+        {
+            let here: &dyn Source = self.src.as_ref();
+            let rows = here.rows();
+            self.collect_rewrites(here, &rows, (&real, old, new, to), clash, &mut by_col);
+        }
+        let tables = self.with_links(|ctx| ctx.tables().to_vec());
+        let mine: HashSet<PathBuf> = self
+            .src
+            .rows()
+            .iter()
+            .map(|r| PathBuf::from(&r.0))
+            .collect();
+        let mut away: Vec<(Table, Vec<PathBuf>)> = Vec::new();
+        for b in relations::backlinks(&real, &tables) {
+            if mine.contains(&b.note) {
+                continue;
+            }
+            let Some(t) = relations::table_of(&b.note, &tables) else {
+                continue;
+            };
+            match away.iter_mut().find(|(x, _)| x.dir == t.dir) {
+                Some((_, notes)) => {
+                    if !notes.contains(&b.note) {
+                        notes.push(b.note);
+                    }
+                }
+                None => away.push((t.clone(), vec![b.note])),
+            }
+        }
+        for (table, notes) in away {
+            let Ok(target) = crate::open_target(std::slice::from_ref(&table.dir), None) else {
+                continue;
+            };
+            let mut src = target.src;
+            while !src.load(crate::LOAD_BUDGET).done {}
+            let rows: Vec<RowId> = src
+                .rows()
+                .into_iter()
+                .filter(|r| notes.contains(&PathBuf::from(&r.0)))
+                .collect();
+            let before = by_col.iter().map(|(_, x)| x.len()).sum::<usize>();
+            self.collect_rewrites(
+                src.as_ref(),
+                &rows,
+                (&real, old, new, to),
+                clash,
+                &mut by_col,
+            );
+            if by_col.iter().map(|(_, x)| x.len()).sum::<usize>() > before {
+                self.link_srcs.push((table.name.clone(), src));
+            }
+        }
+        by_col
+    }
+
+    /// `src` の行 `rows` の値のうち、`real`(名前を変える前のファイル)を指すリンクの書き換えを `by_col` に足す。
+    fn collect_rewrites(
+        &self,
+        src: &dyn Source,
+        rows: &[RowId],
+        (real, old, new, to): (&Path, &str, &str, &Path),
+        clash: bool,
+        by_col: &mut Rewrites,
+    ) {
         let rewrite = |note: &Path, s: &str| -> Option<String> {
             let link = relations::parse(s)?;
-            let hit = self.with_links(|ctx| relations::resolve(&link, note, &ctx.notes()));
-            if hit.as_deref() != Some(real.as_path()) {
+            // 値を持つノートの表を先に探す(relations::resolve)。
+            let hit = self.with_links(|ctx| {
+                let mut order = ctx.notes();
+                if let Some(i) = order.iter().position(|n| note.starts_with(&n.root)) {
+                    let own = order.remove(i);
+                    order.insert(0, own);
+                }
+                relations::resolve(&link, note, &order)
+            });
+            if hit.as_deref() != Some(real) {
                 return None;
             }
             if clash && link.form == Form::Wiki && !link.target.contains('/') {
@@ -195,12 +276,11 @@ impl App {
             }
             relations::retarget(s, old, new)
         };
-        let mut by_col: Rewrites = Vec::new();
-        for col in self.src.columns() {
+        for col in src.columns() {
             let mut items = Vec::new();
-            for r in self.src.rows() {
+            for r in rows {
                 let note = PathBuf::from(&r.0);
-                let nv = match self.prop(&r, &col) {
+                let nv = match src.get(r, &col).value {
                     Some(Value::Str(s)) => rewrite(&note, &s).map(NewValue::Str),
                     Some(Value::List(xs)) => {
                         let strs: Option<Vec<String>> = xs
@@ -221,24 +301,39 @@ impl App {
                     _ => None,
                 };
                 if let Some(nv) = nv {
-                    items.push((r, Some(nv)));
+                    items.push((r.clone(), Some(nv)));
                 }
             }
-            if !items.is_empty() {
-                by_col.push((col, items));
+            if items.is_empty() {
+                continue;
+            }
+            match by_col.iter_mut().find(|(c, _)| *c == col) {
+                Some((_, xs)) => xs.extend(items),
+                None => by_col.push((col, items)),
             }
         }
-        by_col
     }
 
     /// 書き換えをためる。ためたセルの数を返す。
     fn stage_rewrites(&mut self, by_col: Rewrites) -> usize {
         let mut n = 0;
         for (col, items) in by_col {
-            let skips = self.changes.set_each(self.src.as_ref(), &col, &items);
+            // relations.rename-links: ほかの表の行は、その表の読み込み口で(並べた表と同じ道)。
+            let skips = {
+                let (changes, src) = self.save_parts();
+                changes.set_each(&src, &col, &items)
+            };
             n += items.len() - skips.len();
             self.stay.extend(items.into_iter().map(|(r, _)| r));
         }
+        self.prune_link_srcs();
         n
+    }
+
+    /// relations.rename-links: ためた変更の無くなったほかの表を手放す(保存・取り消し・書き換えないと答えたあと)。
+    pub(crate) fn prune_link_srcs(&mut self) {
+        let rows = self.changes.rows();
+        self.link_srcs
+            .retain(|(_, s)| rows.iter().any(|r| s.stamp(r).is_some()));
     }
 }

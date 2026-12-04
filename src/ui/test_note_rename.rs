@@ -165,3 +165,82 @@ fn test_ce_34_menu_offers_rename_note() {
         "操作の一覧に名前の変更が無い"
     );
 }
+
+#[test]
+fn test_rename_links_in_registered_tables() {
+    // [utest -> req~relations.rename-links~2, req~cell-edit.rename-note-links~1] 登録した別の表(議事録)のノートの
+    // `project: "[[会議]]"` も、名前を変えたら書き換えがためられ、保存の前の差分にその表の名前の見出しで出て、
+    // 確定で書かれる。別の表の `[[会議室]]` は書き換えない。
+    let (t, mut a) = notes("relrename");
+    let other = t.0.join("議事録");
+    std::fs::create_dir_all(&other).unwrap();
+    std::fs::write(
+        other.join("1回目.md"),
+        "---\nproject: \"[[会議]]\"\n---\n本文\n",
+    )
+    .unwrap();
+    std::fs::write(
+        other.join("2回目.md"),
+        "---\nproject: \"[[会議室]]\"\n---\n",
+    )
+    .unwrap();
+    let place = |name: &str, path: std::path::PathBuf| mdgrid::places::Place {
+        name: name.into(),
+        group: String::new(),
+        path,
+        view: None,
+    };
+    a.registered = vec![place("notes", t.notes()), place("議事録", other.clone())];
+    select(&mut a, "会議");
+    rename(&mut a, "会議(10月)");
+    // 開いている表の3件と、議事録の1件。
+    assert!(
+        a.message.as_deref().unwrap_or("").contains('4'),
+        "{:?}",
+        a.message
+    );
+    // ためた変更なので、まだ書かない。
+    let first = std::fs::read_to_string(other.join("1回目.md")).unwrap();
+    assert!(first.contains("[[会議]]"), "{first}");
+    a.apply(Action::Save);
+    assert_eq!(a.mode, Mode::Confirm);
+    let tables: Vec<Option<String>> = a
+        .review
+        .as_ref()
+        .unwrap()
+        .items
+        .iter()
+        .map(|i| i.table.clone())
+        .collect();
+    assert!(tables.contains(&Some("議事録".into())), "{tables:?}");
+    a.apply(Action::SaveAll);
+    let first = std::fs::read_to_string(other.join("1回目.md")).unwrap();
+    assert_eq!(first, "---\nproject: \"[[会議(10月)]]\"\n---\n本文\n");
+    let second = std::fs::read_to_string(other.join("2回目.md")).unwrap();
+    assert_eq!(second, "---\nproject: \"[[会議室]]\"\n---\n");
+    assert_eq!(a.changes.count(), 0);
+    assert!(a.link_srcs.is_empty());
+}
+
+#[test]
+fn test_rename_links_in_registered_tables_kept_when_declined() {
+    // [utest -> req~relations.rename-links~2] `edit.rename_links = "never"` なら、登録した別の表のノートの書き換えも
+    // ためず、ファイルはそのまま。
+    let (t, mut a) = notes("relrename-never");
+    let other = t.0.join("議事録");
+    std::fs::create_dir_all(&other).unwrap();
+    std::fs::write(other.join("1回目.md"), "---\nproject: \"[[会議]]\"\n---\n").unwrap();
+    a.registered = vec![mdgrid::places::Place {
+        name: "議事録".into(),
+        group: String::new(),
+        path: other.clone(),
+        view: None,
+    }];
+    a.prof.resolved.rename_links = mdgrid::relations::RenameLinks::Never;
+    select(&mut a, "会議");
+    rename(&mut a, "会議(10月)");
+    assert_eq!(a.changes.count(), 0);
+    assert!(a.link_srcs.is_empty());
+    let first = std::fs::read_to_string(other.join("1回目.md")).unwrap();
+    assert_eq!(first, "---\nproject: \"[[会議]]\"\n---\n");
+}

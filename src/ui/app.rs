@@ -354,6 +354,9 @@ pub struct App {
     pub(crate) favorites: Vec<String>,
     /// stack.*: 縦に並べた表(選んでいる表の App だけが持つ。stack.rs)。
     pub(crate) stack: Option<Box<super::stack::Stack>>,
+    /// relations.rename-links: ノートの名前を変えたときに、リンクの書き換えをためたほかの表(表の名前と読み込み口)。
+    /// 保存と差分の確認で並べた表と同じく扱い(`save_parts`)、ためた変更が無くなったら手放す。
+    pub(crate) link_srcs: Vec<(String, Box<dyn mdgrid::source::Source>)>,
     /// stack.*: 並べた表の1つ(並べた画面では、区画の中で描く)。
     pub(crate) stacked: bool,
     /// stack.add・stack.page-open: 画面を抜けて main に頼むこと(表を開いて並べる・ページを開く)。
@@ -534,6 +537,7 @@ impl App {
             visits: Default::default(),
             favorites: Vec::new(),
             stack: None,
+            link_srcs: Vec::new(),
             stacked: false,
             stack_request: None,
             place_name: None,
