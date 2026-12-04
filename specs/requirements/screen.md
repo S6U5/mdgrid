@@ -1681,6 +1681,31 @@
   - When: 検索の欄を隠す
   - Then: 表が1行広い。
 
+#### 設定 `display.header_lines`(真偽。既定 false)を true にした表では、列の区切り線 `│` を列の見出しの行にだけ出すべき
+`req~screen.header-lines~1` P1
+- Rationale: 列の幅をドラッグで変えるときにつかむ所は、列の見出しの行の、列と列の間の1桁だけで、区切り線を出さない表ではただの空白なので、どこをつかむのかが見えなかった。`column_lines` で全部の行に線を引けば見えるが、行が線で区切られて表が重くなる。見出しの行だけに線を出せば、行はすっきりしたまま、つかむ所と列の切れ目が見える(2026-12-04 に人が「列のどこをドラッグしたら幅が変わるのかが今のデザインだと分かりにくい」「ヘッダーだけ区切り線を付けられるようにとかでもいい」と言った)
+- Acceptance:
+  - Given: `[display] header_lines = true`(`column_lines` は書かない)、ノートの欄と status・due の列のある表
+  - When: 表を描く
+  - Then: 列の見出しの行の、ノートの欄と status の間・status と due の間に `│` が1つずつ出て、ノートの行・まとまりの見出しの行・集計の行には `│` が無い。
+- Acceptance:
+  - Given: 同じ表
+  - When: `header_lines` を書かないときの画面と比べる
+  - Then: どの列の始まる桁も同じ(線は列の間の空白1桁に出て、幅を足さない)。
+- Acceptance:
+  - Given: 同じ表
+  - When: 列の見出しの行の status と due の間の `│` を押して右へ3桁ドラッグ
+  - Then: status の列の幅が3桁広がる(線の桁が screen.h-scroll-drag-width の境界)。
+- Acceptance:
+  - Given: `[display] column_lines = true`、`header_lines` は true でも false でも
+  - When: 表を描く
+  - Then: `column_lines = true` だけのときと同じ画面(見出しの行にもノートの行にも `│`)。
+- Acceptance:
+  - Given: `[display] header_lines = "yes"`
+  - When: 表を開く
+  - Then: `display.header_lines` を言う警告を出し、既定(false)で描く。
+- Needs: utest・stest
+
 #### 表の見せ方の4つ(行番号・一行おきの色・列の区切り線・上の帯)は、ビューの設定(navigation.view-settings)の「表示」の区画(navigation.settings-layout)でビューごとに切り替えられ、mdgrid のビュー(base-view.own-views)に保存できるべき
 `req~screen.display-options-per-view~1` P1
 - Acceptance:
@@ -2473,3 +2498,9 @@
 - Decider: 人
 - Provisional: キーは足していない(ドラッグだけ)。`<` `>` は選んだ値の列の幅を変えるキーで、ノートの欄はセルとして選べないので、そのままでは届かない。keyboard.mouse-has-key(マウスでしかできない操作を作らない)に照らすと、キーの手が要る。案 A: 既定のキーを2つ足す(`{` で1桁狭く・`}` で1桁広く。表の画面で空いている。台帳に1行)。案 B: キーは足さず、パレットの動作(「ノートの欄を狭く・広く」)だけにする(keyboard.mouse-has-key は既定のキーを求めるので、その要求の側を変える必要がある)。案 C: 設定 `display.column_width` の `"file.name"`(cell-view.column-width-config)で決められることを、キーの手の代わりとする。決まったら、この区切りを消して screen.note-column-drag-width に受け入れ基準を足す。
 - Basis: 2026-12-04 の話: ノートの欄(ファイル名の所)の幅がドラッグで変えられない。
+
+### `display.header_lines` の既定と、設定の画面に入れるか
+`tbd~screen.header-lines-default`
+- Decider: 人
+- Provisional: 既定は false(今の画面を変えない)で、スターター(daily-tasks)の印で true にする。設定の画面(`o`)の「表示」の区画には「見出しの区切り線」としてオン・オフを足し、ビューごとに上書きできる(ほかの `[display]` の真偽の項目と同じ)。既定を true にすると、つかむ所が誰にでも見えるが、今ある全部の表の見た目が変わる。
+- Basis: 2026-12-04 の話。`column_lines` を3つの値(false・"header"・true)にする案もあったが、`column_lines` は真偽の項目として設定の画面と試験が読んでいるので、別の項目にした。まだ作っていない(要求だけ先に書いた)。作るときは `[display]` の項目が増えるので screen.display-config-keys の版を上げる。
