@@ -16,7 +16,7 @@ fn two(name: &str) -> (Tmp, App) {
 fn row(a: &App, name: &str) -> usize {
     a.rows
         .iter()
-        .position(|r| r.0.ends_with(&format!("/{name}")))
+        .position(|r| std::path::Path::new(&r.0).file_name() == Some(std::ffi::OsStr::new(name)))
         .unwrap()
 }
 
