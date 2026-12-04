@@ -736,6 +736,39 @@ fn wb_8_failed_save_leaves_original_intact() {
     assert_eq!(dir.names(), vec!["note.md".to_string()]);
 }
 
+// ---- write-back.keep-created ----
+
+#[test]
+fn keep_created_time_across_saves() {
+    // [utest -> req~write-back.keep-created~1] 少し前に作ったノートを保存しても、作成日時を書ける OS(macOS・Windows)では作成日時は同じ。
+    // どの OS でも保存は成功し、更新時刻は古くならず、続けて保存しても外の変更と見なさない。
+    let keeps = cfg!(any(target_vendor = "apple", windows));
+    let dir = TempDir::new("keep-created");
+    let note = dir.write("note.md", &fixture("plain.md"));
+    let before = std::fs::metadata(&note).unwrap();
+    if keeps {
+        // 作成日時の違いが見える間を空ける(写さなければ、保存した時刻になる)。
+        std::thread::sleep(std::time::Duration::from_millis(1100));
+    }
+    let base = baseline(&note).unwrap();
+    let next = save(&note, &base, &[edit("status", s("done"))]).expect("save");
+    let after = std::fs::metadata(&note).unwrap();
+    assert!(after.modified().unwrap() >= before.modified().unwrap());
+    if keeps {
+        assert_eq!(after.created().unwrap(), before.created().unwrap());
+        assert!(after.modified().unwrap() > before.modified().unwrap());
+    }
+    save(&note, &next, &[edit("status", s("todo"))]).expect("save again");
+    assert_eq!(
+        std::fs::read(&note).unwrap(),
+        b"---\ntitle: t\nstatus: todo\n---\nbody\n"
+    );
+    if keeps {
+        let last = std::fs::metadata(&note).unwrap();
+        assert_eq!(last.created().unwrap(), before.created().unwrap());
+    }
+}
+
 #[cfg(unix)]
 #[test]
 fn wb_8_symlink_stays_symlink() {

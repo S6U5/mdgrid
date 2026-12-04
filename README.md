@@ -9,6 +9,8 @@ Turn each folder of Markdown notes into a table you open with one command.
 
 You have forty task notes and want to set `status: done` on the finished ones. A few reading notes are missing their `rating`. Too many to open one at a time in an editor, and a shame to flatten into a spreadsheet. Point mdgrid at the folder and every note becomes a row, every frontmatter key a column, and you edit the values right in the table. The notes stay plain Markdown. Give the folder a short alias, and `tasks`, `books` or `meetings` becomes your own command that opens that table just the way you left it.
 
+Leave it open next to Obsidian or your editor. When another app changes a note, the table shows it within about a second. If a note you are editing here changes outside, mdgrid holds back the save of that one note and asks what to do. It never overwrites silently ([write-back safety](docs/safety.md)).
+
 [日本語](README.ja.md) · [Manual](https://s6u5.github.io/mdgrid/manual/en/) · [Ways to see your notes](https://s6u5.github.io/mdgrid/manual/en/views.html) · [Look catalog](https://s6u5.github.io/mdgrid/catalog/?lang=en) · [Screen gallery](https://s6u5.github.io/mdgrid/en/gallery.html)
 
 ![The same table in the default dark look (sumi) and the light SaaS look](docs/assets/hero.png)

@@ -546,6 +546,23 @@ mdgrid は、直した値をすぐには書かない。ためておき、保存�
   - When: 権限が 600 のノートの status を書く
   - Then: 書いたあとも 600。
 
+#### ノートを書くときは、作成日時を書ける OS(macOS・Windows)では、元のファイルの作成日時を保つべき
+`req~write-back.keep-created~1` P1
+- Rationale: 保存は新しいファイルでの置き換えなので、何もしないと作成日時が保存した時刻になり、Obsidian と並べて使う人の「作成日時」の表示と並びが、mdgrid で直すたびに動く(2026-12-04 の指摘)。
+- Acceptance:
+  - Given: macOS か Windows で、少し前に作ったノート
+  - When: status を書いて保存する
+  - Then: 保存のあとのファイルの作成日時は、保存の前と同じ。更新時刻は新しくなり、次の保存も「外で変わった」と見なさない。
+- Acceptance:
+  - Given: 作成日時を書く口の無い OS(Linux など)
+  - When: 保存する
+  - Then: 保存はこれまでどおり成功する(作成日時は新しいファイルのもの)。
+- Acceptance:
+  - Given: 作成日時を写せなかった(ファイルシステムが受けない、など)
+  - When: 保存する
+  - Then: 保存は止めない(作成日時は中身でないので、失敗の理由にしない)。
+- Needs: utest
+
 #### 日付・日時の列(列の型が date か datetime)に書く日付は、元の値が囲んでいなければ(キーが無い・空のときも)、Obsidian と同じく囲まずに `YYYY-MM-DD`(日時は元の形の `YYYY-MM-DDTHH:MM` など)で書くべき
 `req~write-back.date-quoting-plain~2` P1
 - Rationale: 書くと型が変わるため
