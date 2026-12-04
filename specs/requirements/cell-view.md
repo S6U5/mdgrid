@@ -132,6 +132,39 @@
   - When:
   - Then: 幅は画面の3割で `…` で切れる。
 
+#### 列の幅の既定は、設定 `display.column_width`(列の名前 → 桁の数の表)で列ごとに決めてよい
+`req~cell-view.column-width-config~1` P1
+- Rationale: 説明のような長い値の列は、折り返さずに1行で読むなら、画面の幅の3割(cell-view.column-width)より少し長く取りたい。手で広げた幅(screen.h-scroll-drag-width)は見た目の状態に覚えるだけなので、スターターや印からは決められなかった(2026-12-04 に人が「スターターの説明は折り返さなくていい。ただもう少しだけ長さを取ってほしい」と言った)
+- Acceptance:
+  - Given: 幅 120 の端末で、`[display] column_width = { description = 50 }`、description に 80 字の値のある表
+  - When: 表を描く
+  - Then: description の列の幅は 50 桁(画面の幅の3割の 36 桁では切らない)で、値は 50 桁に入る分のあとを `…` で切る。
+- Acceptance:
+  - Given: 同じ設定で、description の値がどれも 10 字の表
+  - When: 表を描く
+  - Then: description の列の幅は 50 桁のまま(値の幅に縮めない)。
+- Acceptance:
+  - Given: 同じ設定の表
+  - When: description の列の見出しの右の境界を左へ 10 桁ドラッグし、表を開き直す
+  - Then: description の列の幅は 40 桁(手で決めた幅が設定より先に効く)。
+- Acceptance:
+  - Given: 幅 40 の端末で同じ設定の表
+  - When: 表を描く
+  - Then: description の列の幅は、値の列に使える幅までに収まる。
+- Acceptance:
+  - Given: `[display] column_width = { "file.name" = 24 }`、ノートの欄に名前を出している表
+  - When: 表を描く
+  - Then: ノートの欄の幅が 24 桁。
+- Acceptance:
+  - Given: `[display] column_width = { description = 0 }` か `{ description = "wide" }`
+  - When: 表を開く
+  - Then: `display.column_width.description` を言う警告を出し、その列は設定の無いときの幅で描く。
+- Acceptance:
+  - Given: `column_width` に書いた列が表に無い
+  - When: 表を描く
+  - Then: 何も変わらず、警告も出ない(同じ設定を、列の違う表で使えるように)。
+- Needs: utest・stest
+
 #### East Asian Ambiguous の文字(○● など)の幅は既定で1とし、設定で2にできるべき
 `req~cell-view.ambiguous-width~1` P1
 - Acceptance:
@@ -514,3 +547,16 @@
   - When: 表を描く
   - Then: その行の met のセルは `2026/11/24`。
 - Needs: utest
+
+## 未確定事項
+
+### `display.column_width` の名前と置き場
+`tbd~cell-view.column-width-config-name`
+- Decider: 人
+- Provisional: `[display]` の `column_width = { <列> = <桁> }`。`[display]` は全体・ワークスペース・表・ビューのどこにも書けるので、ビューごとの幅も同じ書き方で決められる。ほかの案: Obsidian Bases の `columnSize`(ビューのキー。単位が画面の点なので、桁の数とは合わない)、`[rules.<列>]` の `width`(列の決まりの隣。ビューごとには変えられない)。
+- Basis: 2026-12-04 の話。まだ作っていない(要求だけ先に書いた)。作るときは `[display]` の項目が 17 になるので screen.display-config-keys の版を上げる。
+
+### 設定の画面(`o`)から `display.column_width` を変えられるようにするか
+`tbd~cell-view.column-width-config-screen`
+- Decider: 人
+- Provisional: 入れない(印か設定のファイルに書く。画面では `<` `>` とドラッグで変えられ、その幅は見た目の状態に覚える)。
