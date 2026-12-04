@@ -1507,14 +1507,52 @@ pub(crate) fn footer(app: &App, w: usize) -> Line<'static> {
             .unwrap_or_else(|| keymap::hints(&app.keys, app.mode)),
     };
     let head = text.clone();
-    let mut shown: Vec<String> = Vec::new();
-    for h in hints {
-        if width(&text) + 2 + width(&h) > w {
+    // keyboard.essential-keys-shown: 入りきらないときは、大事な操作(とヘルプ)の案内を先に入れ、残りの幅に順位の
+    // 順で入るだけ足す(途中で切らない)。見せる順は元の並びのまま。前置きの続きの案内は全部が同じ重み。
+    let keep = if app.prefix.is_some() {
+        Vec::new()
+    } else {
+        essential_keys(app)
+    };
+    // 案内のキー(`H/L`・`0〜9` はそれぞれのキー)が大事な操作のキーなら、その大事さの順(小さいほど先)。
+    let prio = |h: &str| {
+        h.split(' ').next().and_then(|k| {
+            k.split(['/', '〜'])
+                .filter_map(|k| keep.iter().position(|e| e == k))
+                .min()
+        })
+    };
+    let mut take = vec![false; hints.len()];
+    let mut used = width(&text);
+    let mut first: Vec<(usize, usize)> = hints
+        .iter()
+        .enumerate()
+        .filter_map(|(i, h)| prio(h).map(|p| (p, i)))
+        .collect();
+    first.sort_unstable();
+    for (_, i) in first {
+        if used + 2 + width(&hints[i]) <= w {
+            take[i] = true;
+            used += 2 + width(&hints[i]);
+        }
+    }
+    for (i, h) in hints.iter().enumerate() {
+        if take[i] || prio(h).is_some() {
+            continue;
+        }
+        if used + 2 + width(h) > w {
             break;
         }
-        text.push_str("  ");
-        text.push_str(&h);
-        shown.push(h);
+        take[i] = true;
+        used += 2 + width(h);
+    }
+    let mut shown: Vec<String> = Vec::new();
+    for (h, t) in hints.into_iter().zip(take) {
+        if t {
+            text.push_str("  ");
+            text.push_str(&h);
+            shown.push(h);
+        }
     }
     // SR-33: モダンな見た目では反転の帯をやめ、キーをアクセントの太字、説明を薄い色にする(文字は同じ)。
     if let Some(l) = super::look::look(app) {
@@ -1546,6 +1584,22 @@ pub(crate) fn footer(app: &App, w: usize) -> Line<'static> {
         fit(&text, w, Align::Left),
         Style::default().add_modifier(Modifier::REVERSED),
     ))
+}
+
+/// keyboard.essential-keys-shown: 今のモード(と、vim モードの入力の欄のノーマルのモード)の大事な操作のキーの見せ方。
+fn essential_keys(app: &App) -> Vec<String> {
+    let mut modes = vec![app.mode];
+    if app.key_mode() != app.mode {
+        modes.push(app.key_mode());
+    }
+    modes
+        .into_iter()
+        .flat_map(|m| {
+            keymap::essential(m)
+                .iter()
+                .flat_map(move |a| keymap::keys_of(&app.keys, m, *a))
+        })
+        .collect()
 }
 
 /// NV-30: (x, y) が下の帯の問題の数か(押すと問題のある行だけに絞る・外す)。

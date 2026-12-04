@@ -215,6 +215,27 @@
   - When: todo の札で `L`
   - Then: doing のレーンへ移った札を選んだまま。
 
+### カンバンの画面では、`<` `>` で選んでいる札を左・右のレーンへ動かし、選ぶ所は元のレーンに残すべき(元のレーンの次の札、無ければ前の札、札が無くなれば空のレーン)
+`req~kanban.move-stay~1` P1
+- Rationale: 1つのレーンの札を上から順にさばくときは、動かした札について行くより、元のレーンに残るほうが速い(2026-12-01 に人が「移したあとにカーソルが移した札に向くか、レーンに残り続けるか」と迷い、両方を持つと決めた)。WAI-ARIA の並べ替えの一覧の例も、別の一覧へ移したら元の一覧に残す。既定の `H` `L` は札について行くまま(kanban.move-keep-selection)にし、残るほうは別の動作にして、`[keys.kanban]` で `H` `L` に付け替えられる
+- Acceptance:
+  - Given: todo のレーンに alpha・beta の札があり、alpha を選んでいる
+  - When: `>`
+  - Then: alpha が doing のレーンへ移り、その行の status が doing になり、todo のレーンの beta を選んでいる。
+- Acceptance:
+  - Given: todo のレーンに alpha の札だけがあり、alpha を選んでいる
+  - When: `>`
+  - Then: alpha が doing のレーンへ移り、空になった todo のレーンを選んでいる。
+- Acceptance:
+  - Given: 設定に `[keys.kanban]` の `"L" = "move_card_right_stay"`
+  - When: todo のレーンの alpha を選んで `L`
+  - Then: alpha が doing のレーンへ移り、todo のレーンに残る。
+- Acceptance:
+  - Given: 読むだけの起動(`--readonly`)か、右の隣が「(なし)」のレーン
+  - When: `>`
+  - Then: 札を動かさず、`L` と同じ理由を1行出す(kanban.move-not-to-none・kanban.move-readonly)。
+- Needs: utest・stest
+
 ### カンバンの画面では、`u` で札の動きを取り消すべき
 `req~kanban.move-undo~1` P1
 - Acceptance:
@@ -416,3 +437,8 @@
 - Decider: 人
 - Provisional: この版では入れず、印の `card` に書く。画面で選んでも残す所が決まらない(札の列は表ごとの印の設定で、画面から印を書き換える口はページの保存だけ。グラフの画面の切り替えのように印を書き換えない形にすると、開き直すと消える)。
 - Basis: 2026-11-25 の決め: 「入れる価値を考え、入れるなら同じ PR で」。
+
+### 元のレーンに残して札を動かす動作の既定のキー
+`tbd~kanban.move-stay-keys`
+- Decider: 人
+- Provisional: `<` `>`(カンバンの画面で空いていて、`H` `L` と同じく Shift を押す手の形)。動作の名前は `move_card_left_stay`・`move_card_right_stay`

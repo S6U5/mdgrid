@@ -87,6 +87,13 @@ keys = [":"]
 text = { ja = ": で、名前で探して動作を選べる。", en = "Press : to find an action by name." }
 
 [[shot]]
+id = "key-changes"
+title = { ja = "既定のキーの変更", en = "Changes to the default keys" }
+keys = [":", "text:key_changes", "Enter"]
+wait = { ja = "既定のキーの変更", en = "Changes to the default keys" }
+text = { ja = ":key_changes で、版ごとに変わった既定のキーを並べる。先頭は、前の版のキーのまま使う書き方([keys] の base)。", en = ":key_changes lists the default keys that changed in each version. The first line shows how to keep an earlier version's keys (base under [keys])." }
+
+[[shot]]
 id = "view-settings"
 title = { ja = "ビューの設定", en = "View settings" }
 keys = ["o"]

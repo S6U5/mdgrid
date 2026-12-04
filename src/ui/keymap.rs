@@ -64,6 +64,8 @@ pub enum Mode {
     InputNormal,
     /// お気に入りのワークスペースの切り替えの一覧(workspace.switch-*。switch.rs)。
     Switch,
+    /// 既定のキーの変更の知らせと一覧(keyboard.changes-notice。key_notice.rs)。
+    KeyChanges,
 }
 
 impl Mode {
@@ -99,6 +101,7 @@ impl Mode {
             Mode::Notice => Msg::ModeNotice,
             Mode::InputNormal => Msg::ModeInputNormal,
             Mode::Switch => Msg::ModeSwitch,
+            Mode::KeyChanges => Msg::ModeKeyChanges,
         }
     }
 
@@ -139,10 +142,11 @@ impl Mode {
             Mode::Notice => "notice",
             Mode::InputNormal => "input_normal",
             Mode::Switch => "switch",
+            Mode::KeyChanges => "key_changes",
         }
     }
 
-    pub const ALL: [Mode; 29] = [
+    pub const ALL: [Mode; 30] = [
         Mode::Table,
         Mode::Edit,
         Mode::Palette,
@@ -172,6 +176,7 @@ impl Mode {
         Mode::Notice,
         Mode::InputNormal,
         Mode::Switch,
+        Mode::KeyChanges,
     ];
 
     /// 設定のモードの名前を引く。英語の名前(`table`)と、どちらの言語の表示名(`表`・`Table`)も受ける
@@ -410,6 +415,10 @@ pub enum Action {
     MoveCardLeft,
     /// KB-4: カンバンの札を右のレーンへ動かす(状態の値を書き換える)。
     MoveCardRight,
+    /// kanban.move-stay: カンバンの札を左のレーンへ動かし、選ぶ所は元のレーンに残す。
+    MoveCardLeftStay,
+    /// kanban.move-stay: カンバンの札を右のレーンへ動かし、選ぶ所は元のレーンに残す。
+    MoveCardRightStay,
     /// CH-2: 表とグラフの画面を切り替える。
     ChartView,
     /// CH-8: グラフの種類を次へ(棒 → 積み上げ棒 → 折れ線 → 散布図 → ヒートマップ)。
@@ -472,7 +481,7 @@ pub enum Action {
     AcrossSearch,
     /// cli.session-screen-save: 今の表示を名前を付けたセッションとして保存する(パレットから)。
     SaveSession,
-    /// routine.screen-create: 来ているルーチンの回を作る(パレットと下の帯の知らせ。キーなし。tbd~routine.offer-key)。
+    /// routine.screen-create: 来ているルーチンの回を作る(表の `r`・パレット・下の帯の知らせ。tbd~routine.offer-key)。
     RoutineRuns,
     /// ai.proposal-notice: AI の案を並べて、入れるか捨てる。
     AiProposals,
@@ -499,6 +508,10 @@ pub enum Action {
     StackShrink,
     /// stack.page-save: 並べた形に名前を付けて、今のワークスペースのページとして残す(パレットから)。
     PageSave,
+    /// keyboard.changes-notice: 既定のキーの変更の一覧を開く(パレットから)。
+    KeyChanges,
+    /// keyboard.reach-every-mode: 画面の型のメニュー(ヘッダーの右の端のボタン)をキーで開く。
+    ScreenMenu,
 }
 
 /// `Choose(0)`〜`Choose(9)` の名前(動作ごとに違う名前。workspace.switch-keys。0 は workspace.switch-origin-key)。
@@ -673,6 +686,8 @@ impl Action {
             Action::KanbanView => "kanban_view",
             Action::MoveCardLeft => "move_card_left",
             Action::MoveCardRight => "move_card_right",
+            Action::MoveCardLeftStay => "move_card_left_stay",
+            Action::MoveCardRightStay => "move_card_right_stay",
             Action::ChartView => "chart_view",
             Action::ChartKindNext => "chart_kind_next",
             Action::ChartKindPrev => "chart_kind_prev",
@@ -717,6 +732,8 @@ impl Action {
             Action::StackGrow => "stack_grow",
             Action::StackShrink => "stack_shrink",
             Action::PageSave => "page_save",
+            Action::KeyChanges => "key_changes",
+            Action::ScreenMenu => "screen_menu",
         }
     }
 
@@ -889,6 +906,7 @@ const IN_CHART: Msg = Msg::SecInChart;
 const IN_INPUT_NORMAL: Msg = Msg::SecInInputNormal;
 const IN_SWITCH: Msg = Msg::SecInSwitch;
 const STACK: Msg = Msg::SecStack;
+const IN_KEY_CHANGES: Msg = Msg::SecInKeyChanges;
 
 /// パレットのコマンド(BV-19・CE-25)。キーの無い動作と、キーを外してもパレットから使える動作。
 /// パレットの候補とヘルプはこの表からも作る。読むだけ(WB-15)では書くコマンドなので出さない
@@ -954,11 +972,11 @@ pub const COMMANDS: &[Command] = &[
 /// ノートを書かないパレットのコマンド(既定のキーなし)。`COMMANDS` と違い読むだけ(WB-15)でも出す:
 /// 登録した表(CLI-18・CLI-19)と、リレーションをたどる操作(REL-4・REL-5)。
 pub const READ_COMMANDS: &[Command] = &[
-    // CE-35: 列の型を選び直す(既定のキーなし。ノートは書かないので読むだけの起動でも。パレット・操作の一覧・
+    // CE-35: 列の型を選び直す(既定のキーは表の `t`。ノートは書かないので読むだけの起動でも。パレット・操作の一覧・
     // 見出しの型の印から)。
     cmd(Action::ColumnType, Msg::CmdColumnType, SHAPE),
     cmd(Action::OpenPlace, Msg::PlaceOpen, FILE),
-    // NV-30: 問題のある行だけ(既定のキーなし。下の帯の問題の数のクリックでも)。
+    // NV-30: 問題のある行だけ(既定のキーは表の `E`。下の帯の問題の数のクリックでも)。
     cmd(Action::ProblemsOnly, Msg::CmdProblemsOnly, SEARCH),
     // NV-24: 並べ替えの窓(キー `S` を外しても、検索の欄を隠しても開けるように)。
     cmd(Action::SortMenu, Msg::CmdSortMenu, SHAPE),
@@ -1003,6 +1021,8 @@ pub const READ_COMMANDS: &[Command] = &[
     cmd(Action::AiProposals, Msg::CmdAiProposals, NOTE),
     // ai.ask-run: AI に頼む(答えは案になり、ノートは書かない。`ask.command` が無いときと読むだけの起動では出さない)。
     cmd(Action::AiAsk, Msg::CmdAiAsk, NOTE),
+    // keyboard.changes-notice: 既定のキーの変更の一覧(何も書かない。起動の知らせの窓にキーだけで着けるように)。
+    cmd(Action::KeyChanges, Msg::CmdKeyChanges, FILE),
 ];
 
 /// パレットとヘルプに出すキーの無いコマンド(読むだけなら書くコマンドを除く)。
@@ -2782,6 +2802,39 @@ pub const BINDINGS: &[Binding] = &[
         IN_RELMAP,
         5,
     ),
+    // keyboard.mouse-has-key: ヘッダーの設定・パンくずの表の名前・「+ 新規」と同じ操作(表の画面と同じキー)。
+    m(
+        Mode::Relations,
+        "o",
+        Action::ViewSettings,
+        Msg::KeyViewSettings,
+        IN_RELMAP,
+        0,
+    ),
+    m(
+        Mode::Relations,
+        "w",
+        Action::WsDrawer,
+        Msg::KeyWsDrawer,
+        IN_RELMAP,
+        0,
+    ),
+    m(
+        Mode::Relations,
+        "Tab",
+        Action::NextSection,
+        Msg::KeyRelLinkedFocus,
+        IN_RELMAP,
+        0,
+    ),
+    m(
+        Mode::Relations,
+        "V",
+        Action::ScreenMenu,
+        Msg::KeyScreenMenu,
+        IN_RELMAP,
+        0,
+    ),
     m(
         Mode::Relations,
         "?",
@@ -2882,6 +2935,39 @@ pub const BINDINGS: &[Binding] = &[
         ":",
         Action::Palette,
         Msg::KeyCommands,
+        IN_TREE,
+        0,
+    ),
+    // keyboard.mouse-has-key: ヘッダーの設定・パンくずの表の名前・「+ 新規」と同じ操作(表の画面と同じキー)。
+    m(
+        Mode::Tree,
+        "O",
+        Action::ViewSettings,
+        Msg::KeyViewSettings,
+        IN_TREE,
+        0,
+    ),
+    m(
+        Mode::Tree,
+        "w",
+        Action::WsDrawer,
+        Msg::KeyWsDrawer,
+        IN_TREE,
+        0,
+    ),
+    m(
+        Mode::Tree,
+        "a",
+        Action::NewNote,
+        Msg::KeyNewNote,
+        IN_TREE,
+        0,
+    ),
+    m(
+        Mode::Tree,
+        "V",
+        Action::ScreenMenu,
+        Msg::KeyScreenMenu,
         IN_TREE,
         0,
     ),
@@ -3021,6 +3107,39 @@ pub const BINDINGS: &[Binding] = &[
         ":",
         Action::Palette,
         Msg::KeyCommands,
+        IN_GANTT,
+        0,
+    ),
+    // keyboard.mouse-has-key: ヘッダーの設定・パンくずの表の名前・「+ 新規」と同じ操作(表の画面と同じキー)。
+    m(
+        Mode::Gantt,
+        "o",
+        Action::ViewSettings,
+        Msg::KeyViewSettings,
+        IN_GANTT,
+        0,
+    ),
+    m(
+        Mode::Gantt,
+        "w",
+        Action::WsDrawer,
+        Msg::KeyWsDrawer,
+        IN_GANTT,
+        0,
+    ),
+    m(
+        Mode::Gantt,
+        "a",
+        Action::NewNote,
+        Msg::KeyNewNote,
+        IN_GANTT,
+        0,
+    ),
+    m(
+        Mode::Gantt,
+        "V",
+        Action::ScreenMenu,
+        Msg::KeyScreenMenu,
         IN_GANTT,
         0,
     ),
@@ -3190,13 +3309,14 @@ pub const BINDINGS: &[Binding] = &[
         IN_KANBAN,
         0,
     ),
+    // keyboard.essential-keys-shown: 下の帯には大事な操作として `H/L 札を動かす` の1つにまとめて出す(順位なし)。
     m(
         Mode::Kanban,
         "L",
         Action::MoveCardRight,
         Msg::KeyMoveCardRight,
         IN_KANBAN,
-        3,
+        0,
     ),
     m(
         Mode::Kanban,
@@ -3204,7 +3324,24 @@ pub const BINDINGS: &[Binding] = &[
         Action::MoveCardLeft,
         Msg::KeyMoveCardLeft,
         IN_KANBAN,
-        4,
+        0,
+    ),
+    // kanban.move-stay: 札を動かしても、選ぶ所は元のレーンに残る(tbd~kanban.move-stay-keys)。
+    m(
+        Mode::Kanban,
+        ">",
+        Action::MoveCardRightStay,
+        Msg::KeyMoveCardRightStay,
+        IN_KANBAN,
+        0,
+    ),
+    m(
+        Mode::Kanban,
+        "<",
+        Action::MoveCardLeftStay,
+        Msg::KeyMoveCardLeftStay,
+        IN_KANBAN,
+        0,
     ),
     m(Mode::Kanban, "u", Action::Undo, Msg::KeyUndo, IN_KANBAN, 5),
     m(
@@ -3237,6 +3374,39 @@ pub const BINDINGS: &[Binding] = &[
         ":",
         Action::Palette,
         Msg::KeyCommands,
+        IN_KANBAN,
+        0,
+    ),
+    // keyboard.mouse-has-key: ヘッダーの設定・パンくずの表の名前・「+ 新規」と同じ操作(表の画面と同じキー)。
+    m(
+        Mode::Kanban,
+        "o",
+        Action::ViewSettings,
+        Msg::KeyViewSettings,
+        IN_KANBAN,
+        0,
+    ),
+    m(
+        Mode::Kanban,
+        "w",
+        Action::WsDrawer,
+        Msg::KeyWsDrawer,
+        IN_KANBAN,
+        0,
+    ),
+    m(
+        Mode::Kanban,
+        "a",
+        Action::NewNote,
+        Msg::KeyNewNote,
+        IN_KANBAN,
+        0,
+    ),
+    m(
+        Mode::Kanban,
+        "V",
+        Action::ScreenMenu,
+        Msg::KeyScreenMenu,
         IN_KANBAN,
         0,
     ),
@@ -3436,10 +3606,50 @@ pub const BINDINGS: &[Binding] = &[
         IN_CHART,
         0,
     ),
+    // keyboard.mouse-has-key: ヘッダーの設定・パンくずの表の名前・「+ 新規」と同じ操作(表の画面と同じキー)。
+    m(
+        Mode::Chart,
+        "o",
+        Action::ViewSettings,
+        Msg::KeyViewSettings,
+        IN_CHART,
+        0,
+    ),
+    m(
+        Mode::Chart,
+        "w",
+        Action::WsDrawer,
+        Msg::KeyWsDrawer,
+        IN_CHART,
+        0,
+    ),
+    m(
+        Mode::Chart,
+        "A",
+        Action::NewNote,
+        Msg::KeyNewNote,
+        IN_CHART,
+        0,
+    ),
+    m(
+        Mode::Chart,
+        "V",
+        Action::ScreenMenu,
+        Msg::KeyScreenMenu,
+        IN_CHART,
+        0,
+    ),
     m(Mode::Chart, "?", Action::Help, Msg::KeyHelp, IN_CHART, 0),
     // workspace.switch-open: お気に入りのワークスペースの切り替えの一覧(表・関係マップ・木・ガント・カンバン・グラフの
     // どの画面からでも。パレットの「ワークスペースを切り替える」からも)。
     b("W", Action::WsSwitch, Msg::CmdWsSwitch, FILE, 0),
+    // keyboard.reach-every-mode・keyboard.mouse-has-key: ヘッダーの画面の型のメニューをキーでも開く(どの画面の型からも)。
+    b("V", Action::ScreenMenu, Msg::KeyScreenMenu, FIND, 0),
+    // keyboard.mouse-has-key: 下の帯の知らせ(問題の数・ルーチンの回・AI の案)と列の見出しの型の印のクリックと同じ操作。
+    b("E", Action::ProblemsOnly, Msg::CmdProblemsOnly, SEARCH, 0),
+    b("r", Action::RoutineRuns, Msg::CmdRoutineRuns, NOTE, 0),
+    b("I", Action::AiProposals, Msg::CmdAiProposals, NOTE, 0),
+    b("t", Action::ColumnType, Msg::CmdColumnType, SHAPE, 0),
     m(
         Mode::Relations,
         "W",
@@ -3693,6 +3903,118 @@ pub const BINDINGS: &[Binding] = &[
         IN_SWITCH,
         0,
     ),
+    // keyboard.mouse-has-key: 引き出しと切り替えの一覧のあいだは、パンくずのクリックと同じくキーでも行き来する。
+    m(
+        Mode::Drawer,
+        "W",
+        Action::WsSwitch,
+        Msg::CmdWsSwitch,
+        IN_DRAWER,
+        0,
+    ),
+    m(
+        Mode::Switch,
+        "w",
+        Action::WsDrawer,
+        Msg::KeyWsDrawer,
+        IN_SWITCH,
+        0,
+    ),
+    // keyboard.help-key-shown: 文字を打たない窓のどれからも `?` でヘルプを開く(閉じると窓に戻る)。
+    m(Mode::Menu, "?", Action::Help, Msg::KeyHelp, IN_MENU, 0),
+    m(Mode::Freq, "?", Action::Help, Msg::KeyHelp, IN_FREQ, 0),
+    m(Mode::Sorts, "?", Action::Help, Msg::KeyHelp, IN_SORTS, 0),
+    m(Mode::Drawer, "?", Action::Help, Msg::KeyHelp, IN_DRAWER, 0),
+    m(
+        Mode::FilterWin,
+        "?",
+        Action::Help,
+        Msg::KeyHelp,
+        IN_FILTERS,
+        0,
+    ),
+    m(
+        Mode::ScreenMenu,
+        "?",
+        Action::Help,
+        Msg::KeyHelp,
+        IN_SCREEN_MENU,
+        0,
+    ),
+    m(
+        Mode::ColumnType,
+        "?",
+        Action::Help,
+        Msg::KeyHelp,
+        IN_COLUMN_TYPE,
+        0,
+    ),
+    m(Mode::Switch, "?", Action::Help, Msg::KeyHelp, IN_SWITCH, 0),
+    // keyboard.changes-notice: 既定のキーの変更の知らせと一覧。Esc・Enter・q で閉じ、j k で動かす。
+    m(
+        Mode::KeyChanges,
+        "Enter",
+        Action::Close,
+        Msg::KeyClose,
+        IN_KEY_CHANGES,
+        1,
+    ),
+    m(
+        Mode::KeyChanges,
+        "Esc",
+        Action::Close,
+        Msg::KeyClose,
+        IN_KEY_CHANGES,
+        1,
+    ),
+    m(
+        Mode::KeyChanges,
+        "q",
+        Action::Close,
+        Msg::KeyClose,
+        IN_KEY_CHANGES,
+        0,
+    ),
+    m(
+        Mode::KeyChanges,
+        "j",
+        Action::Down,
+        Msg::KeyDown,
+        IN_KEY_CHANGES,
+        2,
+    ),
+    m(
+        Mode::KeyChanges,
+        "Down",
+        Action::Down,
+        Msg::KeyDown,
+        IN_KEY_CHANGES,
+        2,
+    ),
+    m(
+        Mode::KeyChanges,
+        "k",
+        Action::Up,
+        Msg::KeyUp,
+        IN_KEY_CHANGES,
+        3,
+    ),
+    m(
+        Mode::KeyChanges,
+        "Up",
+        Action::Up,
+        Msg::KeyUp,
+        IN_KEY_CHANGES,
+        3,
+    ),
+    m(
+        Mode::KeyChanges,
+        "?",
+        Action::Help,
+        Msg::KeyHelp,
+        IN_KEY_CHANGES,
+        4,
+    ),
 ];
 
 const fn n(key: &'static str, action: Action, msg: Msg, rank: u8) -> Binding {
@@ -3886,19 +4208,152 @@ pub fn keys_of(table: &[Binding], mode: Mode, action: Action) -> Vec<String> {
         .collect()
 }
 
-/// 下の帯に出す「今押せるキー」(SR-1): 順位の順に、動作ごとに表の最初のキーと表示名。
-/// 全部のキーはヘルプ(SR-5)に出す。
+/// 下の帯に出す「今押せるキー」(SR-1): 順位の順に、動作ごとに表の最初のキーと表示名。順位の無い大事な操作
+/// (`ESSENTIAL`)はその後ろに。全部のキーはヘルプ(SR-5)に出す。
 pub fn hints(table: &[Binding], mode: Mode) -> Vec<String> {
     ranked(table, mode).into_iter().map(|(_, s)| s).collect()
 }
 
-/// `hints` の並びの、動作と文字(画面ごとに案内を入れ替えるとき。gantt.band-edit-keys)。
+/// keyboard.essential-keys-shown・keyboard.help-key-shown: モードごとの大事な操作(tbd~keyboard.essential-marks)。
+/// キーを知らない人がまず要る操作(抜ける・決める・そのモードの主な操作)と、文字を打たないモードではヘルプ。
+/// 下の帯に入りきらないときは、大事でない案内から外す(80 桁でも見えるように。bands.rs)。
+const ESSENTIAL: &[(Mode, &[Action])] = &[
+    (Mode::Table, &[Action::Edit, Action::Quit, Action::Help]),
+    (Mode::Edit, &[Action::Commit, Action::Cancel]),
+    (Mode::Palette, &[Action::Run, Action::Close]),
+    (
+        Mode::Confirm,
+        &[Action::SaveAll, Action::Back, Action::Help],
+    ),
+    (Mode::Detail, &[Action::Edit, Action::Close, Action::Help]),
+    (
+        Mode::Quit,
+        &[
+            Action::QuitSave,
+            Action::QuitDiscard,
+            Action::Back,
+            Action::Help,
+        ],
+    ),
+    (Mode::Help, &[Action::Run, Action::Close]),
+    (Mode::Search, &[Action::Commit, Action::Cancel]),
+    (Mode::Filter, &[Action::Commit, Action::Cancel]),
+    (Mode::Settings, &[Action::Run, Action::Cancel, Action::Help]),
+    (Mode::SettingsText, &[Action::Commit, Action::Cancel]),
+    (
+        Mode::Chips,
+        &[Action::ViewSettings, Action::Close, Action::Help],
+    ),
+    (
+        Mode::ListPick,
+        &[Action::Run, Action::Commit, Action::Cancel],
+    ),
+    (Mode::Menu, &[Action::Run, Action::Close, Action::Help]),
+    (Mode::Freq, &[Action::Run, Action::Close, Action::Help]),
+    (Mode::Sorts, &[Action::Run, Action::Close, Action::Help]),
+    (Mode::Relations, &[Action::Run, Action::Close, Action::Help]),
+    (Mode::Drawer, &[Action::Run, Action::Close, Action::Help]),
+    (Mode::FilterWin, &[Action::Run, Action::Close, Action::Help]),
+    (Mode::FilterText, &[Action::Commit, Action::Cancel]),
+    (
+        Mode::ScreenMenu,
+        &[Action::Run, Action::Close, Action::Help],
+    ),
+    (
+        Mode::ColumnType,
+        &[Action::Run, Action::Close, Action::Help],
+    ),
+    (Mode::Tree, &[Action::Run, Action::Close, Action::Help]),
+    // ガント・カンバン・グラフの Enter は表へ移る道で「決める」ではないので、主な操作と抜ける・ヘルプ。
+    (
+        Mode::Gantt,
+        &[
+            Action::BarEarlier,
+            Action::BarLater,
+            Action::BarLonger,
+            Action::BarShorter,
+            Action::Close,
+            Action::Help,
+        ],
+    ),
+    (
+        Mode::Kanban,
+        &[
+            Action::MoveCardLeft,
+            Action::MoveCardRight,
+            Action::Close,
+            Action::Help,
+        ],
+    ),
+    (
+        Mode::Chart,
+        &[Action::ChartKindNext, Action::Close, Action::Help],
+    ),
+    (Mode::Notice, &[Action::Run, Action::Close, Action::Help]),
+    // vim モードの入力の欄のノーマルのモードは、入力の欄のモードの決める・やめるキーを見せる(帯は入力の欄のモードの案内)。
+    (Mode::InputNormal, &[]),
+    // 切り替えの一覧のヘルプのキーは窓の下の縁に出す(下の帯は数字のキーと入れる・外すキーに譲る)。
+    (Mode::Switch, &[Action::Run, Action::Close]),
+    (Mode::KeyChanges, &[Action::Close, Action::Help]),
+];
+
+/// モードの大事な操作(`ESSENTIAL`)。
+pub fn essential(mode: Mode) -> &'static [Action] {
+    ESSENTIAL
+        .iter()
+        .find(|(m, _)| *m == mode)
+        .map_or(&[], |(_, a)| *a)
+}
+
+/// 下の帯で1つにまとめて出す2つの動作(左右へ動かすなど)と、まとめた表示名。キーは `H/L` のように並べる。
+const PAIRS: &[(Mode, Action, Action, Msg)] = &[(
+    Mode::Kanban,
+    Action::MoveCardLeft,
+    Action::MoveCardRight,
+    Msg::KeyMoveCardPair,
+)];
+
+/// `hints` の並びの、動作と文字(画面ごとに案内を入れ替えるとき。gantt.band-edit-keys)。2つをまとめた案内
+/// (`PAIRS`)の動作は、まとめた先の1つめの動作。
 pub fn ranked(table: &[Binding], mode: Mode) -> Vec<(Action, String)> {
-    let mut shown: Vec<(u8, Action, String)> = Vec::new();
-    for b in table.iter().filter(|b| b.mode == mode && b.rank > 0) {
-        if !shown.iter().any(|(_, a, _)| *a == b.action) {
-            shown.push((b.rank, b.action, format!("{} {}", display(b.key), b.text())));
+    let first = essential(mode);
+    let pair = |a: Action| {
+        PAIRS
+            .iter()
+            .find(|(m, x, y, _)| *m == mode && (*x == a || *y == a))
+    };
+    let mut shown: Vec<(usize, Action, String)> = Vec::new();
+    for b in table
+        .iter()
+        .filter(|b| b.mode == mode && (b.rank > 0 || first.contains(&b.action)))
+    {
+        let (action, text, order) = match pair(b.action) {
+            Some(&(_, x, y, label)) => {
+                let keys: Vec<String> = [x, y]
+                    .into_iter()
+                    .filter_map(|a| key_for(table, mode, a))
+                    .collect();
+                let order = [x, y]
+                    .into_iter()
+                    .filter_map(|a| first.iter().position(|e| *e == a))
+                    .min();
+                (x, format!("{} {}", keys.join("/"), label.text()), order)
+            }
+            None => (
+                b.action,
+                format!("{} {}", display(b.key), b.text()),
+                first.iter().position(|e| *e == b.action),
+            ),
+        };
+        if shown.iter().any(|(_, a, _)| *a == action) {
+            continue;
         }
+        // 順位の順。順位の無い大事な操作は、その後ろに大事な操作の順で。
+        let order = match b.rank {
+            0 => usize::from(u8::MAX) + order.unwrap_or(0),
+            r => usize::from(r),
+        };
+        shown.push((order, action, text));
     }
     shown.sort_by_key(|(r, _, _)| *r);
     shown.into_iter().map(|(_, a, s)| (a, s)).collect()
@@ -4060,6 +4515,7 @@ const EXITS: &[(Mode, &[Action])] = &[
     (Mode::Kanban, &[Action::Close]),
     (Mode::Chart, &[Action::Close]),
     (Mode::Switch, &[Action::Close]),
+    (Mode::KeyChanges, &[Action::Close]),
 ];
 
 /// モードの抜ける動作(`EXITS`)。vim モードの入力の欄では、挿入のモードでこの動作のキー(既定は Esc)を押すと

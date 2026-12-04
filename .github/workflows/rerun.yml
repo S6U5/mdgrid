@@ -1,0 +1,69 @@
+name: Rerun
+
+# Started by the retry job of release.yml when its build did not succeed. Waits for that run to finish, then reruns
+# its failed and cancelled jobs (and the jobs after them), but only when one of them was cancelled because no hosted
+# runner took it ("The job was not acquired by Runner of type hosted even after multiple attempts"). GitHub's macOS
+# arm64 runners are sometimes short; such a job never started, so starting it again is safe. A run with only real
+# failures, or one someone cancelled, is left alone.
+# No action and no key: gh with this job's own GITHUB_TOKEN.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: The run to rerun (the number in its URL)
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: rerun-${{ inputs.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  rerun:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      actions: write
+      checks: read
+    steps:
+      - name: Wait for the run, then rerun it if a job found no runner
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id }}
+        run: |
+          set -euo pipefail
+          case "$RUN_ID" in
+            '' | *[!0-9]*)
+              echo "not a run ID: $RUN_ID" >&2
+              exit 1
+              ;;
+          esac
+          run="repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID"
+          # The run is still going when its retry job starts this one (the demos may take a while).
+          status=""
+          for _ in $(seq 1 120); do
+            status=$(gh api "$run" --jq .status)
+            [ "$status" = completed ] && break
+            sleep 30
+          done
+          if [ "$status" != completed ]; then
+            echo "run $RUN_ID did not finish within an hour" >&2
+            exit 1
+          fi
+          attempt=$(gh api "$run" --jq .run_attempt)
+          ids=$(gh api --paginate "$run/attempts/$attempt/jobs" --jq '.jobs[] | select(.conclusion == "cancelled") | .id')
+          unstarted=0
+          for id in $ids; do
+            messages=$(gh api "repos/$GITHUB_REPOSITORY/check-runs/$id/annotations" --jq '.[].message')
+            case "$messages" in
+              *"not acquired by Runner"*) unstarted=$((unstarted + 1)) ;;
+            esac
+          done
+          if [ "$unstarted" -eq 0 ]; then
+            echo "no job of run $RUN_ID (attempt $attempt) was cancelled for want of a runner; leaving it alone"
+            exit 0
+          fi
+          echo "$unstarted job(s) of run $RUN_ID (attempt $attempt) found no runner; rerunning its failed jobs"
+          gh run rerun "$RUN_ID" --failed --repo "$GITHUB_REPOSITORY"

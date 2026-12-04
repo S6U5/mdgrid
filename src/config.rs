@@ -102,6 +102,8 @@ pub struct Config {
     pub keys: Vec<(String, String, String)>,
     /// screen.vim-setting: vim モード(`[keys]` の `vim`。tbd~screen.vim-setting-name。既定は偽)。
     pub vim: bool,
+    /// keyboard.base-version: `[keys]` の `base`(その版の既定のキーで動く)。版の読みと確かめはキーの表を当てるとき。
+    pub keys_base: Option<String>,
     pub terminal: Terminal,
     /// WS-5: ワークスペースの検知(`workspace.detect`。既定は `.obsidian` だけ)。
     pub workspace_detect: Vec<crate::workspace::Detect>,
@@ -335,6 +337,7 @@ impl Default for Config {
             poll_ms: 1000,
             keys: Vec::new(),
             vim: false,
+            keys_base: None,
             terminal: Terminal::default(),
             workspace_detect: vec![crate::workspace::Detect::Vault],
             git: crate::gitsync::Git::default(),
@@ -410,7 +413,7 @@ pub fn parse_named(text: &str, file: &str) -> Result<(Config, Vec<String>), Stri
             "terminal" => read_terminal(value, &mut c.terminal, file, &mut w),
             "workspace" => read_workspace(value, &mut c, file, &mut w),
             "git" => read_git(value, &mut c.git, file, &mut w),
-            "keys" => read_keys(value, &mut c.keys, &mut c.vim, file, &mut w),
+            "keys" => read_keys(value, &mut c, file, &mut w),
             "templates" => c.templates = read_templates(value, file, &mut w),
             "notices" => c.notices = crate::notice::read(value, file, &mut w),
             "notify" => c.notify = crate::notify::read(value, file, &mut w),
@@ -589,13 +592,7 @@ fn read_workspace(v: &toml::Value, c: &mut Config, file: &str, w: &mut Vec<Strin
     }
 }
 
-fn read_keys(
-    value: &toml::Value,
-    keys: &mut Vec<(String, String, String)>,
-    vim: &mut bool,
-    file: &str,
-    w: &mut Vec<String>,
-) {
+fn read_keys(value: &toml::Value, c: &mut Config, file: &str, w: &mut Vec<String>) {
     let Some(modes) = value.as_table() else {
         return warn(w, file, "keys", not(Msg::WantKeysTable));
     };
@@ -603,8 +600,16 @@ fn read_keys(
         // screen.vim-setting: `[keys]` の `vim`(真偽)は、モードの表でなく vim モードの入り切り。
         if mode == "vim" {
             match binds.as_bool() {
-                Some(b) => *vim = b,
+                Some(b) => c.vim = b,
                 None => warn(w, file, "keys.vim", not(Msg::WantBool)),
+            }
+            continue;
+        }
+        // keyboard.base-version: `[keys]` の `base`(文字列)は、モードの表でなく既定のキーの版。
+        if mode == "base" {
+            match binds.as_str() {
+                Some(b) => c.keys_base = Some(b.to_string()),
+                None => warn(w, file, "keys.base", not(Msg::WantString)),
             }
             continue;
         }
@@ -619,7 +624,7 @@ fn read_keys(
         };
         for (key, action) in binds {
             match action.as_str() {
-                Some(a) => keys.push((mode.clone(), key.clone(), a.to_string())),
+                Some(a) => c.keys.push((mode.clone(), key.clone(), a.to_string())),
                 None => warn(
                     w,
                     file,
@@ -810,6 +815,10 @@ pub fn app_toml(c: &Config) -> String {
     out.push_str("\n[keys]\n");
     out.push_str(src(c.vim == d.vim));
     out.push_str(&line("vim", toml::Value::Boolean(c.vim)));
+    if let Some(base) = &c.keys_base {
+        out.push_str(src(false));
+        out.push_str(&line("base", toml::Value::String(base.clone())));
+    }
     if !c.keys.is_empty() {
         let mut modes = toml::Table::new();
         for (mode, key, action) in &c.keys {

@@ -312,7 +312,7 @@ fn toggle_display(a: &mut App, label: &str) -> bool {
 
 #[test]
 fn test_sr_20_row_numbers_from_config() {
-    // [utest -> req~screen.display-options-config~2, req~screen.display-config-keys~2] 設定 `[display] row_numbers = true` → 各行の左に 1・2・3…。既定(設定なし)では出さない。
+    // [utest -> req~screen.display-options-config~2, req~screen.display-config-keys~3] 設定 `[display] row_numbers = true` → 各行の左に 1・2・3…。既定(設定なし)では出さない。
     let (_t, a) = folder_with("sr20num0", "", ColorMode::None);
     assert_unnumbered(&a);
     let (_t, mut a) = folder_with(
@@ -585,7 +585,7 @@ fn test_sr_20_zebra_not_without_color() {
 
 #[test]
 fn test_sr_20_column_lines_default_none_on_draws_bars() {
-    // [utest -> req~screen.display-options-config~2, req~screen.display-config-keys~2] 列の区切り線(既定 column_lines = false): 既定・false は今の見た目のまま(列の間は空白で
+    // [utest -> req~screen.display-options-config~2, req~screen.display-config-keys~3] 列の区切り線(既定 column_lines = false): 既定・false は今の見た目のまま(列の間は空白で
     // `│` が無い。golden sr_1 と同じ)。true → 列の見出しの行と各ノートの行の列の間に `│`(どの行でも同じ桁)。
     let notes = [
         (
@@ -703,7 +703,7 @@ fn test_sr_20_search_bar_hidden_from_settings_screen() {
 
 #[test]
 fn test_sr_20_tabs_hidden_but_brackets_switch() {
-    // [utest -> req~screen.display-options-config~2, req~screen.display-options-hidden-keys~2, req~screen.display-config-keys~2] 設定 `[display] tabs = false` → タブが無い。SR-1 で検索の欄はタブと同じ行(ビューの帯)に
+    // [utest -> req~screen.display-options-config~2, req~screen.display-options-hidden-keys~2, req~screen.display-config-keys~3] 設定 `[display] tabs = false` → タブが無い。SR-1 で検索の欄はタブと同じ行(ビューの帯)に
     // あるので、行は欄のために残り、表は上がらない(決定 2026-10-11-view-bar-locks)。`]` でビューは切り替わる。
     let tmp = vault("sr20tabs");
     let on = boot_base(&tmp, cfg(""), ColorMode::None);

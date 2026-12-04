@@ -44,6 +44,20 @@ pub(crate) struct Kanban {
     pub spec: KanbanSpec,
     /// 設定でなく推定した列か。
     pub inferred: bool,
+    /// kanban.move-stay: 元のレーンに残る動かし方で動かした札。次の組み直しで、札について行かずに元のレーンを選ぶ。
+    remain: Option<Remain>,
+}
+
+/// kanban.move-stay: 元のレーンに残る動かし方の、残るレーンと、次に選ぶ札の候補。
+#[derive(Debug, Clone)]
+struct Remain {
+    /// 元のレーン。
+    lane: LaneKey,
+    /// 動かした札の行(組み直したとき、元のレーンから出ていれば残る。断った・やめたなら何もしない)。
+    moved: RowId,
+    /// 元のレーンの次の札と前の札。
+    next: Option<RowId>,
+    prev: Option<RowId>,
 }
 
 impl Kanban {
@@ -52,6 +66,30 @@ impl Kanban {
         let l = self.lanes.get(self.lane)?;
         l.rows.get(l.sel)
     }
+}
+
+/// kanban.move-stay: 選んでいる札と、元のレーンの次・前の札。
+fn remain_of(k: &Kanban) -> Option<Remain> {
+    let l = k.lanes.get(k.lane)?;
+    Some(Remain {
+        lane: l.key.clone(),
+        moved: l.rows.get(l.sel)?.clone(),
+        next: l.rows.get(l.sel + 1).cloned(),
+        prev: l.sel.checked_sub(1).and_then(|i| l.rows.get(i)).cloned(),
+    })
+}
+
+/// kanban.move-stay: 動かした札が元のレーンを出ていれば、そのレーンで次の札(無ければ前の札、札が無ければ空のまま)を
+/// 選び、そのレーンの添字を返す。札がまだ元のレーンにある(断った・やめた)か、元のレーンが無くなったら None。
+fn stay_in(lanes: &mut [Lane], r: &Remain) -> Option<usize> {
+    let i = lanes.iter().position(|l| l.key == r.lane)?;
+    let l = &mut lanes[i];
+    if l.rows.contains(&r.moved) {
+        return None;
+    }
+    let at = |x: &Option<RowId>| x.as_ref().and_then(|x| l.rows.iter().position(|y| y == x));
+    l.sel = at(&r.next).or_else(|| at(&r.prev)).unwrap_or(0);
+    Some(i)
 }
 
 /// レーンの最小の幅(区切りを除く)。
@@ -302,6 +340,7 @@ impl App {
             left: 0,
             spec,
             inferred,
+            remain: None,
         });
         self.kanban_follow();
         self.set_mode(Mode::Kanban);
@@ -338,6 +377,7 @@ impl App {
         };
         let keep = k.row().cloned();
         let keep_lane = k.lanes.get(k.lane).map(|l| l.key.clone());
+        let remain = k.remain.clone();
         let per_lane: HashMap<LaneKey, (Option<RowId>, usize)> = k
             .lanes
             .iter()
@@ -375,7 +415,10 @@ impl App {
                 .unwrap_or(k.lane)
                 .min(lanes.len().saturating_sub(1)),
         };
+        // kanban.move-stay: 札が元のレーンを出ていれば、元のレーンの次の札、無ければ前の札、札が無ければ空のレーンを選ぶ。
+        let lane = remain.and_then(|r| stay_in(&mut lanes, &r)).unwrap_or(lane);
         if let Some(k) = self.kanban.as_mut() {
+            k.remain = None;
             k.lanes = lanes;
             k.lane = lane;
             k.spec = spec;
@@ -401,10 +444,12 @@ impl App {
     }
 
     /// KB-4: 選んでいる札を隣のレーンへ動かし、その行の列の値を隣のレーンの値に書き換える(ためる変更)。
-    fn kanban_move(&mut self, right: bool) {
+    /// `stay` なら選ぶ所を元のレーンに残す(kanban.move-stay)。でなければ札について行く(kanban.move-keep-selection)。
+    fn kanban_move(&mut self, right: bool, stay: bool) {
         let Some(k) = self.kanban.as_ref() else {
             return;
         };
+        let remain = stay.then(|| remain_of(k)).flatten();
         let Some(row) = k.row().cloned() else {
             self.message = Some(Msg::KanbanNoCard.text().into());
             return;
@@ -468,6 +513,9 @@ impl App {
         let st = self.stage_children(&col, vec![(row.clone(), Some(nv))]);
         // cell-edit.children-reopen: 子も戻すかを選んでから動かす(選んだら札は表の直しと同じく組み直す)。
         if st.asked {
+            if let Some(k) = self.kanban.as_mut() {
+                k.remain = remain;
+            }
             self.open_children_ask();
             return;
         }
@@ -478,6 +526,10 @@ impl App {
         if let Some(s) = st.skips.first() {
             self.message = Some(Msg::CannotCommit.fill(&[&s.reason]));
             return;
+        }
+        // kanban.move-stay: 子も戻すかを問う窓の答えを待つあいだも覚えておき、組み直しで札が動いていたら残る。
+        if let Some(k) = self.kanban.as_mut() {
+            k.remain = remain;
         }
         // NV-12: 直した行は、保存か移動の操作まで表の元の位置に留める。
         self.stay.insert(row.clone());
@@ -554,8 +606,10 @@ impl App {
                 }
                 self.kanban_follow();
             }
-            Action::MoveCardLeft => self.kanban_move(false),
-            Action::MoveCardRight => self.kanban_move(true),
+            Action::MoveCardLeft => self.kanban_move(false, false),
+            Action::MoveCardRight => self.kanban_move(true, false),
+            Action::MoveCardLeftStay => self.kanban_move(false, true),
+            Action::MoveCardRightStay => self.kanban_move(true, true),
             Action::Undo => self.kanban_undo(false),
             Action::Redo => self.kanban_undo(true),
             // KB-4: 保存は表の保存の確かめ(差分)を通る。
@@ -1046,6 +1100,7 @@ pub(crate) fn render(app: &App, w: usize, h: usize) -> Vec<Line<'static>> {
     super::screen_menu::overlay(app, &mut lines, w);
     // workspace.switch-open: お気に入りのワークスペースの切り替えの一覧。
     super::switch::overlay(app, &mut lines, w);
+    super::key_notice::overlay(app, &mut lines, w);
     // パレット(カンバンから開いたとき)。
     if app.mode == Mode::Palette {
         super::help::palette_overlay(app, &mut lines, w);

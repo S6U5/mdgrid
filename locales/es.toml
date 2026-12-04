@@ -866,6 +866,9 @@ RebindNotInMode = "la acción `{1}` de `{0}` en la configuración no se puede us
 RebindSameKey = "{0} en la configuración asignan dos acciones a la misma tecla `{2}` en el modo {1}, así que no se aplicó ninguna (SR-16)"
 ## {2} はぶつかるキー、{3} はその動作の名前。
 RebindPrefixClash = "`{0}` en la configuración se solapa como prefijo con la tecla `{2}` ({3}) en el modo {1}, así que se ignoró (SR-16; quite primero esa con \"none\")"
+KeysBaseUnreadable = "No se pudo leer la versión \"{0}\" de `keys.base` en la configuración, así que se usan las teclas predeterminadas de la versión actual (escríbala como \"0.9\")"
+KeysBaseNewer = "La versión \"{0}\" de `keys.base` en la configuración es más nueva que esta versión ({1}), así que se usan las teclas predeterminadas de la versión actual"
+KeysBaseTooOld = "La versión \"{0}\" de `keys.base` en la configuración es anterior a la primera versión del registro de teclas ({1}), así que se usan las teclas predeterminadas de {1}"
 
 # ---- ui/help: ヘルプとパレット(SR-5・SR-14・NV-7) ----
 HelpNow = " Teclas ahora ({0})"
@@ -1649,7 +1652,9 @@ SwitchAlreadyHere = "{0} es el espacio de trabajo en el que está"
 SwitchAddHere = "+ Añadir {0} a favoritos"
 SwitchRemoveFavOnly = "solo se puede quitar un favorito"
 ModeSwitch = "Cambiar"
+ModeKeyChanges = "Cambios de teclas"
 SecInSwitch = "En la lista para cambiar"
+SecInKeyChanges = "En la ventana de cambios de teclas"
 
 # ---- workspace: ワークスペース(WS-1〜WS-7) ----
 ## {0} はファイル、{1} は行(無ければ空)、{2} は TOML の誤り(英語のまま)。
@@ -1961,6 +1966,8 @@ ModeKanban = "Kanban"
 SecInKanban = "En el kanban"
 ScreenKanban = "Kanban"
 KeyKanbanView = "Alternar entre la tabla y el kanban"
+KeyScreenMenu = "Elegir el tipo de pantalla"
+KeyRelLinkedFocus = "Ir a las filas enlazadas y volver"
 KeyKanbanRun = "Mostrar la fila en la tabla"
 KeyKanbanNext = "Tarjeta siguiente"
 KeyKanbanPrev = "Tarjeta anterior"
@@ -1968,6 +1975,17 @@ KeyKanbanLeft = "Carril de la izquierda"
 KeyKanbanRight = "Carril de la derecha"
 KeyMoveCardLeft = "Mover la tarjeta al carril de la izquierda (reescribe el estado)"
 KeyMoveCardRight = "Mover la tarjeta al carril de la derecha (reescribe el estado)"
+KeyMoveCardLeftStay = "Mover la tarjeta al carril de la izquierda y quedarse en este carril"
+KeyMoveCardRightStay = "Mover la tarjeta al carril de la derecha y quedarse en este carril"
+KeyMoveCardPair = "Mover tarjeta"
+CmdKeyChanges = "Ver los cambios de las teclas predeterminadas"
+KeyChangesTitle = "Cambios de las teclas predeterminadas"
+KeyChangesTitleSince = "Las teclas predeterminadas cambiaron ({0} → {1})"
+KeyChangesVersion = "Cambiadas en {0}"
+KeyChangesNone = "(ninguna)"
+KeyChangesEmpty = "Todavía no ha cambiado ninguna tecla predeterminada"
+KeyChangesHowBack = "Para conservar las teclas anteriores, escriba base = \"{0}\" bajo [keys] en la configuración"
+KeyChangesHowBackAny = "Para conservar las teclas de una versión anterior, escriba base = \"<versión>\" bajo [keys] en la configuración"
 CmdKanbanView = "Abrir el kanban"
 ## {0} is the status column.
 KanbanTitle = "Kanban: {0}"
@@ -2321,6 +2339,7 @@ CfgDisplayTopPadding = "Margen encima de la cabecera, en líneas: 0, 0.5, 1, 1.5
 ## 設定の項目 `display.row_extra_lines` の説明(行の区切りは --print-config のコメントの行)。
 CfgDisplayRowExtraLines = "Cuántas líneas de más puede crecer una fila de la tabla: una fila con un valor largo o con saltos\nde línea lo ajusta al ancho de la columna y crece hasta 1 + este número de líneas (cada fila solo\ntan alta como necesite). Lo que no cabe termina en …. 0 mantiene cada fila en una línea, con los\nsaltos de línea mostrados como …⏎. Con otros valores se avisa y se usa el valor por defecto."
 ## 設定の項目 `display.note_path` の説明(行の区切りは --print-config のコメントの行)。
+CfgDisplayRowWrap = "Qué columnas se ajustan cuando las filas crecen (row_extra_lines): solo las columnas indicadas se ajustan\ny fijan la altura de la fila; las demás quedan en una línea, cortadas con …. file.name es la columna de\nnotas de la izquierda. [] (por defecto) ajusta todas las columnas. Un valor que no es una lista de cadenas\nse avisa y se ignora."
 CfgDisplayNotePath = "Cómo muestra cada nota la columna de notas de la izquierda: \"common\" quita la carpeta común a\ntodas las filas, \"name\" muestra solo el nombre, \"full\" la ruta desde la raíz y \"off\" ningún\nnombre (solo las marcas de fila). Con otros valores se avisa y se usa el valor por defecto."
 ## 設定の項目 `display.tab_wrap` の説明(行の区切りは --print-config のコメントの行)。
 CfgDisplayTabWrap = "Si las pestañas de vista no caben en la fila de la barra de vista, las pasa todas a filas bajo el\ncuadro de búsqueda y los botones, tantas como necesiten, para que todas sigan visibles (la tabla\nbaja esas filas). false mantiene una fila y deja fuera otras pestañas si la pantalla es estrecha."
@@ -2346,9 +2365,10 @@ CfgAskCommand = "El comando y los argumentos que ejecuta \"Pedir a la IA\" (sin 
 ## 設定の項目 `new_note` の説明(行の区切りは --print-config のコメントの行)。
 CfgNewNote = "Cómo se crea una nota nueva desde la tabla: mode (\"form\": un formulario con todos los campos,\no \"editor\": crear y abrir en el editor), folder (relativa a la carpeta abierta), name\n(plantilla del nombre), ask (las columnas del formulario; por defecto: las columnas visibles),\nrequired (columnas que hay que rellenar), hidden (columnas que se escriben sin campo), body (un\narchivo de plantilla del cuerpo) y [new_note.set] (columna = valor). Las plantillas pueden usar\n{date}, {date+7}, {date:YYYY/MM/DD}, {time}, {now}, {weekday}, {name} y {folder}. Los valores\ndel filtro de la vista van primero.\nLa tabla es un solo elemento: un lugar más estrecho que la escribe la sustituye entera. name_head (\"show\": la plantilla rellenada aparece en el campo del nombre; \"hide\": no aparece y se añade delante del nombre escrito)."
 ## 設定の項目 `keys` の説明(行の区切りは --print-config のコメントの行)。
-CfgKeys = "Reasignación de teclas por modo: bajo [keys.<modo>], escriba tecla = nombre de la acción.\n\"none\" quita la tecla. Modos: table, edit, review, quit, help, palette, search, filter, detail,\nsettings, settings_input, chips, list_select, menu, freq, sorts, relations, drawer, filter_window,\nfilter_input, screen_menu, column_type, tree, gantt, kanban, chart, notice, switch, input_normal\n(modo vim). Los nombres de las acciones se muestran en la paleta de comandos (:)."
+CfgKeys = "Reasignación de teclas por modo: bajo [keys.<modo>], escriba tecla = nombre de la acción.\n\"none\" quita la tecla. Modos: table, edit, review, quit, help, palette, search, filter, detail,\nsettings, settings_input, chips, list_select, menu, freq, sorts, relations, drawer, filter_window,\nfilter_input, screen_menu, column_type, tree, gantt, kanban, chart, notice, switch, key_changes, input_normal\n(modo vim). Los nombres de las acciones se muestran en la paleta de comandos (:)."
 ## 設定の項目 `keys.vim` の説明(行の区切りは --print-config のコメントの行)。
 CfgKeysVim = "Modo vim: las entradas empiezan en modo inserción y Esc las pasa a modo normal (h l 0 $ w b e,\ni a I A, x X dw db d$ D dd, cw c$ C cc, u). La tabla recibe dd (borrar la nota), p (pegar el valor\ncopiado con y o Y) y . (repetir el último valor). false deja todas las teclas como están."
+CfgKeysBase = "Versión de las teclas predeterminadas. Con \"0.9\" se usan las teclas predeterminadas de 0.9, así que las teclas\nconocidas se mantienen aunque cambien los valores predeterminados. Las acciones añadidas después reciben su tecla\npredeterminada actual si no choca; si no, se usan desde la paleta y la ayuda. Las teclas de [keys.<modo>] tienen prioridad."
 ## 設定の項目 `search.across` の説明(行の区切りは --print-config のコメントの行)。
 CfgSearchAcross = "Añade \"Buscar en todo el espacio de trabajo\" a la paleta de comandos: busca una palabra en\ntodas las filas de todas las tablas del espacio de trabajo actual (o de las tablas registradas) y\nlista por tabla las filas que coinciden. false (por defecto) deja la paleta como está."
 ## 設定の項目 `templates` の説明(行の区切りは --print-config のコメントの行)。

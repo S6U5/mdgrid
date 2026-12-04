@@ -190,3 +190,172 @@ fn test_cv_8_view_override_applies() {
         l.join("\n")
     );
 }
+
+/// ノートの欄の幅の上限(幅 100 の画面の3割 = 29)より長い名前のノート。`n` 字の名前(英数字)。
+fn long_name(n: usize) -> String {
+    "abcdefghijklmnopqrstuvwxyz0123456789"
+        .chars()
+        .cycle()
+        .take(n)
+        .collect()
+}
+
+/// 名前 `name` のノートの行から続く `k` 行の、ノートの欄(左の端から値の列の手前まで)の字をつないだもの。
+fn name_shown(l: &[String], name: &str, k: usize) -> String {
+    let y = line_of(l, &name[..20]);
+    let end = l[y][..l[y].find("v1").expect("値の列")].chars().count();
+    (y..y + k)
+        .map(|i| {
+            // 左の1桁は行の印(`>`)。
+            let t: String = l[i].chars().skip(1).take(end - 1).collect();
+            t.trim().to_string()
+        })
+        .collect()
+}
+
+#[test]
+fn test_row_lines_note_name_wraps() {
+    // [utest -> req~cell-view.row-lines-note-name~1] row_extra_lines = 2 で、欄の幅(29)より長い 70 字の名前は3行に折り返し、全部見える。
+    let name = long_name(70);
+    let notes = [
+        (format!("{name}.md"), "---\nk: v1\n---\n".to_string()),
+        ("b.md".to_string(), "---\nk: v2\n---\n".to_string()),
+    ];
+    let refs: Vec<(&str, String)> = notes.iter().map(|(n, t)| (n.as_str(), t.clone())).collect();
+    let (_t, a) = boot(
+        "rl_name_wrap",
+        &refs,
+        "row_extra_lines = 2\n",
+        ColorMode::None,
+    );
+    let l = lines(&a);
+    assert_eq!(name_shown(&l, &name, 3), name, "{}", l.join("\n"));
+    // 次のノートは、伸ばした3行の下。
+    let y = line_of(&l, &name[..20]);
+    assert!(l[y + 3].contains("v2"), "{}", l.join("\n"));
+}
+
+#[test]
+fn test_row_lines_note_name_ellipsis() {
+    // [utest -> req~cell-view.row-lines-note-name~1] 3行に入りきらない 120 字の名前は、3行目の終わりが `…`。
+    let name = long_name(120);
+    let refs = vec![("x.md", String::new())];
+    let tmp_name = format!("{name}.md");
+    let mut notes: Vec<(&str, String)> = vec![(tmp_name.as_str(), "---\nk: v1\n---\n".to_string())];
+    notes.extend(refs);
+    let (_t, a) = boot(
+        "rl_name_ell",
+        &notes,
+        "row_extra_lines = 2\n",
+        ColorMode::None,
+    );
+    let l = lines(&a);
+    let shown = name_shown(&l, &name, 3);
+    assert!(shown.ends_with('…'), "{}", l.join("\n"));
+    assert!(
+        name.starts_with(shown.trim_end_matches('…')),
+        "{}",
+        l.join("\n")
+    );
+}
+
+#[test]
+fn test_row_lines_note_name_one_line_at_zero() {
+    // [utest -> req~cell-view.row-lines-note-name~1] row_extra_lines = 0 では、長い名前は1行のままで終わりが `…`。
+    let name = long_name(70);
+    let tmp_name = format!("{name}.md");
+    let notes: Vec<(&str, String)> = vec![
+        (tmp_name.as_str(), "---\nk: v1\n---\n".to_string()),
+        ("b.md", "---\nk: v2\n---\n".to_string()),
+    ];
+    let (_t, a) = boot("rl_name_zero", &notes, "", ColorMode::None);
+    let l = lines(&a);
+    assert!(name_shown(&l, &name, 1).ends_with('…'), "{}", l.join("\n"));
+    let y = line_of(&l, &name[..20]);
+    assert!(l[y + 1].contains("v2"), "{}", l.join("\n"));
+}
+
+/// 長い名前(70 字)と長い desc(50 字)のノートと、短い名前で長い desc のノート。
+fn wrap_notes(name: &str) -> Vec<(String, String)> {
+    vec![
+        (
+            format!("{name}.md"),
+            format!("---\ndesc: {LONG50}\nk: v1\n---\n"),
+        ),
+        (
+            "b.md".to_string(),
+            format!("---\ndesc: {LONG50}\nk: v2\n---\n"),
+        ),
+        (
+            "c.md".to_string(),
+            "---\ndesc: tiny\nk: v3\n---\n".to_string(),
+        ),
+    ]
+}
+
+fn boot_wrap(dir: &str, name: &str, extra: &str) -> (Tmp, App) {
+    let notes = wrap_notes(name);
+    let refs: Vec<(&str, String)> = notes.iter().map(|(n, t)| (n.as_str(), t.clone())).collect();
+    boot(dir, &refs, extra, ColorMode::None)
+}
+
+#[test]
+fn test_row_wrap_only_note_name() {
+    // [utest -> req~cell-view.row-lines-columns~1] row_wrap = ["file.name"]: 名前は折り返して全部見え、desc は1行のまま … で終わる。短い名前の行は1行の高さ。
+    let name = long_name(70);
+    let (_t, a) = boot_wrap(
+        "rw_name",
+        &name,
+        "row_extra_lines = 2\nrow_wrap = [\"file.name\"]\n",
+    );
+    let l = lines(&a);
+    let y = line_of(&l, &name[..20]);
+    assert!(l[y].contains("abcdefghijklmnopqrs…"), "{}", l.join("\n"));
+    assert!(!l[y + 1].contains("ABCDEFGHIJ"), "{}", l.join("\n"));
+    assert!(l[y + 2].contains(&name[58..]), "{}", l.join("\n"));
+    // 短い名前で長い desc の行(b)は1行: すぐ下が c。
+    assert!(l[y + 3].contains("v2"), "{}", l.join("\n"));
+    assert!(l[y + 4].contains("v3"), "{}", l.join("\n"));
+}
+
+#[test]
+fn test_row_wrap_only_value_column() {
+    // [utest -> req~cell-view.row-lines-columns~1] row_wrap = ["desc"]: desc は3行に折り返し、名前は1行のまま … で終わる。
+    let name = long_name(70);
+    let (_t, a) = boot_wrap(
+        "rw_desc",
+        &name,
+        "row_extra_lines = 2\nrow_wrap = [\"desc\"]\n",
+    );
+    let l = lines(&a);
+    let y = line_of(&l, &name[..20]);
+    assert!(l[y].contains('…'), "{}", l.join("\n"));
+    assert!(l[y].contains("abcdefghijklmnopqrst"), "{}", l.join("\n"));
+    assert!(
+        l[y + 1].contains("ABCDEFGHIJKLMNOPQRST"),
+        "{}",
+        l.join("\n")
+    );
+    assert!(l[y + 2].contains("0123456789"), "{}", l.join("\n"));
+    assert!(!l[y + 1].contains(&name[29..40]), "{}", l.join("\n"));
+}
+
+#[test]
+fn test_row_wrap_unset_wraps_all() {
+    // [utest -> req~cell-view.row-lines-columns~1] row_wrap を書かない・空の並びでは、名前も値の列も折り返す。
+    let name = long_name(70);
+    for extra in [
+        "row_extra_lines = 2\n",
+        "row_extra_lines = 2\nrow_wrap = []\n",
+    ] {
+        let (_t, a) = boot_wrap("rw_all", &name, extra);
+        let l = lines(&a);
+        let y = line_of(&l, &name[..20]);
+        assert!(l[y + 1].contains(&name[29..40]), "{}", l.join("\n"));
+        assert!(
+            l[y + 1].contains("ABCDEFGHIJKLMNOPQRST"),
+            "{}",
+            l.join("\n")
+        );
+    }
+}

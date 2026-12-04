@@ -696,6 +696,20 @@ note_name = '^\d{8}_'
 
 With `note_path = "name"`, this shows `20261015_report.md` as `report`; `note_name = '^(?P<name>.+)_v\d+$'` shows `plan_v3.md` as `plan`.
 
+### `display.row_wrap`
+
+- Type: `list of strings (column names)`
+- Default: `[]`
+- Scope: global, workspace, table, view
+
+Which columns wrap when rows grow (`display.row_extra_lines` is 1 or more). Only the listed columns wrap and set the row height; every other column stays on one line, however long, and is cut with `…`. Name a column as the view does (`description`, `formula.left` and so on; a leading `note.` makes no difference), and use `file.name` for the note column on the left. `[]` (the default) wraps every column. A name that is not a column of the table does nothing. A value that is not a list of strings is warned about and ignored.
+
+```toml
+[display]
+row_extra_lines = 2
+row_wrap = ["file.name", "description"]
+```
+
 ### `display.note_path`
 
 - Type: `string ("common", "name", "full" or "off")`
@@ -978,6 +992,21 @@ With `false` (the default) every key works as before. The added keys are in [key
 ```toml
 [keys]
 vim = true
+```
+
+### `keys.base`
+
+- Type: `string (version, such as "0.9")`
+- Default: none
+- Scope: global only
+
+Keeps the default keys of a version you are used to. Default keys can change between versions; with `base = "0.9"`, mdgrid uses the default keys of 0.9 even after you update, so your hands keep working. `"0.9.3"` means the same as `"0.9"` (default keys only change in minor versions). Actions added after that version still get their default key when it doesn't clash with the keys of that version; when it clashes, the action stays in the palette and help without a key. Keys you write under `[keys.<mode>]` take effect first. A version newer than the one you run, or a value that is not a version, is ignored with a one-line warning; a version older than 0.8 (the first one in the key ledger) works like 0.8.
+
+When you start a version whose default keys changed, mdgrid shows the changes once and how to write this line ([keys.md](keys.md#key_changes)); `:key_changes` in the palette shows every change.
+
+```toml
+[keys]
+base = "0.9"
 ```
 
 ## `[search]` — searching across tables

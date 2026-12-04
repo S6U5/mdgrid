@@ -20,6 +20,7 @@ To rebind keys, add a `[keys.<mode>]` table to the config file and write `"key" 
 - You can bind an action only in a mode where it has a default key. One key can't do two things in the same mode, and a single key can't also be the first key of a sequence (`g` alongside `g g`). Remove the conflicting key with `"none"` first.
 - Each mode always keeps a way out (for example, `quit` or `palette` in `table`, `cancel` in `edit`). If your config would remove every key for it, mdgrid keeps the default keys and shows a warning.
 - Unknown modes, keys, and actions are skipped with a warning.
+- Default keys can change between versions (each change is listed in the `key_changes` window). To keep the defaults of a version you are used to, write `base = "0.9"` under `[keys]` (see [`keys.base`](config.md#keysbase)). Keys you write under `[keys.<mode>]` still take effect first, and actions added later get their key only when it doesn't clash.
 - Modes where you type text (`edit`, `palette`, `search`, `filter`, `settings_input`, `list_select`, `filter_input`) don't bind single letters by default and don't accept key sequences.
 - vim mode (`vim = true` under `[keys]`, see [`keys.vim`](config.md#keysvim)) adds the keys in the "vim mode" part of `table` and the `input_normal` mode. You rebind or remove them like any other key; without vim mode they are not there.
 
@@ -87,6 +88,11 @@ When you start mdgrid with `--pick`, `Enter` on a note row prints the marked row
 | `-` | `hide_column` | Hide the column |
 | `+` | `show_column` | Bring back the last hidden column |
 | `R` | `relation_map` | Open the relation map of the registered tables |
+| `V` | `screen_menu` | Open the screen type menu (the same as the button at the right of the header) |
+| `E` | `problems_only` | Show only the rows with problems, or all rows again (the same as clicking the problem count in the bottom band) |
+| `r` | `routine_runs` | Create the routine runs that are due, after confirming their names (the same as clicking the count in the bottom band) |
+| `I` | `ai_proposals` | List the AI proposals for rows of this table (the same as clicking the count in the bottom band) |
+| `t` | `column_type` | Choose the column type again (the same as clicking the type mark in the column header) |
 | `T` | `tree_view` | Open the tree view (when the table has a tree setting in the workspace marker) |
 | `C` | `gantt_view` | Open the gantt screen (when the workspace marker has a gantt setting, or the date columns can be inferred) |
 | `B` | `kanban_view` | Open the kanban screen (when the workspace marker has a kanban setting, or a status column can be inferred) |
@@ -396,6 +402,7 @@ The menu of actions for the selected cell (`x` or a right-click on a cell). It g
 | `Up` | `up` | Previous item |
 | `g g` | `top` | Go to the first item |
 | `G` | `bottom` | Go to the last item |
+| `?` | `help` | Show the help (closing it returns here) |
 
 Clicking an item runs it; clicking outside the menu just closes it. If the terminal is too small to show the menu, it doesn't open and a message explains why. After a key-sequence prefix such as `g`, `Esc` only cancels the prefix.
 
@@ -413,6 +420,7 @@ The value counts of the selected column (`%`). Each value is listed with its num
 | `Up` | `up` | Previous value |
 | `g g` | `top` | Go to the first value |
 | `G` | `bottom` | Go to the last value |
+| `?` | `help` | Show the help (closing it returns here) |
 
 Clicking a value shows only its rows; clicking outside just closes the window. If the terminal is too small to show it, it doesn't open and a message explains why. `Esc` in the `table` mode clears the filter again.
 
@@ -436,6 +444,7 @@ The sort window (`S`, or the **Sort** button in the view bar; it opens right bel
 | `Shift+Up` | `move_item_up` | Move the rule up |
 | `J` | `move_item_down` | Move the rule down |
 | `Shift+Down` | `move_item_down` | Move the rule down |
+| `?` | `help` | Show the help (closing it returns here) |
 
 Clicking a line does what `Enter` does, and clicking the `×` at the right end of a rule removes it; clicking outside closes the window.
 
@@ -455,6 +464,8 @@ The table list (`w`, `:workspace_drawer`, or the table name in the header breadc
 | `Up` | `up` | Previous line |
 | `g g` | `top` | First line |
 | `G` | `bottom` | Last line |
+| `?` | `help` | Show the help (closing it returns here) |
+| `W` | `workspace_switch` | Close the table list and open the workspace switcher (the same as clicking the scope name in the breadcrumb) |
 
 Clicking a line does what `Enter` does; clicking outside the list (including the table name in the header breadcrumb) closes it. Clicking the scope name in the header breadcrumb closes it and opens the switch list.
 
@@ -480,6 +491,7 @@ The filter window (`|`, or the **Filter** button in the view bar; it opens right
 | `Left` | `left` | Previous field of the condition |
 | `l` | `right` | Next field of the condition |
 | `Right` | `right` | Next field of the condition |
+| `?` | `help` | Show the help (closing it returns here) |
 
 Clicking a line does what `Enter` does (in the value list, it checks the value, and **[ OK ]** confirms); clicking the `×` at the right of a condition removes it. The keys of the current step are on the bottom edge of the window and can be clicked. Clicking outside closes the window.
 
@@ -518,6 +530,10 @@ The mouse works too: click a table (in the list or its box on the map) to select
 | `W` | `workspace_switch` | Open the list of favorite workspaces to switch to (see `switch`) |
 | `:` | `palette` | The command palette (closing it returns to the relation map) |
 | `?` | `help` | Show help |
+| `V` | `screen_menu` | Open the screen type menu (the same as the button at the right of the header) |
+| `o` | `view_settings` | Go back to the table and open the view settings (the same as the settings button in the header) |
+| `w` | `workspace_drawer` | Go back to the table and open the table list (the same as clicking the table name in the breadcrumb) |
+| `Tab` | `next_section` | Move to the linked rows below and back; there, `j` `k` choose a row and `Enter` opens its note |
 
 Choosing **Table** in the screen type menu at the top right (**◇ Relation map ▾**) goes back to the table. The **⚙ Settings** button at the top right goes back to the table and opens the view settings.
 
@@ -534,6 +550,7 @@ The screen type menu (the **▦ Table ▾** button at the top right; on the rela
 | `Down` | `down` | Next line |
 | `k` | `up` | Previous line |
 | `Up` | `up` | Previous line |
+| `?` | `help` | Show the help (closing it returns here) |
 
 Clicking a line does what `Enter` does; clicking outside the menu (including the button) closes it.
 
@@ -550,6 +567,7 @@ The column type menu (CE-35): click the type mark of a column heading, or run `c
 | `Down` | `down` | Next line |
 | `k` | `up` | Previous line |
 | `Up` | `up` | Previous line |
+| `?` | `help` | Show the help (closing it returns here) |
 
 Clicking a line does what `Enter` does; clicking outside the menu closes it.
 
@@ -581,6 +599,10 @@ The mouse works too: click a folder to select it, click its `▾` or `▸` mark 
 | `W` | `workspace_switch` | Open the list of favorite workspaces to switch to (see `switch`) |
 | `:` | `palette` | Command palette (closing it returns to the tree) |
 | `?` | `help` | Show the help |
+| `V` | `screen_menu` | Open the screen type menu (the same as the button at the right of the header) |
+| `O` | `view_settings` | Go back to the table and open the view settings (the same as the settings button in the header) |
+| `w` | `workspace_drawer` | Go back to the table and open the table list (the same as clicking the table name in the breadcrumb) |
+| `a` | `new_note` | Create a note (the same as **+ New** in the header) |
 
 ## `gantt`
 
@@ -620,12 +642,18 @@ The mouse works too: click a row to select it, click the selected row again to m
 | `U` | `redo` | Redo |
 | `Ctrl+r` | `redo` | Redo |
 | `Ctrl+s` | `save` | Save |
+| `V` | `screen_menu` | Open the screen type menu (the same as the button at the right of the header) |
+| `o` | `view_settings` | Go back to the table and open the view settings (the same as the settings button in the header) |
+| `w` | `workspace_drawer` | Go back to the table and open the table list (the same as clicking the table name in the breadcrumb) |
+| `a` | `new_note` | Create a note (the same as **+ New** in the header) |
 
 ## `kanban`
 
 The kanban screen (`B`, `:kanban_view`, or **Kanban** in the screen type menu at the top right). It is offered on a table whose `[[table]]` in the workspace marker has `kanban = { column = "<column>" }`, or, without a setting, on a table with a column named status, state, stage, 状態, ステータス or 段階 (any case; a list column is never picked). See [Configuration](config.md). The rows of the current view become cards in lanes, one lane per value of the column. The lanes follow the allowed values of the column (`[rules.<column>] values`), then any other value in the order the rows show it, and last **(none)** for rows without a value; a value with no rows still gets an empty lane. Each lane header shows the value and the number of cards, and each card shows the row's name. When the lanes don't fit the width, the screen slides to keep the selected lane visible and marks the hidden side with `‹` or `›`. The selected card has `>`, and a card with pending changes has `*`.
 
 `H` and `L` move the selected card to the lane on the left or right: the row's value in the column becomes that lane's value, as a pending change like an edit in the table (`*`, and the unsaved count goes up). Nothing is written until you save; `Ctrl+s` goes back to the table and opens the review of the pending changes. `u` undoes a move. Cards are not moved into **(none)** (clear the value in the table), and nothing moves when mdgrid was opened with `--readonly` or the cell is read-only; the message line says why.
+
+After `H` or `L`, the moved card stays selected, so pressing the key again sends it further. `<` and `>` move the card the same way but keep you in the lane you moved it from, on the next card (the previous one when it was the last, or the empty lane), which is handy when you work through one lane from the top. If you prefer that for `H` and `L`, bind them to `move_card_left_stay` and `move_card_right_stay` under `[keys.kanban]`.
 
 The mouse works too: click a card to select it, click the selected card again to move to that row in the table, and click a lane header to select the lane. The wheel selects cards up and down; the horizontal wheel or shift+wheel moves between lanes.
 
@@ -653,6 +681,12 @@ The mouse works too: click a card to select it, click the selected card again to
 | `W` | `workspace_switch` | Open the list of favorite workspaces to switch to (see `switch`) |
 | `:` | `palette` | The command palette (closing it returns to the kanban) |
 | `?` | `help` | Show the help |
+| `V` | `screen_menu` | Open the screen type menu (the same as the button at the right of the header) |
+| `>` | `move_card_right_stay` | Move the card to the lane on the right and stay in this lane (the next card is selected) |
+| `<` | `move_card_left_stay` | Move the card to the lane on the left and stay in this lane (the next card is selected) |
+| `o` | `view_settings` | Go back to the table and open the view settings (the same as the settings button in the header) |
+| `w` | `workspace_drawer` | Go back to the table and open the table list (the same as clicking the table name in the breadcrumb) |
+| `a` | `new_note` | Create a note (the same as **+ New** in the header) |
 
 ## `chart`
 
@@ -699,6 +733,10 @@ The mouse works too: click an item to select it, and click the selected item aga
 | `W` | `workspace_switch` | Open the list of favorite workspaces to switch to (see `switch`) |
 | `:` | `palette` | The command palette (closing it returns to the chart) |
 | `?` | `help` | Show help |
+| `V` | `screen_menu` | Open the screen type menu (the same as the button at the right of the header) |
+| `o` | `view_settings` | Go back to the table and open the view settings (the same as the settings button in the header) |
+| `w` | `workspace_drawer` | Go back to the table and open the table list (the same as clicking the table name in the breadcrumb) |
+| `A` | `new_note` | Create a note (the same as **+ New** in the header) |
 
 ## `switch`
 
@@ -731,8 +769,25 @@ The list for switching workspaces (`W` on the table, relation map, tree, gantt, 
 | `7` | `choose_7` | Go to favorite 7 |
 | `8` | `choose_8` | Go to favorite 8 |
 | `9` | `choose_9` | Go to favorite 9 |
+| `?` | `help` | Show the help (closing it returns here) |
+| `w` | `workspace_drawer` | Close the switcher and open the table list (the same as clicking the table name in the breadcrumb) |
 
 While the list is open, the bottom band says that the digit keys (`0`-`9`) go to the numbered place, and shows `a` and `d` (the `a` and `d` on the bottom edge of the list can be clicked too). Pressing the number of the place you are in closes the list and tells you that you are already in that workspace. The key that opened the list (`W`) also closes it. Clicking a line does what `Enter` does; clicking outside the list closes it (clicking the table name in the header breadcrumb closes it and opens the drawer). Clicking the scope name in the header breadcrumb, or the **W ⇄** button at the right of the header (shown when you have favorites or have moved away from where you started; on a narrow terminal it is dropped before the settings button) opens it too.
+
+## `key_changes`
+
+The window that tells you which default keys changed. The first time you start a version whose default keys changed since the version you last used, it opens over the screen once and lists each change (mode, key, before → after) and how to keep the previous keys (`base = "<version>"` under `[keys]`; see [`keys.base`](config.md#keysbase)). It does not open on the very first start, in `--readonly`, when `[keys] base` is set, or when your config already sets every changed key. `:key_changes` in the palette opens the same window with every change in the ledger.
+
+| Key | Action | Description |
+|---|---|---|
+| `Enter` | `close` | Close the window |
+| `Esc` | `close` | Close the window |
+| `q` | `close` | Close the window |
+| `j` | `down` | Scroll down |
+| `Down` | `down` | Scroll down |
+| `k` | `up` | Scroll up |
+| `Up` | `up` | Scroll up |
+| `?` | `help` | Show the help |
 
 ## `input_normal`
 
@@ -805,6 +860,7 @@ Every action name you can write in the keys section of the config file. Each one
 - `hide_column` — hide the column
 - `show_column` — bring back the last hidden column
 - `relation_map` — switch between the table and the relation map
+- `screen_menu` — open the screen type menu (the button at the right of the header)
 - `toggle_tree` — fold or unfold the child rows of the selected row
 - `tree_view` — switch between the table and the tree view
 - `gantt_view` — switch between the table and the gantt screen
@@ -818,6 +874,8 @@ Every action name you can write in the keys section of the config file. Each one
 - `kanban_view` — switch between the table and the kanban screen
 - `move_card_left` — move the kanban card to the lane on the left (rewrites the status)
 - `move_card_right` — move the kanban card to the lane on the right (rewrites the status)
+- `move_card_left_stay` — move the kanban card to the lane on the left and stay in the lane it came from
+- `move_card_right_stay` — move the kanban card to the lane on the right and stay in the lane it came from
 - `chart_view` — switch between the table and the chart screen
 - `chart_kind_next` — next chart kind (bar → stacked → line → scatter → heatmap)
 - `chart_kind_prev` — previous chart kind
@@ -948,13 +1006,17 @@ Every action name you can write in the keys section of the config file. Each one
 - `change_to_end` — change to the end (vim mode)
 - `change_line` — change the whole text (vim mode)
 
+- `problems_only` — show only the rows with problems, or all rows again (also by clicking the problem count in the bottom band)
+- `routine_runs` — read the routine table again, list the routine runs that are due (including ones you left earlier that day) and create their notes after you confirm (only when a table of the scope has `runs` in its marker, and not when read-only; also by clicking the count in the bottom band; see [config.md](config.md#overrides-per-workspace-table-and-view))
+- `ai_proposals` — list the AI proposals for rows of this table (left in the ledger's `.mdgrid/proposals/` by `--apply … --propose`) and take one (as pending changes) or discard it (delete the proposal file). Shown only when there are proposals and mdgrid is not read-only; clicking the count in the bottom band does the same
+- `column_type` — choose the column type again (the type mark in a column header and the action menu do the same)
+
 ### Palette-only commands
 
 These commands have no key and can't be bound in the config file. Run them from the command palette.
 
 - `export_base` — write mdgrid's views to a new `.base` file under a name you choose (existing `.base` files are never overwritten)
 - `import_base` — pick a `.base` file and import one of its views as an mdgrid view
-- `problems_only` — show only the rows with problems, or all rows again (also by clicking the problem count in the bottom band)
 - `open_place` — list the registered tables (`places.toml`) and open the one you pick
 - `register_place` — register the current table under a name and a group
 - `save_session` — save what you see now (table, view, filters, sort, columns) as a named session in `sessions.toml`; open it later with `mdgrid -s <name>`. If the name exists, it asks before replacing
@@ -970,6 +1032,5 @@ These commands have no key and can't be bound in the config file. Run them from 
 - `across_search` — search every table in the workspace for a word and open the table of the row you pick (only with `across = true` under `[search]`; see [config.md](config.md#searchacross))
 - `stack_add` — pick a table of the current scope and stack it below the current table (up to 4)
 - `page_save` — name the stacked arrangement (tables, views, height ratios) and save it as a page of the current workspace
-- `ai_proposals` — list the AI proposals for rows of this table (left in the ledger's `.mdgrid/proposals/` by `--apply … --propose`) and take one (as pending changes) or discard it (delete the proposal file). Shown only when there are proposals and mdgrid is not read-only; clicking the count in the bottom band does the same
+- `key_changes` — list every change to the default keys, by version, and how to keep an earlier version's keys
 - `ai_ask` — send the selected rows (or the rows of the current view) and the request you type to the command in `ask.command`, and turn the changes in its reply into an AI proposal (shown only when `ask.command` is set and mdgrid is not read-only; [config.md](config.md#askcommand))
-- `routine_runs` — read the routine table again, list the routine runs that are due (including ones you left earlier that day) and create their notes after you confirm (only when a table of the scope has `runs` in its marker, and not when read-only; also by clicking the count in the bottom band; see [config.md](config.md#overrides-per-workspace-table-and-view))

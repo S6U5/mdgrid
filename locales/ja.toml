@@ -865,6 +865,9 @@ RebindNotInMode = "設定の `{0}` の動作 `{1}` は{2}のモードでは使�
 RebindSameKey = "設定の {0} は{1}のモードの同じキー `{2}` に2つの動作を当てるので、どれも無視した(SR-16)"
 ## {2} はぶつかるキー、{3} はその動作の名前。
 RebindPrefixClash = "設定の `{0}` は{1}のモードのキー `{2}`({3})と前置きが重なるので無視した(SR-16。先に \"none\" で外す)"
+KeysBaseUnreadable = "設定の `keys.base` の版 \"{0}\" を読めないので、今の版の既定のキーで動く(\"0.9\" の形で書く)"
+KeysBaseNewer = "設定の `keys.base` の版 \"{0}\" は今の版({1})より新しいので、今の版の既定のキーで動く"
+KeysBaseTooOld = "設定の `keys.base` の版 \"{0}\" は台帳の最初の版({1})より前なので、{1} の既定のキーで動く"
 
 # ---- ui/help: ヘルプとパレット(SR-5・SR-14・NV-7) ----
 HelpNow = " 今押せるキー({0})"
@@ -1648,7 +1651,9 @@ SwitchAlreadyHere = "{0} は今いるワークスペース"
 SwitchAddHere = "+ {0} をお気に入りに入れる"
 SwitchRemoveFavOnly = "外せるのはお気に入りの行だけ"
 ModeSwitch = "ワークスペースの切り替え"
+ModeKeyChanges = "キーの変更"
 SecInSwitch = "切り替えの一覧の中"
+SecInKeyChanges = "キーの変更の窓の中"
 
 # ---- workspace: ワークスペース(WS-1〜WS-7) ----
 ## {0} はファイル、{1} は行(無ければ空)、{2} は TOML の誤り(英語のまま)。
@@ -1870,7 +1875,7 @@ ModeTree = "木"
 SecInTree = "木の中"
 ScreenTree = "木"
 KeyTreeView = "表と木を切り替える"
-KeyTreeRun = "フォルダを開く・閉じる / 行を表で見る"
+KeyTreeRun = "フォルダを開閉・行を表で見る"
 KeyTreeToggle = "フォルダを開く・閉じる"
 KeyTreeIn = "フォルダを開く / 行の欄へ"
 KeyTreeOut = "フォルダを閉じる / フォルダの欄へ"
@@ -1960,6 +1965,8 @@ ModeKanban = "カンバン"
 SecInKanban = "カンバンの中"
 ScreenKanban = "カンバン"
 KeyKanbanView = "表とカンバンを切り替える"
+KeyScreenMenu = "画面の型を選ぶ"
+KeyRelLinkedFocus = "つながった行の欄へ移る・戻る"
 KeyKanbanRun = "表でこの行を見る"
 KeyKanbanNext = "次の札"
 KeyKanbanPrev = "前の札"
@@ -1967,6 +1974,17 @@ KeyKanbanLeft = "左のレーンへ"
 KeyKanbanRight = "右のレーンへ"
 KeyMoveCardLeft = "札を左のレーンへ動かす(状態の値を書き換える)"
 KeyMoveCardRight = "札を右のレーンへ動かす(状態の値を書き換える)"
+KeyMoveCardLeftStay = "札を左のレーンへ動かし、元のレーンに残る"
+KeyMoveCardRightStay = "札を右のレーンへ動かし、元のレーンに残る"
+KeyMoveCardPair = "札を動かす"
+CmdKeyChanges = "既定のキーの変更を見る"
+KeyChangesTitle = "既定のキーの変更"
+KeyChangesTitleSince = "既定のキーが変わった({0} → {1})"
+KeyChangesVersion = "{0} で変わったキー"
+KeyChangesNone = "(なし)"
+KeyChangesEmpty = "まだ変わったキーはない"
+KeyChangesHowBack = "前の版のキーのまま使うには、設定の [keys] に base = \"{0}\" と書く"
+KeyChangesHowBackAny = "前の版のキーのまま使うには、設定の [keys] に base = \"<その版>\" と書く"
 CmdKanbanView = "カンバンを開く"
 ## {0} は状態の列。
 KanbanTitle = "カンバン: {0}"
@@ -2084,7 +2102,7 @@ KeyChartNext = "次の項目"
 KeyChartPrev = "前の項目"
 KeyChartRight = "右の項目"
 KeyChartLeft = "左の項目"
-KeyChartKindNext = "次の種類(棒 → 積み上げ棒 → 折れ線 → 散布図 → ヒートマップ)"
+KeyChartKindNext = "グラフの種類を次へ"
 KeyChartKindPrev = "前の種類"
 KeyChartX = "分ける列を次へ"
 KeyChartY = "値を次へ(件数 → 数の列)"
@@ -2320,6 +2338,7 @@ CfgDisplayTopPadding = "ヘッダーの上の余白の行の数: 0・0.5・1・1
 ## 設定の項目 `display.row_extra_lines` の説明(行の区切りは --print-config のコメントの行)。
 CfgDisplayRowExtraLines = "表の行を伸ばす行の数: 長い値や改行のある値は列の幅で折り返し、行を最大で「1 + この数」の行の高さまで伸ばす(行ごとに要るだけの高さ)。入りきらない分は最後に …。0 ならどの行も1行で、改行は …⏎ で示す。ほかの値は警告して既定にする。"
 ## 設定の項目 `display.note_path` の説明(行の区切りは --print-config のコメントの行)。
+CfgDisplayRowWrap = "行を伸ばすとき(row_extra_lines)に折り返す列: 並べた列だけが折り返して行の高さを決め、ほかの列は1行のまま … で切る。file.name は左のノートの欄。[](既定)は全部の列が折り返す。文字列の並びでない値は警告して使わない。"
 CfgDisplayNotePath = "左のノートの欄の出し方: \"common\" は全部の行に共通のフォルダを除き、\"name\" は名前だけ、\"full\" は根からのパス、\"off\" は名前を出さない(行の印だけ)。ほかの値は警告して既定にする。"
 ## 設定の項目 `display.tab_wrap` の説明(行の区切りは --print-config のコメントの行)。
 CfgDisplayTabWrap = "ビューのタブがビューの帯の行に入らないとき、タブを全部、検索の欄とボタンの行の下に要る行の数だけ並べ、全部のタブを見せる(足した行のぶん表は下がる)。false なら1行のままで、狭い画面では今のでないタブを省く。"
@@ -2345,9 +2364,10 @@ CfgAskCommand = "「AI に頼む」で選んだ行の値と頼みの文を標準
 ## 設定の項目 `new_note` の説明(行の区切りは --print-config のコメントの行)。
 CfgNewNote = "表から新しいノートを作るときの決まり。mode(\"form\" は全部の欄を並べた窓、\"editor\" は作ってすぐエディタで開く)・folder(開いたフォルダからの相対)・name(名前の雛形)・name_head(\"show\" は雛形を埋めた文字を名前の欄に入れて出す、\"hide\" は欄に出さずに打った名前の前に付ける)・ask(窓に出す列。既定は見えている列)・required(空では作らない列)・hidden(欄を出さずに値だけ入れる列)・body(本文の雛形のファイル)・[new_note.set](列 = 値)。雛形には {date}・{date+7}・{date:YYYY/MM/DD}・{time}・{now}・{weekday}・{name}・{folder} を書ける。ビューの絞り込みの値が先。この表は1つの項目で、狭い範囲に書けば丸ごと代わる。"
 ## 設定の項目 `keys` の説明(行の区切りは --print-config のコメントの行)。
-CfgKeys = "モードごとのキーの割り当て直し。[keys.<モード>] の下に キー = 動作の名前。\"none\" でそのキーを外す。モードは table・edit・review・quit・help・palette・search・filter・detail・settings・settings_input・chips・list_select・menu・freq・sorts・relations・drawer・filter_window・filter_input・screen_menu・column_type・tree・gantt・kanban・chart・notice・switch・input_normal(vim モード)。動作の名前はコマンドのパレット(:)に出る。"
+CfgKeys = "モードごとのキーの割り当て直し。[keys.<モード>] の下に キー = 動作の名前。\"none\" でそのキーを外す。モードは table・edit・review・quit・help・palette・search・filter・detail・settings・settings_input・chips・list_select・menu・freq・sorts・relations・drawer・filter_window・filter_input・screen_menu・column_type・tree・gantt・kanban・chart・notice・switch・key_changes・input_normal(vim モード)。動作の名前はコマンドのパレット(:)に出る。"
 ## 設定の項目 `keys.vim` の説明(行の区切りは --print-config のコメントの行)。
 CfgKeysVim = "vim モード。入力の欄を挿入のモードで始め、Esc でノーマルのモードにする(h l 0 $ w b e・i a I A・x X dw db d$ D dd・cw c$ C cc・u)。表には dd(ノートを消す)・p(y・Y で写した値を入れる)・.(直前の値をもう一度)を足す。false ではキーを今のまま変えない。"
+CfgKeysBase = "既定のキーの版。\"0.9\" と書くと、0.9 の既定のキーで動き、既定のキーが版で変わっても慣れたキーのまま使える。その版より後に足した操作は、キーがぶつからなければ今の既定のキーで、ぶつかればパレットとヘルプから使える。[keys.<モード>] に書いたキーはこれより先に効く。"
 ## 設定の項目 `search.across` の説明(行の区切りは --print-config のコメントの行)。
 CfgSearchAcross = "コマンドのパレットに「ワークスペースを横断して探す」を足す。今のワークスペース(か登録した表)の全部の表の全部の行から語を探し、当たった行を表ごとに並べる。false(既定)ではパレットは今のまま。"
 ## 設定の項目 `templates` の説明(行の区切りは --print-config のコメントの行)。

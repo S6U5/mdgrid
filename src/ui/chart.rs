@@ -2501,6 +2501,7 @@ pub(crate) fn render(app: &App, w: usize, h: usize) -> Vec<Line<'static>> {
     super::screen_menu::overlay(app, &mut lines, w);
     // workspace.switch-open: お気に入りのワークスペースの切り替えの一覧。
     super::switch::overlay(app, &mut lines, w);
+    super::key_notice::overlay(app, &mut lines, w);
     // パレット(グラフから開いたとき)。
     if app.mode == Mode::Palette {
         super::help::palette_overlay(app, &mut lines, w);
