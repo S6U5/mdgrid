@@ -37,6 +37,14 @@ pub(crate) struct Same {
     pub list: bool,
 }
 
+/// navigation.filter-stack: 段として戻せる絞り込み(検索の語・同じ値の絞り込み・問題のある行だけ)。
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct Narrow {
+    filter: Option<String>,
+    same: Vec<Same>,
+    only_problems: bool,
+}
+
 /// smartcase の一致(NV-1): 語に大文字があれば区別し、無ければ区別しない。空の語は一致しない。
 pub(crate) fn matches(query: &str, text: &str) -> bool {
     if query.is_empty() {
@@ -179,6 +187,7 @@ impl App {
             Action::Escape => self.escape(),
             Action::HighlightSame => self.highlight_same(),
             Action::FilterSame => self.filter_same(),
+            Action::FilterBack => self.filter_back(),
             _ => return false,
         }
         true
@@ -206,6 +215,42 @@ impl App {
             self.search = None;
             self.same_mark = None;
         }
+    }
+
+    /// navigation.filter-stack: 今の絞り込みの段。
+    pub(crate) fn narrow_now(&self) -> Narrow {
+        Narrow {
+            filter: self.filter.clone(),
+            same: self.same.clone(),
+            only_problems: self.only_problems,
+        }
+    }
+
+    /// navigation.filter-stack: 前に数えたときから絞り込みが変わっていれば、前の絞り込みを戻す先に積む。
+    /// 検索の欄で打っている途中は数えず、確定か取り消しで欄を閉じたときに1段にする。
+    pub(crate) fn track_narrow(&mut self) {
+        if self.mode == Mode::Filter {
+            return;
+        }
+        let now = self.narrow_now();
+        if now != self.narrow_settled {
+            let before = std::mem::replace(&mut self.narrow_settled, now);
+            self.narrow_back.push(before);
+        }
+    }
+
+    /// `Ctrl+o`(navigation.filter-stack): 絞り込みを1段前に戻す。戻す段が無ければ知らせる。
+    fn filter_back(&mut self) {
+        let Some(before) = self.narrow_back.pop() else {
+            self.message = Some(Msg::FilterBackNone.into());
+            return;
+        };
+        self.filter = before.filter.clone();
+        self.same = before.same.clone();
+        self.only_problems = before.only_problems;
+        self.narrow_settled = before;
+        self.relayout();
+        self.message = Some(Msg::FilterBackDone.fill(&[&self.narrow_back.len()]));
     }
 
     /// 絞り込み・並べ替えを変えたら、直した行を留めるのをやめて組み立て直す(NV-12)。

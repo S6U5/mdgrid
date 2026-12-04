@@ -112,6 +112,7 @@ mdgrid の既定のキーの割り当てを、モードごとに並べる。設�
 | `\` | `quick_filter` | 検索: 語を含む行だけにする(表の上の検索の欄) |
 | `*` | `highlight_same` | 選んだセルと同じ値の行を強調する |
 | `,` | `filter_same` | 選んだセルと同じ値の行だけにする |
+| `Ctrl+o` | `filter_back` | 絞り込み(検索の語・同じ値・問題のある行だけ)を1段前に戻す。Esc で解いたあとも戻せる |
 | `!` | `next_problem` | 次の問題(列の型か決まり `[rules]` に合わない値)へ跳ぶ。理由は下の行に出る |
 | `@` | `prev_problem` | 前の問題へ跳ぶ |
 | `%` | `frequency` | 選んだ列の値ごとの行の数を出し、選んだ値の行だけにする |
@@ -911,6 +912,7 @@ vim モード(`[keys]` の `vim = true`)の入力の欄のノーマルのモー�
 - `quick_filter` — 検索: 語を含む行だけにする
 - `highlight_same` — 同じ値の行を強調する
 - `filter_same` — 同じ値の行だけにする
+- `filter_back` — 絞り込みを1段前に戻す
 - `next_problem` — 次の問題へ跳ぶ
 - `prev_problem` — 前の問題へ跳ぶ
 - `frequency` — 列の頻度表を出す

@@ -95,6 +95,8 @@ mod test_examples;
 mod test_expr;
 #[path = "test_features_page.rs"]
 mod test_features_page;
+#[path = "test_filter_regex_e2e.rs"]
+mod test_filter_regex_e2e;
 #[path = "test_flow_frontmatter.rs"]
 mod test_flow_frontmatter;
 #[path = "test_formula_mark.rs"]

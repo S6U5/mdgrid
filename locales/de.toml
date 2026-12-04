@@ -2450,3 +2450,20 @@ RsnPageNoTable = "die Tabelle {0} ist nicht im Workspace, daher übersprungen (T
 RsnPageEmpty = "Seite {0} hat keine Tabelle zum Öffnen und wird nicht verwendet"
 ## When "Stack a table below" is chosen while picking with `--pick`.
 StackPick = "mit --pick werden keine Tabellen gestapelt (es wählt aus einer Tabelle und endet)"
+
+# ---- 正規表現の置き換え(cell-edit.regex-replace)と絞り込みの段(navigation.filter-stack) ----
+KeyFilterBack = "Einen Filterschritt zurück"
+FilterBackNone = "kein Filterschritt zum Zurückgehen"
+FilterBackDone = "einen Filterschritt zurück ({0} weitere)"
+## `FilterBackDone` の英語の単数(数が 1 のとき。`Msg::fill` が選ぶ)。
+FilterBackDoneOne = "einen Filterschritt zurück ({0} weiterer)"
+CmdRegexReplace = "Mit regulärem Ausdruck ersetzen"
+AskRegexFind = "Regulärer Ausdruck für {0}: "
+AskRegexTo = "{0} ersetzen durch ($1 für Gruppen): "
+RegexComputed = "berechnete Spalten können nicht ersetzt werden"
+RegexEmpty = "einen regulären Ausdruck eingeben"
+RegexBad = "regulärer Ausdruck nicht lesbar: {0}"
+RegexNoHit = "kein Wert passt zu {0}"
+RegexReplaced = "{0} in {1} Zeilen ersetzt (mit Strg+S speichern)"
+## `RegexReplaced` の英語の単数(数が 1 のとき。`Msg::fill` が選ぶ)。
+RegexReplacedOne = "{0} in {1} Zeile ersetzt (mit Strg+S speichern)"

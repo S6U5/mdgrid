@@ -248,6 +248,13 @@ wait = { en = "same value", ja = "同じ値" }
 text = { en = ", keeps the rows whose value equals the selected cell; * only highlights them.", ja = ", で選んだセルと同じ値の行だけにする。* は強調だけ。" }
 
 [[shot]]
+id = "filter-back"
+title = { en = "Go back one filter step", ja = "絞り込みを1段戻す" }
+keys = ["\\", "text:booking", "Enter", ",", "C-o"]
+wait = { en = "went back one filter step", ja = "1段戻した" }
+text = { en = "Search, same value and problem rows stack up. Ctrl+O goes back one step at a time, even after Esc cleared them.", ja = "検索・同じ値・問題のある行の絞り込みは重なる。Ctrl+O で1段ずつ戻る。Esc で解いたあとも戻せる。" }
+
+[[shot]]
 id = "sort-column"
 title = { en = "Sort by a column", ja = "列で並べ替える" }
 keys = ["l", "l", "l", "s"]
@@ -354,6 +361,13 @@ title = { en = "Set a value on several rows", ja = "複数の行にまとめて�
 keys = ["Space", "Space", "Space", "k", "Enter"]
 wait = { en = "bulk 3 rows", ja = "一括 3行" }
 text = { en = "With rows marked, the edit applies to all of them. Rows that cannot take the value are skipped and counted.", ja = "印を付けた行に同じ値を入れる。入れられない行は飛ばし、数と理由を出す。" }
+
+[[shot]]
+id = "regex-replace"
+title = { en = "Replace with a regex", ja = "正規表現で置き換える" }
+keys = ["Space", "Space", "Space", ":", "text:regex_replace", "Enter", "text:^todo$", "Enter", "text:backlog", "Enter"]
+wait = { en = "replaced", ja = "置き換えた" }
+text = { en = "The marked rows of the column are rewritten by a regex; $1 brings back a group. Rows it cannot change are skipped and counted.", ja = "印を付けた行のその列の値を正規表現で書き換える。$1 で組を戻せる。変えられない行は飛ばし、数と理由を出す。" }
 
 [[shot]]
 id = "bulk-tags"

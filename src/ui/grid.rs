@@ -1154,6 +1154,9 @@ impl App {
         self.sort = None;
         self.same.clear();
         self.same_mark = None;
+        // navigation.filter-stack: 同じ値の絞り込みはビューごとなので、戻す段もビューを替えたら捨てる。
+        self.narrow_back.clear();
+        self.narrow_settled = self.narrow_now();
         self.marked.clear();
         self.anchor = None;
         self.stay.clear();

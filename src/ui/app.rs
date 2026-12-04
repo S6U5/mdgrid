@@ -192,6 +192,10 @@ pub struct App {
     pub(crate) same_mark: Option<(String, String)>,
     /// NV-30: 問題(CV-9)のある行だけに絞る。
     pub(crate) only_problems: bool,
+    /// navigation.filter-stack: 絞り込みの段(検索の語・同じ値・問題のある行だけ)の、戻す先の並び(古い順)と、
+    /// 最後に段として数えた今の絞り込み。
+    pub(crate) narrow_back: Vec<super::nav::Narrow>,
+    pub(crate) narrow_settled: super::nav::Narrow,
     /// 名前の条件と式の絞り込み(condition・navigation.expr-filter。conds.rs)。
     pub(crate) cond: super::conds::CondState,
     /// 通知の欄(notice。notices.rs)。
@@ -452,6 +456,8 @@ impl App {
             same: Vec::new(),
             same_mark: None,
             only_problems: false,
+            narrow_back: Vec::new(),
+            narrow_settled: Default::default(),
             cond: Default::default(),
             notice: Default::default(),
             notify: Default::default(),
@@ -1055,6 +1061,8 @@ impl App {
             // KB-4: カンバンの画面では、札を動かした・取り消したあとに組み直す(札は動かした先のレーンで選んだまま)。
             self.rebuild_kanban();
         }
+        // navigation.filter-stack: 動作で絞り込みが変わったら1段に数える。
+        self.track_narrow();
         // TR-2・GA-1・KB-1: 行の無かった表に行ができたら(新しいノートを作ったあとなど)、画面の型の設定の列を
         // 確かめる。動作の知らせのあとに警告を足すので、知らせに上書きされない。
         self.check_screen_columns();
@@ -1250,6 +1258,7 @@ impl App {
             Action::StarterNew => self.start_starter_new(),
             // ---- キーの名前の変更と削除(native_io.rs。CE-29) ----
             Action::RenameKey => self.start_rename_key(),
+            Action::RegexReplace => self.start_regex_replace(),
             // CE-35: 列の型を選び直す窓。
             Action::ColumnType => self.open_type_menu(),
             // ---- vim モードの写した値を入れる・直前の値をもう一度(vim.rs。screen.vim-paste・screen.vim-repeat) ----
@@ -1674,6 +1683,8 @@ impl App {
         if std::mem::take(&mut self.regrid) {
             self.refresh();
         }
+        // navigation.filter-stack: マウスで絞り込みが変わったときも1段に数える。
+        self.track_narrow();
         self.scroll_into_view();
     }
 

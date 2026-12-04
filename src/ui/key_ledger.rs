@@ -147,6 +147,8 @@ pub const LEDGER: &[Change] = &[
     added(Version(0, 11), Mode::Detail, "Right", Action::NextNote),
     added(Version(0, 11), Mode::Detail, "h", Action::PrevNote),
     added(Version(0, 11), Mode::Detail, "Left", Action::PrevNote),
+    // navigation.filter-stack: 絞り込みを1段戻す(空いていたキー)。
+    added(Version(0, 11), Mode::Table, "Ctrl+o", Action::FilterBack),
 ];
 
 /// `base` の版の既定のキー。
