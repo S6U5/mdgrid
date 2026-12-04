@@ -31,6 +31,9 @@ Scenario file (TOML needs Python 3.11+; JSON with the same keys works on older P
     ready = "text"          # optional: overrides [app].ready for this shot
     text = "Explanation shown under the screenshot."
 
+With --png, each shot is also written as <id>.png (rendered from the SVG by a headless browser:
+node with the playwright package), for showing a screen where an SVG cannot go.
+
 Output: <out>/<lang>/images/<id>.svg and <id>.txt, plus <out>/<lang>/shots.md (a gallery for
 checking). The manual's chapters are written by hand (or by an agent) and link to images/<id>.svg.
 
@@ -55,6 +58,7 @@ import select
 import shutil
 import signal
 import struct
+import subprocess
 import sys
 import tempfile
 import termios
@@ -728,6 +732,47 @@ def base_env(isolate, extra, tmp):
     return env
 
 
+PNG_JS = """
+const { chromium } = require('playwright');
+(async () => {
+  const [svg, png, scale] = process.argv.slice(1);
+  const b = await chromium.launch();
+  const p = await b.newPage({ deviceScaleFactor: Number(scale) });
+  await p.goto('file://' + svg);
+  await (await p.$('svg')).screenshot({ path: png });
+  await b.close();
+})().catch((e) => { console.error(String(e)); process.exit(1); });
+"""
+
+
+def to_png(svg_path, png_path, scale):
+    """Render one SVG to a PNG with a headless browser (node + playwright).
+
+    The SVG stays the output the manual uses; the PNG is for showing a screen where an SVG
+    cannot go (a chat, an issue). The script itself needs only the standard library, so the
+    browser is looked up when --png is given, and its absence is an error for that shot."""
+    node = shutil.which("node")
+    if not node:
+        raise RuntimeError(
+            "--png needs node with the playwright package (node not found)"
+        )
+    r = subprocess.run(
+        [
+            node,
+            "-e",
+            PNG_JS,
+            os.path.abspath(svg_path),
+            os.path.abspath(png_path),
+            str(scale),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if r.returncode != 0:
+        raise RuntimeError("--png failed: " + (r.stderr.strip() or r.stdout.strip()))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("scenarios")
@@ -740,6 +785,17 @@ def main():
         default=[],
         metavar="KEY=VALUE",
         help="extra environment for the app (repeatable), e.g. --env LANG=en_US.UTF-8",
+    )
+    ap.add_argument(
+        "--png",
+        action="store_true",
+        help="also write <id>.png next to each <id>.svg (needs node with playwright)",
+    )
+    ap.add_argument(
+        "--scale",
+        type=float,
+        default=2,
+        help="pixel ratio of the PNG (default 2)",
     )
     a = ap.parse_args()
     cli_env = dict(e.split("=", 1) for e in a.env)
@@ -785,6 +841,12 @@ def main():
                 os.path.join(images, shot["id"] + ".svg"), "w", encoding="utf-8"
             ) as f:
                 f.write(child.screen.svg())
+            if a.png:
+                to_png(
+                    os.path.join(images, shot["id"] + ".svg"),
+                    os.path.join(images, shot["id"] + ".png"),
+                    a.scale,
+                )
             with open(
                 os.path.join(images, shot["id"] + ".txt"), "w", encoding="utf-8"
             ) as f:

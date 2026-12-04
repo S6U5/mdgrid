@@ -115,6 +115,9 @@ fn test_ce_34_refuses_bad_names_and_pending_rows() {
 
 #[test]
 fn test_ce_34_refuses_unsafe_note() {
+    if mdgrid::testkit::skip_without_permissions("test_ce_34_refuses_unsafe_note") {
+        return;
+    }
     // [utest -> req~cell-edit.rename-note-refuse-unsafe~2] 読むだけのノート(書き込めない権限。write-back.refuse-unsafe-notes)の行でノートの名前を変える → 断り、理由が出て、ファイルの名前もバイトもそのまま。
     let (t, a0) = make("ce34u", &[("固定.md", "---\na: 1\n---\n")]);
     drop(a0);

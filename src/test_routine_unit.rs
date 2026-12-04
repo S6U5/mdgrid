@@ -488,6 +488,10 @@ fn set_mode(p: &Path, mode: u32) {
 #[cfg(unix)]
 #[test]
 fn test_routine_unwritable_folder_fails_and_retries() {
+    if crate::testkit::skip_without_permissions("test_routine_unwritable_folder_fails_and_retries")
+    {
+        return;
+    }
     // [utest -> req~routine.fail~1] 書けない `Runs/` の回は、フォルダを含む1行を出して記録せず、書けるようにすると次に作る。
     // 前提: Unix の許可(CI の ubuntu と macOS の test で回る。root では書けてしまう)。
     let l = Ledger::new("unwritable");
@@ -511,6 +515,11 @@ fn test_routine_unwritable_folder_fails_and_retries() {
 #[cfg(unix)]
 #[test]
 fn test_routine_one_unwritable_table_does_not_stop_the_other() {
+    if crate::testkit::skip_without_permissions(
+        "test_routine_one_unwritable_table_does_not_stop_the_other",
+    ) {
+        return;
+    }
     // [utest -> req~routine.fail~1] 2つのルーチンの表のうち1つの `folder` だけが書けなければ、書ける方の回は作り、理由を出す。
     // 前提: Unix の許可(CI の ubuntu と macOS の test で回る)。
     let l = Ledger::new("two-tables");

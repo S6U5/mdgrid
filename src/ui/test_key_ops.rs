@@ -63,6 +63,9 @@ fn test_ce_29_rename_key_in_all_notes() {
 // [utest -> req~cell-edit.rename-delete-key-skip-unsafe~2]
 #[test]
 fn test_ce_29_rename_key_skips_unsafe_notes() {
+    if mdgrid::testkit::skip_without_permissions("test_ce_29_rename_key_skips_unsafe_notes") {
+        return;
+    }
     let notes: &[(&str, &str)] = &[
         ("a.md", "---\nstatus: todo\n---\n"),
         ("ro.md", "---\nstatus: todo\ntitle: ro\n---\n"),
