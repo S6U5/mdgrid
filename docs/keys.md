@@ -296,6 +296,7 @@ The view settings screen (`o`, or the **⚙ Settings** button at the top right),
 | Key | Action | Description |
 |---|---|---|
 | `Enter` | `run` | Choose the selected item (in the list on the left: go to the section's items) |
+| `Ctrl+s` | `apply_settings` | Apply the changed settings to the table and close (the same as the **Apply** button, from any section) |
 | `Space` | `toggle` | Turn the selected item on or off |
 | `Esc` | `cancel` | Go back, or cancel |
 | `Tab` | `next_section` | Move to the next section |
@@ -997,6 +998,7 @@ Every action name you can write in the keys section of the config file. Each one
 - `back` — go back without doing anything
 - `next_file` — next file in the save review
 - `next_note` — next note in the detail view
+- `apply_settings` — apply the view settings and close
 - `prev_note` — previous note in the detail view
 - `prev_file` — previous file in the save review
 - `overwrite` — write the file over changes made outside mdgrid

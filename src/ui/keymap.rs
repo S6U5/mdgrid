@@ -268,6 +268,8 @@ pub enum Action {
     Back,
     NextFile,
     PrevFile,
+    /// screen.settings-apply-key: ビューの設定の画面の「反映」をキーで。
+    ApplySettings,
     /// navigation.detail-next-note: 詳細の表示のまま、次・前のノートへ移る。
     NextNote,
     PrevNote,
@@ -590,6 +592,7 @@ impl Action {
             Action::Back => "back",
             Action::NextFile => "next_file",
             Action::PrevFile => "prev_file",
+            Action::ApplySettings => "apply_settings",
             Action::NextNote => "next_note",
             Action::PrevNote => "prev_note",
             Action::Overwrite => "overwrite",
@@ -1567,6 +1570,15 @@ pub const BINDINGS: &[Binding] = &[
         Msg::KeyDecide,
         IN_SETTINGS,
         1,
+    ),
+    // screen.settings-apply-key: 「反映」のボタンまで動かなくても、どの区画からでも反映する(表の保存と同じキー)。
+    m(
+        Mode::Settings,
+        "Ctrl+s",
+        Action::ApplySettings,
+        Msg::BtnApply,
+        IN_SETTINGS,
+        2,
     ),
     m(
         Mode::Settings,

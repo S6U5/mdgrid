@@ -667,6 +667,8 @@ mod test_search_scope;
 #[cfg(test)]
 mod test_sessions;
 #[cfg(test)]
+mod test_settings_apply_key;
+#[cfg(test)]
 mod test_settings_close;
 #[cfg(test)]
 mod test_settings_head;
