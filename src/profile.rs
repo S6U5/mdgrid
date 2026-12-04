@@ -1554,9 +1554,13 @@ impl Resolved {
     fn apply_look(&mut self, l: &LookLayer, o: &Origin) {
         if let Some(pr) = l.preset {
             // 組を書いた層より広い層の部品の形は使わない(SR-44)。
+            // まとまりの区切り(groups)は、どの組も決めない部品なので、広い層に書いた値を残す。
+            let groups = self.style.groups;
             self.preset = pr;
             self.style = Style::of(pr);
-            self.origins.retain(|k, _| !k.starts_with("look.style."));
+            self.style.groups = groups;
+            self.origins
+                .retain(|k, _| !k.starts_with("look.style.") || k == "look.style.groups");
             self.mark("look.preset", o);
         }
         l.style.apply(&mut self.style);

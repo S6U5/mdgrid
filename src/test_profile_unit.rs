@@ -44,7 +44,7 @@ fn test_sr_44_narrow_place_wins() {
 
 #[test]
 fn test_sr_44_preset_drops_wider_parts_and_theme_drops_wider_roles() {
-    // [utest -> req~screen.profile-scopes-preset-cut~2, req~screen.profile-scopes-theme-cut~2] 組を書いた範囲は、広い範囲の部品の形を使わない。テーマを書いた範囲は、広い範囲の役割の色を使わない
+    // [utest -> req~screen.profile-scopes-preset-cut~3, req~screen.profile-scopes-theme-cut~2] 組を書いた範囲は、広い範囲の部品の形を使わない。テーマを書いた範囲は、広い範囲の役割の色を使わない
     // (値の色は使う)。同じ範囲の部品の形と役割の色は使う。
     let global = layer(
         Place::Config,
@@ -315,4 +315,30 @@ fn test_cli_resolved_origin_nested_tables_per_layer() {
         "# N (.mdgrid/workspace.toml)",
         "{text}"
     );
+}
+
+#[test]
+fn test_preset_keeps_wider_group_separator() {
+    // [utest -> req~screen.profile-scopes-preset-cut~3] 広い範囲の groups = rule は、狭い範囲で組を選んでも残る(出どころも広い範囲のまま)。status などは組の形。
+    let global = layer(
+        Place::Config,
+        "config.toml",
+        "[look.style]\ngroups = \"rule\"\nstatus = \"chip\"\n",
+    );
+    let ws = layer(Place::Workspace, "ws", "[look]\npreset = \"saas\"\n");
+    let r = resolve_all(&[global.clone(), ws]);
+    let mut want = Style::of(Preset::Saas);
+    want.groups = crate::style::Groups::Rule;
+    assert_eq!(r.style, want);
+    assert_eq!(r.origin("look.style.groups"), Place::Config);
+    assert_eq!(r.origin("look.style.status"), Place::Default);
+    // 狭い範囲にも groups を書けば、そちらが勝つ。
+    let ws = layer(
+        Place::Workspace,
+        "ws",
+        "[look]\npreset = \"saas\"\n[look.style]\ngroups = \"band\"\n",
+    );
+    let r = resolve_all(&[global, ws]);
+    assert_eq!(r.style.groups, crate::style::Groups::Band);
+    assert_eq!(r.origin("look.style.groups"), Place::Workspace);
 }

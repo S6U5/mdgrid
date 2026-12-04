@@ -2205,12 +2205,21 @@
   - When:
   - Then: どの表も dracula。
 
-#### 組(`look.preset`)を書いた範囲より広い範囲(screen.profile-scopes-order・screen.profile-scopes-marker-look の順で先に重ねる範囲)の部品ごとの形(`[look.style]`)は、使わないべき
-`req~screen.profile-scopes-preset-cut~2` P1
+#### 組(`look.preset`)を書いた範囲より広い範囲(screen.profile-scopes-order・screen.profile-scopes-marker-look の順で先に重ねる範囲)の部品ごとの形(`[look.style]`)は、使わないべき(どの組も決めない部品のまとまりの区切り `groups` は除き、広い範囲の値を残す)
+`req~screen.profile-scopes-preset-cut~3` P1
+- Rationale: 組は札・枠・帯などの形をひとまとめに決めるので、広い範囲の部品と混ぜない。まとまりの区切り(navigation.group-separator)はどの組でも同じ既定(plain)で、組が決めるものではないので、狭い範囲で組を選んだだけで消えると理由が分からない(2026-12-04 の調べ)。
 - Acceptance:
   - Given: workspaces.toml のワークスペースに `[look] preset = "saas"`、config.toml に `[look.style] status = "chip"`
   - When:
   - Then: ワークスペースの表の status は saas の形。
+- Acceptance:
+  - Given: config.toml に `[look.style] groups = "rule"`、それより狭い範囲に `[look] preset = "saas"`
+  - When: 重ねる
+  - Then: まとまりの区切りは rule のまま(出どころも config.toml のまま)。status などは saas の形。
+- Acceptance:
+  - Given: 上と同じで、狭い範囲に `[look.style] groups = "band"` も書いてある
+  - When: 重ねる
+  - Then: まとまりの区切りは band(狭い範囲の値が勝つ)。
 
 #### テーマ(`look.theme`)を書いた範囲より広い範囲(screen.profile-scopes-order・screen.profile-scopes-marker-look の順で先に重ねる範囲)の役割の色(`[look.colors]` の役割。値の色 `[look.colors.values]` は除く)は、使わないべき
 `req~screen.profile-scopes-theme-cut~2` P1
