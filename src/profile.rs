@@ -1150,6 +1150,28 @@ fn read_fill(v: &toml::Value, file: &str, path: &str, w: &mut Vec<String>) -> Op
     ok.then_some(fill)
 }
 
+/// ビューの設定(`[table.view.settings]`)の display・look・dates・edit を、設定ファイルと同じ読み方で読む
+/// (screen.view-settings-lenient)。誤った項目は1つずつ警告にして、その項目だけ無視する。返すのは読めた display。
+pub fn read_view_layers(
+    s: &toml::Table,
+    file: &str,
+    prefix: &str,
+    w: &mut Vec<String>,
+) -> DisplayOverride {
+    let mut d = DisplayOverride::default();
+    for (k, v) in s {
+        let p = join(prefix, k);
+        match k.as_str() {
+            "display" => read_display(&mut d, v, file, &p, w),
+            "look" => LookLayer::default().read(v, file, &p, w),
+            "dates" => DatesLayer::default().read(v, file, &p, w),
+            "edit" => EditLayer::default().read(v, file, &p, w),
+            _ => {}
+        }
+    }
+    d
+}
+
 /// `[display]` を読む(SR-21)。`tabs` の真偽は旧い書き方(CLI-20)として受ける。
 fn read_display(
     d: &mut DisplayOverride,

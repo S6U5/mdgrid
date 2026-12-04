@@ -163,86 +163,8 @@ fn check_view(v: &toml::Table, warns: &mut Vec<String>) {
         return;
     };
     check_keys(s, SETTINGS_KEYS, "table.view.settings", warns);
-    if let Some(d) = s.get("display").and_then(|d| d.as_table()) {
-        check_keys(
-            d,
-            crate::display::OVERRIDE_KEYS,
-            "table.view.settings.display",
-            warns,
-        );
-        // CV-8: 行を伸ばす数は 0〜9 の整数。範囲の外は警告して既定(読むときは持たない)。
-        if let Some(v) = d.get("row_extra_lines") {
-            if crate::display::row_extra_lines_ok(v).is_none() {
-                crate::profile::warn(
-                    warns,
-                    FILE_NAME,
-                    "table.view.settings.display.row_extra_lines",
-                    crate::profile::not(Msg::WantRowExtraLines),
-                );
-            }
-        }
-        // cell-view.row-lines-columns: 折り返す列の並び。文字列の並びでない値は警告して使わない。
-        if let Some(v) = d.get("row_wrap") {
-            if crate::display::RowWrap::from_toml(v).is_none() {
-                crate::profile::warn(
-                    warns,
-                    FILE_NAME,
-                    "table.view.settings.display.row_wrap",
-                    crate::profile::not(Msg::WantStringList),
-                );
-            }
-        }
-        // cell-view.column-width-config: 列ごとの幅。表でない値と、1 以上の整数でない幅は警告して使わない。
-        if let Some(v) = d.get("column_width") {
-            match crate::display::ColumnWidth::from_toml(v) {
-                Some((_, bad)) => {
-                    for c in bad {
-                        crate::profile::warn(
-                            warns,
-                            FILE_NAME,
-                            &format!("table.view.settings.display.column_width.{c}"),
-                            crate::profile::not(Msg::WantIntAtLeast1),
-                        );
-                    }
-                }
-                None => crate::profile::warn(
-                    warns,
-                    FILE_NAME,
-                    "table.view.settings.display.column_width",
-                    crate::profile::not(Msg::WantTable),
-                ),
-            }
-        }
-        // SR-47: ノートの欄の名前の正規表現。読めない値は警告して使わない(読むときは持たない)。
-        if let Some(v) = d.get("note_name") {
-            let bad = match v.as_str() {
-                Some(s) => crate::display::NoteName::new(s).err(),
-                None => Some(Msg::WantString.text().to_string()),
-            };
-            if let Some(e) = bad {
-                crate::profile::warn(
-                    warns,
-                    FILE_NAME,
-                    "table.view.settings.display.note_name",
-                    Msg::RsnBadRegex.fill(&[&e.replace('\n', " ")]),
-                );
-            }
-        }
-        // SR-46: ノートの欄のフォルダの出し方。知らない値は警告して既定(読むときは持たない)。
-        if let Some(v) = d.get("note_path") {
-            if v.as_str()
-                .and_then(crate::display::NotePath::parse)
-                .is_none()
-            {
-                crate::profile::warn(
-                    warns,
-                    FILE_NAME,
-                    "table.view.settings.display.note_path",
-                    crate::profile::not(Msg::WantNotePath),
-                );
-            }
-        }
-    }
+    // screen.view-settings-lenient: display・look・dates・edit は、設定ファイルと同じ読み方で1項目ずつ確かめる。
+    crate::profile::read_view_layers(s, FILE_NAME, "table.view.settings", warns);
     if let Some(fs) = s.get("filters").and_then(|f| f.as_array()) {
         for c in fs.iter().filter_map(|c| c.as_table()) {
             check_keys(c, COND_KEYS, "table.view.settings.filters", warns);
@@ -323,9 +245,21 @@ pub fn load_views(dir: &Path, target: &Path) -> (Vec<NativeView>, Vec<String>) {
                 continue;
             }
             // new_note は TOML の日付を保つため、表から直に読み直す(serde では文字列に崩れる)。
-            let read = NativeView::deserialize(v.clone())
+            // screen.view-settings-lenient: display は serde に渡さず、設定ファイルと同じ読み方で読む(1項目の誤りで
+            // ビューごと落とさない。警告は check_view が出した)。
+            let mut clean = v.clone();
+            let settings = clean.get_mut("settings").and_then(|s| s.as_table_mut());
+            let display = settings.map(|s| {
+                let d = crate::profile::read_view_layers(s, "", "", &mut Vec::new());
+                s.remove("display");
+                d
+            });
+            let read = NativeView::deserialize(clean)
                 .map_err(|e| e.to_string())
                 .and_then(|mut nv| {
+                    if let Some(d) = display {
+                        nv.settings.display = d;
+                    }
                     if let Some(n) = vt.get("new_note") {
                         nv.new_note = Some(NewNote::from_toml(n)?);
                     }

@@ -2409,6 +2409,10 @@ fn print_view(
                 } else {
                     Msg::ViewsAre.fill(&[&names.join(", ")])
                 };
+                // ビューが読めずに落ちたときは、読めなかった理由(views.toml の警告)を先に出す。
+                for w in &warnings {
+                    eprintln!("mdgrid: {w}");
+                }
                 return fail(&Msg::NoSuchView.fill(&[&name, &have]));
             }
         }

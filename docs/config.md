@@ -36,6 +36,8 @@ The output reads back without warnings and behaves exactly like having no file. 
 
 The value of each item is taken from the narrowest place that writes it (view → table → workspace → global → default). In the same place, what mdgrid wrote wins over what you wrote by hand (`ui.toml` over `config.toml`, `views.toml` over the workspace's table entry). The one exception is the `[look]` written in a workspace marker (top level and `[table.look]`): it is what the ledger's author suggests, so it sits in a place wider than global (just above the defaults). A theme, parts or colors you chose yourself, in `config.toml` or on screen, win over the marker whatever place they are in (the marker's other sections stay at the workspace level). Two exceptions keep looks whole: a `preset` drops the part shapes (`[look.style]`) written in wider places, and a `theme` drops the role colors (`[look.colors]`, not the value colors) written in wider places. `use = "<template>"` lays the template under the values of that place.
 
+A view's settings (`display`, `look`, `dates` and `edit` of a view in `views.toml`) are read the same way as `config.toml`: a wrong item is a warning that names it, only that item is ignored, and the view still works.
+
 `mdgrid [<table>] --print-config --resolved` prints what applies to that table, with a comment above every item naming where the value came from.
 
 ```toml

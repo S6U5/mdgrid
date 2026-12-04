@@ -1790,6 +1790,27 @@
   - When: 一行おきの色を付ける設定で `--no-color`
   - Then: 偶数の行の背景も同じ。
 
+#### views.toml のビューの設定(`[table.view.settings]`)の display・look・dates・edit は、設定ファイルと同じ読み方で1項目ずつ確かめ、誤った項目だけを警告して無視し、ビューは残すべき
+`req~screen.view-settings-lenient~1` P1
+- Rationale: ビューの `display` の値が1つ誤っている(真偽の所に文字、など)と、そのビューが丸ごと消え、`--view` では「ビューが無い」としか出なかった。look・dates・edit の誤りは逆に何も言わずに無視され、効かない理由が分からなかった(2026-12-04 の調べ)。同じ項目は、どこに書いても同じ読み方と同じ警告にする。
+- Acceptance:
+  - Given: views.toml のビュー w の設定の `display` に `zebra = "yes"` と `header_lines = true`
+  - When: 読む
+  - Then: `table.view.settings.display.zebra` を名指しした警告が1つ出て、ビュー w は残る。`header_lines` は効き、`zebra` は書かなかったのと同じ。
+- Acceptance:
+  - Given: ビューの設定の `display` に誤った項目が2つ
+  - When: 読む
+  - Then: 警告は項目ごとに1つずつ(2つ)で、ビューは残る。
+- Acceptance:
+  - Given: ビューの設定の `look` の知らないテーマの名前・`look.style` の知らない値・`dates` の文字列でない値・`edit` の知らない項目
+  - When: 読む
+  - Then: それぞれの項目を名指しした警告が出て(黙って無視しない)、ビューは残る。
+- Acceptance:
+  - Given: 読めないビュー(設定の形がこわれている、など)しか無い対象で、`--view w --print`
+  - When: 走らせる
+  - Then: 「ビューが無い」の前に、読めなかった理由(views.toml の警告)を出す。
+- Needs: utest, stest
+
 #### screen.display-options の設定は、`[display]` の表に16の項目を持つべき
 `req~screen.display-config-keys~5` P1
 - Acceptance:

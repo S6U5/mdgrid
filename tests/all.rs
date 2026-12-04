@@ -281,6 +281,10 @@ mod test_url_click_e2e;
 mod test_value_labels_e2e;
 #[path = "test_vault.rs"]
 mod test_vault;
+#[path = "test_view_settings_lenient.rs"]
+mod test_view_settings_lenient;
+#[path = "test_view_settings_lenient_cli.rs"]
+mod test_view_settings_lenient_cli;
 #[path = "test_views.rs"]
 mod test_views;
 #[path = "test_views_new_note_keys.rs"]
