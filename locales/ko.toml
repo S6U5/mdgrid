@@ -607,7 +607,11 @@ CondNotEmpty = "비어 있지 않음"
 DisplayRowNumbers = "행 번호"
 DisplayZebra = "줄무늬"
 DisplayColumnLines = "열 구분선"
+DisplayHeaderLines = "머리글 구분선"
 DisplayGroupGap = "그룹 간격"
+DisplayTreeLines = "트리 선"
+DisplayTabWrap = "탭 줄바꿈"
+DisplayTabWrapGap = "탭 위의 여백"
 DisplayTabs = "탭"
 DisplaySearchBar = "검색 창"
 DisplayChips = "설정 표시줄"
@@ -707,6 +711,9 @@ KeyPrevView = "이전 뷰"
 KeyNextView = "다음 뷰"
 KeyNarrower = "열 좁히기"
 KeyWider = "열 넓히기"
+KeyNarrowerNote = "노트 열 좁게"
+KeyWiderNote = "노트 열 넓게"
+KeyAutoWidth = "열 너비 자동으로 되돌리기"
 KeySort = "이 열로 정렬"
 KeySortsRun = "방향 바꾸기 / 추가"
 HintSortsRun = "방향 / 추가"
@@ -826,6 +833,9 @@ KeyNextItem = "다음 항목"
 KeySaveAll = "모두 저장"
 KeyNextFile = "다음 파일"
 KeyPrevFile = "이전 파일"
+KeyNextNote = "다음 노트"
+KeyPrevNote = "이전 노트"
+DetailNoMore = "이 방향에는 더 이상 노트가 없습니다"
 KeyOverwrite = "바깥 변경 위에 이 파일 쓰기"
 KeyDiscardRow = "보류 중인 변경 버리기"
 ## 終了の確認で保存する。
@@ -1761,6 +1771,8 @@ TreeNoKids = "이 행에는 자식 행이 없음"
 TreeAwayFolded = "{0} 아래를 접었음. 펼치려면 ▸ 를 클릭하거나 {0} 행에서 {1}"
 NewChildNoRow = "먼저 자식을 만들 행(노트 행)을 선택하세요"
 KeyToggleTree = "자식 행 접기"
+KeyFoldAll = "모두 접기·펼치기"
+FoldAllNothing = "접을 그룹도 자식이 있는 행도 없습니다"
 KeyRelOpen = "표 열기"
 KeyRelBack = "표로 돌아가기"
 KeyRelNextTable = "다음 표"
@@ -2311,7 +2323,7 @@ CfgLookMode = "색을 쓸 때의 모양: \"modern\"(lazygit 같은 모양: 색�
 ## 設定の項目 `look.cells` の説明(行の区切りは --print-config のコメントの行)。
 CfgLookCells = "색을 쓸 때 표 셀의 모양: \"rich\"(불리언, 목록, 반복되는 짧은 값,\n링크, 열 형식 표시를 [look.style]의 모양으로 된 부품으로 그림) 또는 \"plain\"(텍스트\n그대로). 색이 없으면 셀은 항상 plain."
 ## 設定の項目 `look.style` の説明(行の区切りは --print-config のコメントの行)。
-CfgLookStyle = "프리셋의 부품 모양을 하나씩 덮어씀: status(\"dot\", \"shape\", \"text\", \"pill\", \"tint\",\n\"solid\", \"soft\", \"chip\", \"plain\"), tags(\"dots\", \"hash\", \"brackets\", \"pill\", \"tint\",\n\"solid\", \"soft\", \"chip\", \"plain\"), check(\"box\", \"tick\", \"bracket\", \"text\"), select\n(\"bar\", \"cross\", \"tint\", \"outline\", \"fill\", \"reverse\"), rules(\"none\", \"header\",\n\"columns\", \"grid\"), tabs(\"underline\", \"pill\", \"segment\", \"brackets\", \"dim\"), frames\n(\"rounded\", \"square\", \"heavy\", \"ascii\", \"none\"), band(\"keys\", \"boxed\", \"quiet\"), links\n(\"accent\", \"plain\"), icons(true 또는 false). \"plain\"(check는 \"text\")은 그 부품을\n텍스트로 둠. docs/catalog/index.html에서 모든 선택지를 보고 이 테이블을 만들 수 있음."
+CfgLookStyle = "프리셋의 부품 모양을 하나씩 덮어씀: status(\"dot\", \"shape\", \"text\", \"pill\", \"tint\",\n\"solid\", \"soft\", \"chip\", \"plain\"), tags(\"dots\", \"hash\", \"brackets\", \"pill\", \"tint\",\n\"solid\", \"soft\", \"chip\", \"plain\"), check(\"box\", \"tick\", \"bracket\", \"text\"), select\n(\"bar\", \"cross\", \"tint\", \"outline\", \"fill\", \"reverse\"), rules(\"none\", \"header\",\n\"columns\", \"grid\"), tabs(\"underline\", \"pill\", \"segment\", \"brackets\", \"dim\"), frames\n(\"rounded\", \"square\", \"heavy\", \"ascii\", \"none\"), band(\"keys\", \"boxed\", \"quiet\"), links\n(\"accent\", \"plain\"), icons(true 또는 false). \"plain\"(check는 \"text\")은 그 부품을\n텍스트로 둠. docs/catalog/index.html에서 모든 선택지를 보고 이 테이블을 만들 수 있음. groups(\"plain\", \"rule\", \"band\", \"fill\")는 그룹 머리글의 구분: 없음, 위에 가로선,\n머리글 줄에 옅은 띠, 머리글 줄을 선으로 채움."
 ## 設定の項目 `look.columns` の説明(行の区切りは --print-config のコメントの行)。
 CfgLookColumns = "열 하나하나의 모양: \"rich\", \"plain\", \"chip\"(칩으로 감지되지 않는 열도 칩으로).\n열 설정은 부품 모양보다 우선함."
 ## 設定の項目 `look.colors` の説明(行の区切りは --print-config のコメントの行)。
@@ -2322,8 +2334,12 @@ CfgDisplayRowNumbers = "각 행 왼쪽에 보이는 순서대로 1, 2, 3... 번�
 CfgDisplayZebra = "한 줄 걸러 배경색을 입힘(색이 없으면 안 함)."
 ## 設定の項目 `display.column_lines` の説明(行の区切りは --print-config のコメントの行)。
 CfgDisplayColumnLines = "열 사이에 │를 그음."
+## 設定の項目 `display.header_lines` の説明(行の区切りは --print-config のコメントの行)。
+CfgDisplayHeaderLines = "열 머리글 줄에만 열 사이에 │ 를 그린다(열 너비를 끌어서 바꾸는 곳)."
 ## 設定の項目 `display.group_gap` の説明(行の区切りは --print-config のコメントの行)。
 CfgDisplayGroupGap = "첫 번째를 뺀 모든 그룹 머리글 위에 빈 줄 하나."
+## 設定の項目 `display.tree_lines` の説明(行の区切りは --print-config のコメントの行)。
+CfgDisplayTreeLines = "부모와 자식으로 정렬한 표에서 자식 이름 앞에 트리 선(├─, └─, │)을 그려 어느 부모 아래인지 보여 준다. false 면 들여쓰기만 한다."
 ## 設定の項目 `display.tabs` の説明(行の区切りは --print-config のコメントの行)。
 CfgDisplayTabs = "뷰 탭 줄: \"always\", \"auto\"(뷰가 둘 이상일 때만. 뷰가 하나면 그 줄을\n표가 씀) 또는 \"never\". 탭 키는 어느 쪽이든 작동함."
 ## 設定の項目 `display.search_bar` の説明(行の区切りは --print-config のコメントの行)。
@@ -2340,6 +2356,7 @@ CfgDisplayTopPadding = "헤더 위 여백의 줄 수: 0, 0.5, 1, 1.5, 2. 반 줄
 CfgDisplayRowExtraLines = "표의 행이 더 늘어날 수 있는 줄 수: 긴 값이나 줄바꿈이 있는 값이 든 행은\n열 너비에서 줄을 바꾸고 최대 1 + 이 값만큼의 줄까지 늘어남(각 행은 필요한 만큼만\n높아짐). 다 들어가지 않으면 …로 끝남. 0이면 모든 행을 한 줄로 두고\n줄바꿈은 …⏎로 표시. 다른 값은 경고하고 기본값을 씀."
 ## 設定の項目 `display.note_path` の説明(行の区切りは --print-config のコメントの行)。
 CfgDisplayRowWrap = "행을 늘릴 때(row_extra_lines) 줄바꿈할 열: 나열한 열만 줄바꿈하고 행의 높이를 정하며,\n나머지 열은 한 줄로 두고 …로 자릅니다. file.name은 왼쪽 노트 열입니다.\n[](기본값)은 모든 열을 줄바꿈합니다. 문자열 목록이 아닌 값은 경고하고 쓰지 않습니다."
+CfgDisplayColumnWidth = "열마다의 기본 너비(터미널 칸 수. 전각 문자는 2칸): 적은 열은 값의 길이와 상관없이 그 너비로 그리고, 긴 값은 … 로 자릅니다. file.name 은 왼쪽의 노트 열입니다. 화면에서 직접 바꾼 너비(< > 와 드래그)가 있으면 그쪽이 우선이며, 화면에 들어가지 않는 너비는 들어가는 만큼으로 줄입니다. 표에 없는 열은 무시합니다. 1 이상의 정수가 아닌 너비는 경고하고 그 열에는 쓰지 않습니다."
 CfgDisplayNotePath = "왼쪽 노트 열에 각 노트를 보여 주는 방식: \"common\"은 모든 행에 공통인 폴더를 빼고,\n\"name\"은 이름만, \"full\"은 루트부터의 경로, \"off\"는 이름 없이(행 표시만).\n다른 값은 경고하고 기본값을 씀."
 ## 設定の項目 `display.tab_wrap` の説明(行の区切りは --print-config のコメントの行)。
 CfgDisplayTabWrap = "뷰 탭이 뷰 표시줄의 줄에 다 들어가지 않으면, 탭을 모두 검색 창과 버튼 아래 줄로\n필요한 만큼 옮겨 모든 탭이 보이게 함(표는 그 줄 수만큼 내려감).\nfalse면 한 줄을 유지하고, 화면이 좁으면 다른 탭을 생략함."

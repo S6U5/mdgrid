@@ -217,12 +217,46 @@ fn label_width(app: &App, visible: &[&RowId], max: usize) -> usize {
         .min(max)
 }
 
+/// 手で決めたノートの欄の幅を覚える鍵(screen.note-column-drag-width)。ノートの欄は、表の列に file.name が
+/// あるときは名前を出さない(`label_hidden`)ので、列の幅の鍵と重ならない。
+pub(crate) const NOTE_WIDTH_KEY: &str = "file.name";
+
+/// 手で決めるノートの欄の幅の上限(値の列に1桁を残す)。
+pub(crate) fn max_note_width(app: &App) -> usize {
+    let area_w = app.size.0.saturating_sub(1) as usize;
+    area_w.saturating_sub(num_width(app) + 3).max(1)
+}
+
+/// 設定 `display.column_width` に書いた列の幅(cell-view.column-width-config)。
+fn config_width(app: &App, col: &str) -> Option<usize> {
+    app.settings
+        .display
+        .over(&app.display)
+        .column_width?
+        .get(col)
+}
+
+/// 手で決めたか、設定に書いたノートの欄の幅(screen.note-column-drag-width・cell-view.column-width-config)。
+/// 手で決めた幅が先。決めていないか、名前を出さない表では None。
+fn manual_label_width(app: &App) -> Option<usize> {
+    if label_hidden(app) {
+        return None;
+    }
+    let w = app
+        .widths
+        .get(NOTE_WIDTH_KEY)
+        .copied()
+        .or_else(|| config_width(app, NOTE_WIDTH_KEY))?;
+    Some(w.clamp(1, max_note_width(app)))
+}
+
 /// 手で決める列の幅の上限(値の列に使える幅。SR-3・NV-4)。
 pub(crate) fn max_column_width(app: &App) -> usize {
     set_ambiguous_wide(app.ambiguous_wide);
     let area_w = app.size.0.saturating_sub(1) as usize;
     let visible = visible_rows(app);
-    let label_w = label_width(app, &visible, cap(area_w));
+    let label_w =
+        manual_label_width(app).unwrap_or_else(|| label_width(app, &visible, cap(area_w)));
     area_w.saturating_sub(num_width(app) + label_w + 2)
 }
 
@@ -232,14 +266,16 @@ pub(crate) fn layout(app: &App) -> Layout {
     let area_w = app.size.0.saturating_sub(1) as usize;
     let max = cap(area_w);
     let visible = visible_rows(app);
-    let label_w = label_width(app, &visible, max);
+    let manual = manual_label_width(app);
+    let label_w = manual.unwrap_or_else(|| label_width(app, &visible, max));
     let num_w = num_width(app);
     let room = area_w.saturating_sub(num_w + label_w + 2).max(1);
     let widths = app
         .cols
         .iter()
         .map(|c| {
-            if let Some(&w) = app.widths.get(c) {
+            // 手で決めた幅が先、次が設定の幅(cell-view.column-width-config)。
+            if let Some(w) = app.widths.get(c).copied().or_else(|| config_width(app, c)) {
                 return w.clamp(1, room);
             }
             visible
@@ -257,7 +293,11 @@ pub(crate) fn layout(app: &App) -> Layout {
                 .clamp(1, max)
         })
         .collect::<Vec<usize>>();
-    let label_w = heading_room(app, label_w, &widths, num_w, max);
+    // 手で決めた幅は、まとまりの見出しのためにも広げない(決めた幅のまま)。
+    let label_w = match manual {
+        Some(w) => w,
+        None => heading_room(app, label_w, &widths, num_w, max),
+    };
     let mut lay = Layout {
         width: area_w,
         num_w,
@@ -375,13 +415,137 @@ pub(crate) fn label_in(app: &App, row: &RowId, lift: usize) -> String {
 
 /// 名前 `name` に、親子の字下げと ▾・▸、WBS の番号と進み具合、子の数、`~` と `!` の印を付ける。
 fn label_around(app: &App, row: &RowId, lift: usize, name: String) -> String {
-    let (head, name, tail) = label_parts(app, row, lift, name);
+    let (head, name, tail) = label_parts(app, row, lift, name, true);
     format!("{head}{name}{tail}")
+}
+
+/// 木の線の字(どれも2桁)。`│` などは East Asian Ambiguous なので、`ambiguous_wide`(CV-6)と ASCII の枠では
+/// ASCII の字にする(列の区切り線 `col_sep` と同じ決まり)。
+struct TreeChars {
+    /// 下に兄弟が続く行の枝。
+    tee: &'static str,
+    /// 最後の兄弟の枝。
+    last: &'static str,
+    /// 上の段の兄弟が下に続くときの縦の線。
+    pipe: &'static str,
+    /// 子の無い行の、▾/▸ の所に引く線。
+    leaf: &'static str,
+}
+
+fn tree_chars(app: &App) -> TreeChars {
+    if app.ambiguous_wide || app.style.frames == mdgrid::style::Frames::Ascii {
+        TreeChars {
+            tee: "|-",
+            last: "`-",
+            pipe: "| ",
+            leaf: "- ",
+        }
+    } else {
+        TreeChars {
+            tee: "├─",
+            last: "└─",
+            pipe: "│ ",
+            leaf: "─ ",
+        }
+    }
+}
+
+/// navigation.parent-child-lines: 深さ `depth`(1以上)の行 `row` の名前の前の木の線(深さ1つごとに2桁)。
+/// 上の段は、その段の祖先に下の兄弟が続けば `│ `、無ければ空き。自分の段は、下に兄弟が続けば `├─`、最後なら `└─`。
+/// `cont` は、折り返した行の2行目より下の線(自分の段は、下に兄弟が続けば `│ `、無ければ空き)。
+fn tree_guides(app: &App, row: &RowId, depth: usize, cont: bool) -> String {
+    let chars = tree_chars(app);
+    let Some(at) = app.rows.iter().position(|r| r == row) else {
+        return "  ".repeat(depth);
+    };
+    // 同じまとまりの中だけを見る。
+    let end = app
+        .groups
+        .iter()
+        .find(|(_, range)| range.contains(&at))
+        .map_or(app.rows.len(), |(_, range)| range.end);
+    // 祖先の並び(chain[k] は深さ k の祖先。親が今のまとまりに無い段は None)。
+    let mut chain: Vec<Option<&RowId>> = vec![None; depth + 1];
+    chain[depth] = Some(row);
+    for k in (1..=depth).rev() {
+        chain[k - 1] = chain[k].and_then(|r| app.tree.get(r)?.parent.as_ref());
+    }
+    let parent_of = |r: Option<&RowId>| r.and_then(|r| app.tree.get(r)?.parent.as_ref());
+    // 段 k の祖先(か自分)に、下の兄弟が続くか: 後ろの行で深さが k 以下の最初の行が、同じ親の深さ k の行。
+    let more = |k: usize| {
+        let next = app.rows[at + 1..end]
+            .iter()
+            .find(|r| app.tree.get(*r).is_none_or(|n| n.depth <= k));
+        next.is_some_and(|r| {
+            app.tree.get(r).is_some_and(|n| n.depth == k)
+                && parent_of(Some(r)) == parent_of(chain[k])
+                // 別の親を薄い行で添えた行は、別の親の下の始まり。
+                && !app.tree_ghosts.contains_key(r)
+        })
+    };
+    let mut out = String::new();
+    for k in 1..depth {
+        out.push_str(if more(k) { chars.pipe } else { "  " });
+    }
+    out.push_str(match (cont, more(depth)) {
+        (false, true) => chars.tee,
+        (false, false) => chars.last,
+        (true, true) => chars.pipe,
+        (true, false) => "  ",
+    });
+    out
+}
+
+/// navigation.parent-child-lines: 高さが2行より多い行の、2行目より下の名前の欄の頭(幅 `hw`)。親子の線を出して
+/// いれば、上の段の `│` と、下に兄弟が続く自分の段の `│`、開いている親の ▾ の下の `│` を続ける。ほかは空き。
+fn label_cont(app: &App, row: &RowId, hw: usize) -> String {
+    let blank = " ".repeat(hw);
+    let Some(n) = app.tree.get(row) else {
+        return blank;
+    };
+    if !app.shows(mdgrid::display::Item::TreeLines) {
+        return blank;
+    }
+    let mut out = String::new();
+    // 1行目の `!`・`~` の印の幅。
+    let flag = app.changes.external(row) || app.src.mark(row).is_some();
+    if flag {
+        out.push(' ');
+    }
+    if app.held.contains(row) {
+        out.push_str(&" ".repeat(width(&HELD_MARK.to_string())));
+    }
+    out.push_str(group_indent(app));
+    if n.depth > 0 {
+        out.push_str(&tree_guides(app, row, n.depth, true));
+    }
+    // 開いている親の下には子が続く(子の `├─` は親の ▾ の真下)。
+    if n.has_kids && !app.tree_folded.contains(row) {
+        out.push_str(tree_chars(app).pipe);
+    }
+    fit(&out, hw, Align::Left)
+}
+
+/// navigation.group-rows-indent: まとまりに分けた表で、行の名前の欄の頭に入れる字下げ(見出しの ▾/▸ の2桁ぶん)。
+/// まとまりの無い表では空。
+fn group_indent(app: &App) -> &'static str {
+    if app.groups.is_empty() {
+        ""
+    } else {
+        "  "
+    }
 }
 
 /// 名前の欄の字を、名前の前(`!`・`~` の印・字下げ・▾/▸・WBS の番号)・名前・名前の後(子の数・WBS の進み具合)に
 /// 分けたもの。
-fn label_parts(app: &App, row: &RowId, lift: usize, name: String) -> (String, String, String) {
+/// `grouped` は、まとまりの見出しを出す画面(表)か。見出しを出さないガントは false。
+fn label_parts(
+    app: &App,
+    row: &RowId,
+    lift: usize,
+    name: String,
+    grouped: bool,
+) -> (String, String, String) {
     let flag = app.changes.external(row) || app.src.mark(row).is_some();
     let mut head = String::new();
     if flag {
@@ -390,17 +554,27 @@ fn label_parts(app: &App, row: &RowId, lift: usize, name: String) -> (String, St
     if app.held.contains(row) {
         head.push(HELD_MARK);
     }
+    if grouped {
+        head.push_str(group_indent(app));
+    }
     let mut tail = String::new();
     // NV-27: 親子で並べていれば、深さ1つごとに2桁字下げし、子を持つ行に ▾(開いている)か ▸(畳んでいる)。
     // navigation.parent-child-indent: 子の無い行も印の2桁を空けて兄弟の名前の頭をそろえ、子の名前を親の名前より
     // 右に出す。
     if let Some(n) = app.tree.get(row) {
+        // navigation.parent-child-lines: 表では、字下げの所に木の線を引く(ガントは字下げのまま)。
+        let guides = (grouped && app.shows(mdgrid::display::Item::TreeLines) && n.depth > 0)
+            .then(|| tree_guides(app, row, n.depth, false));
         let mark = match (n.has_kids, app.tree_folded.contains(row)) {
+            (false, _) if guides.is_some() => tree_chars(app).leaf,
             (false, _) => "  ",
             (true, false) => "▾ ",
             (true, true) => "▸ ",
         };
-        head.push_str(&"  ".repeat(n.depth.saturating_sub(lift)));
+        match guides {
+            Some(g) => head.push_str(&g),
+            None => head.push_str(&"  ".repeat(n.depth.saturating_sub(lift))),
+        }
         head.push_str(mark);
         let num = app.wbs_num.get(row);
         // NV-28: WBS の番号を名前の前に。
@@ -445,7 +619,8 @@ pub(crate) fn label_fit(app: &App, row: &RowId, lift: usize, named: bool, w: usi
     } else {
         note_name(app, row)
     };
-    let (head, name, tail) = label_parts(app, row, lift, name);
+    // ガント(`named`)はまとまりの見出しを出さないので、まとまりの字下げをしない。
+    let (head, name, tail) = label_parts(app, row, lift, name, !named);
     let full = format!("{head}{name}{tail}");
     if width(&full) <= w || tail.is_empty() {
         return fit(&full, w, Align::Left);
@@ -470,7 +645,7 @@ pub(crate) fn label_lines(app: &App, row: &RowId, w: usize, max: usize) -> Vec<S
     if max <= 1 || label_hidden(app) || !super::rows::wraps(app, "file.name") {
         return one();
     }
-    let (head, name, tail) = label_parts(app, row, 0, note_name(app, row));
+    let (head, name, tail) = label_parts(app, row, 0, note_name(app, row), true);
     let hw = width(&head);
     let room = w.saturating_sub(hw);
     if hw + width(&name) + width(&tail) <= w || room < 2 {
@@ -494,10 +669,20 @@ pub(crate) fn label_lines(app: &App, row: &RowId, w: usize, max: usize) -> Vec<S
     body.iter()
         .enumerate()
         .map(|(n, t)| {
-            let lead = if n == 0 { head.clone() } else { " ".repeat(hw) };
+            let lead = if n == 0 {
+                head.clone()
+            } else {
+                label_cont(app, row, hw)
+            };
             fit(&format!("{lead}{t}"), w, Align::Left)
         })
         .collect()
+}
+
+/// 名前が1行に収まった行の、2行目より下の名前の欄(幅 `w`)。親子の線だけを続ける。
+fn label_cont_line(app: &App, row: &RowId, w: usize) -> String {
+    let (head, _, _) = label_parts(app, row, 0, String::new(), true);
+    fit(&label_cont(app, row, width(&head)), w, Align::Left)
 }
 
 /// ガントの名前の欄の名前(名前を出さない設定でもノートの道筋)。
@@ -518,8 +703,18 @@ pub(crate) fn tree_mark_at(app: &App, row: &RowId, x: usize) -> bool {
     let Some(at) = text.find(['▾', '▸']) else {
         return false;
     };
-    let x0 = layout(app).label_x() + width(&text[..at]);
-    (x0..x0 + 2).contains(&x)
+    let lay = layout(app);
+    let x0 = lay.label_x() + width(&text[..at]);
+    // 印が名前の欄に入っていないとき(狭い欄・深い段)は、隣の値のセルを印と取り違えない。
+    x0 + 2 <= lay.label_x() + lay.label_w && (x0..x0 + 2).contains(&x)
+}
+
+/// 画面の桁 `x` が、行 `row` の名前の欄の、名前の字(字下げ・親子の線・印より右)の上か(SR-19 のクリック)。
+pub(crate) fn name_text_at(app: &App, row: &RowId, x: usize) -> bool {
+    let lay = layout(app);
+    let (head, _, _) = label_parts(app, row, 0, String::new(), true);
+    let x0 = lay.label_x() + width(&head);
+    (x0..lay.label_x() + lay.label_w).contains(&x)
 }
 
 /// navigation.parent-child-away-fold: 画面の (x, y) が、添えた薄い行の ▾/▸ の印の上なら、その行の親。
@@ -530,8 +725,9 @@ pub(crate) fn ghost_mark_at(app: &App, x: u16, y: u16) -> Option<RowId> {
         return None;
     }
     let g = app.ghost_at(super::rows::slot_at(app, y - dy)?)?;
-    let x0 = layout(app).label_x() + g.depth * 2;
-    (x0..x0 + 2).contains(&x).then(|| g.row.clone())
+    let lay = layout(app);
+    let x0 = lay.label_x() + width(group_indent(app)) + g.depth * 2;
+    (x0 + 2 <= lay.label_x() + lay.label_w && (x0..x0 + 2).contains(&x)).then(|| g.row.clone())
 }
 
 pub(crate) fn pending_color(mode: ColorMode) -> Option<Color> {
@@ -566,12 +762,19 @@ pub(crate) fn pad(spans: Vec<Span<'static>>, w: usize, style: Style) -> Line<'st
 }
 
 /// (x, y) が列の見出しの行の、列の右の境界(区切りの空白)なら、その列のドラッグ(SR-3)。
+/// ノートの欄の右の境界なら、ノートの欄のドラッグ(screen.note-column-drag-width)。
 pub fn boundary_at(app: &App, x: u16, y: u16) -> Option<Drag> {
     if y as usize != data_y(app) - 1 {
         return None;
     }
     let (lay, cols) = visible_layout(app);
     let x = x as usize;
+    if !label_hidden(app) && x == lay.label_x() + lay.label_w {
+        return Some(Drag {
+            col: super::grid::NOTE_COL,
+            x0: lay.label_x(),
+        });
+    }
     let mut cx = lay.data_x();
     for &(j, w) in &cols {
         if x == cx + w {
@@ -623,7 +826,8 @@ fn column_header(app: &App, lay: &Layout, cols: &[(usize, usize)]) -> Line<'stat
         .as_ref()
         .map(super::look::Look::faint)
         .unwrap_or_default();
-    let sep = col_sep(app);
+    // screen.header-lines: 見出しの行だけの区切り線(つかむ所を見せる)。
+    let sep = super::display::head_sep(app);
     let cross = look
         .as_ref()
         .filter(|_| super::look::select(app) == Some(mdgrid::style::Select::Cross));
@@ -761,7 +965,8 @@ fn data_row(
         .map(|n| {
             let name = match names.get(n) {
                 Some(t) => Span::styled(t.clone(), label_st),
-                None => Span::raw(" ".repeat(lay.label_w)),
+                // 名前が折り返さなくても、ほかの列で高くなった行は、親子の線を続ける。
+                None => Span::styled(label_cont_line(app, row, lay.label_w), label_st),
             };
             vec![Span::raw(" ".repeat(lay.label_x())), name]
         })
@@ -1048,6 +1253,14 @@ pub(crate) fn kind_mark(app: &App, kind: Kind, select: bool) -> Option<&'static 
     }
 }
 
+/// 区切りの線の字の色(モダンな見た目では薄い字、ほかは端末の字のまま)。
+fn faint_of(app: &App) -> Style {
+    super::look::look(app)
+        .as_ref()
+        .map(super::look::Look::faint)
+        .unwrap_or_default()
+}
+
 /// groupBy の見出しの行(BV-5・SR-2): `▾ 列: 値(件数)`、畳んだら `▸`。
 /// まとまり `g` の見出しの字(選んでいれば頭に `>`)。値をセルと同じ部品で描くまとまりは、部品の字
 /// (navigation.group-heading-parts)。まとまりが無ければ None。
@@ -1182,7 +1395,14 @@ fn ghost_parts(app: &App, g: &super::grid::Ghost) -> (String, String, String) {
     } else {
         note_name(app, &g.row)
     };
-    let mut head = format!("{}{mark}", "  ".repeat(g.depth));
+    // navigation.group-rows-indent: 添えた行も、まとまりの下の行と同じだけ字下げする(添えた行はまとまりのある表だけ)。
+    // navigation.parent-child-lines: 深さのある添えた行(祖先の下の親)は、上の添えた行からの枝。
+    let lead = if g.depth > 0 && app.shows(mdgrid::display::Item::TreeLines) {
+        format!("{}{}", "  ".repeat(g.depth - 1), tree_chars(app).last)
+    } else {
+        "  ".repeat(g.depth)
+    };
+    let mut head = format!("{}{lead}{mark}", group_indent(app));
     if let Some(num) = &g.num {
         head.push_str(&format!("{num} "));
     }
@@ -1213,6 +1433,13 @@ fn heading_row(
         return Line::from(" ".repeat(w));
     };
     let mut st = Style::default().add_modifier(Modifier::BOLD);
+    // navigation.group-separator: 見出しの行の区切りの形。
+    let sep = super::look::groups(app);
+    if sep == mdgrid::style::Groups::Band {
+        if let Some(l) = super::look::look(app) {
+            st = st.bg(l.soft_bg);
+        }
+    }
     if selected {
         st = match super::look::look(app) {
             Some(l) => st.patch(l.selected()),
@@ -1263,6 +1490,16 @@ fn heading_row(
         .find(|(_, _, t)| t.is_some())
         .map(|(at, _, _)| *at)
     else {
+        // 見出しの字の右を線で埋める(小計のある見出しは、小計の列を空けるので埋めない)。選んだ見出しは選びの塗り。
+        if sep == mdgrid::style::Groups::Fill && !selected {
+            let tw = (width(&text) + 1).min(w);
+            let mut v = head(tw);
+            v.push(Span::styled(
+                super::look::rule_char(app).repeat(w - tw),
+                faint_of(app),
+            ));
+            return Line::from(v);
+        }
         return Line::from(head(w));
     };
     let mut spans = head(first.saturating_sub(1));
@@ -1470,6 +1707,10 @@ pub fn render(app: &App, w: usize, h: usize) -> Vec<Line<'static>> {
             // SR-30: 見出しの上の空き。navigation.parent-child-away-mark: 別のまとまりにある親を添えた薄い行。
             Slot::Gap => lines.push(match app.ghost_at(i) {
                 Some(g) => ghost_row(app, &lay, g, w),
+                // navigation.group-separator: 横線の区切り。
+                None if super::look::groups(app) == mdgrid::style::Groups::Rule => Line::from(
+                    Span::styled(super::look::rule_char(app).repeat(w), faint_of(app)),
+                ),
                 None => Line::from(" ".repeat(w)),
             }),
         }

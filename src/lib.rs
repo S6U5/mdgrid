@@ -53,6 +53,8 @@ pub mod source;
 pub mod starter;
 pub mod style;
 pub mod summary;
+#[doc(hidden)]
+pub mod testkit;
 pub mod textfile;
 pub mod theme;
 pub mod trash;

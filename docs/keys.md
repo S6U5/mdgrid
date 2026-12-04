@@ -80,6 +80,9 @@ When you start mdgrid with `--pick`, `Enter` on a note row prints the marked row
 | `]` | `next_view` | Switch to the next view |
 | `<` | `narrow_column` | Make the column narrower |
 | `>` | `widen_column` | Make the column wider |
+| `{` | `narrow_note_column` | Make the note column on the left (the file names) one cell narrower (same as dragging its edge in the header) |
+| `}` | `widen_note_column` | Make the note column on the left one cell wider |
+| `=` | `auto_width` | Drop the widths set by hand in this view (value columns and the note column) and go back to automatic widths (or `display.column_width` when set) |
 | `s` | `sort_column` | Sort by this column: ascending, descending, then off. The sort is kept for the view (the `.base` file is not changed) |
 | `S` | `sort_menu` | Open the sort window (same as the **Sort** button in the view bar) |
 | `\|` | `filter_menu` | Open the filter window (same as the **Filter** button in the view bar) |
@@ -98,6 +101,7 @@ When you start mdgrid with `--pick`, `Enter` on a note row prints the marked row
 | `B` | `kanban_view` | Open the kanban screen (when the workspace marker has a kanban setting, or a status column can be inferred) |
 | `P` | `chart_view` | Open the chart screen (on a table with columns) |
 | `Z` | `toggle_tree` | Fold or unfold the child rows (when the view arranges rows by parent) |
+| `_` | `fold_all` | Fold or unfold everything: if anything is folded, unfold it all; otherwise fold every group, or every row with children when the table has no groups |
 | `A` | `add_column` | Add a column for a key no note has yet (type its name); saving writes the key only to the notes you fill in |
 | `H` | `move_column_left` | Move the column to the left |
 | `L` | `move_column_right` | Move the column to the right |
@@ -225,6 +229,10 @@ The detail view, which lists every property of one note and, under a `Body` head
 | `Down` | `down` | Move down |
 | `k` | `up` | Move up |
 | `Up` | `up` | Move up |
+| `l` | `next_note` | Move to the next note of the table without closing the detail view (the selected field stays) |
+| `Right` | `next_note` | Move to the next note of the table without closing the detail view (the selected field stays) |
+| `h` | `prev_note` | Move to the previous note of the table without closing the detail view |
+| `Left` | `prev_note` | Move to the previous note of the table without closing the detail view |
 | `PageDown` | `page_down` | Scroll down one screen |
 | `PageUp` | `page_up` | Scroll up one screen |
 | `g g` | `top` | Go to the top |
@@ -288,6 +296,7 @@ The view settings screen (`o`, or the **⚙ Settings** button at the top right),
 | Key | Action | Description |
 |---|---|---|
 | `Enter` | `run` | Choose the selected item (in the list on the left: go to the section's items) |
+| `Ctrl+s` | `apply_settings` | Apply the changed settings to the table and close (the same as the **Apply** button, from any section) |
 | `Space` | `toggle` | Turn the selected item on or off |
 | `Esc` | `cancel` | Go back, or cancel |
 | `Tab` | `next_section` | Move to the next section |
@@ -856,12 +865,16 @@ Every action name you can write in the keys section of the config file. Each one
 - `next_view` — switch to the next view
 - `narrow_column` — make the column narrower
 - `widen_column` — make the column wider
+- `narrow_note_column` — make the note column narrower
+- `widen_note_column` — make the note column wider
+- `auto_width` — reset column widths to automatic
 - `sort_column` — sort by the column (kept for the view)
 - `hide_column` — hide the column
 - `show_column` — bring back the last hidden column
 - `relation_map` — switch between the table and the relation map
 - `screen_menu` — open the screen type menu (the button at the right of the header)
 - `toggle_tree` — fold or unfold the child rows of the selected row
+- `fold_all` — fold or unfold every group and every row with children
 - `tree_view` — switch between the table and the tree view
 - `gantt_view` — switch between the table and the gantt screen
 - `zoom_in` — finer unit of the gantt time axis (month → week → day)
@@ -984,6 +997,9 @@ Every action name you can write in the keys section of the config file. Each one
 - `save_all` — save all the changes
 - `back` — go back without doing anything
 - `next_file` — next file in the save review
+- `next_note` — next note in the detail view
+- `apply_settings` — apply the view settings and close
+- `prev_note` — previous note in the detail view
 - `prev_file` — previous file in the save review
 - `overwrite` — write the file over changes made outside mdgrid
 - `discard_row` — discard the pending changes to the file

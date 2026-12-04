@@ -607,7 +607,11 @@ CondNotEmpty = "n'est pas vide"
 DisplayRowNumbers = "Numéros de ligne"
 DisplayZebra = "Lignes zébrées"
 DisplayColumnLines = "Traits de colonne"
+DisplayHeaderLines = "Lignes d'en-tête"
 DisplayGroupGap = "Espace entre groupes"
+DisplayTreeLines = "Lignes d'arbre"
+DisplayTabWrap = "Onglets multilignes"
+DisplayTabWrapGap = "Espace avant onglets"
 DisplayTabs = "Onglets"
 DisplaySearchBar = "Barre de recherche"
 DisplayChips = "Bandeau des réglages"
@@ -707,6 +711,9 @@ KeyPrevView = "Vue précédente"
 KeyNextView = "Vue suivante"
 KeyNarrower = "Rétrécir la colonne"
 KeyWider = "Élargir la colonne"
+KeyNarrowerNote = "Rétrécir la colonne des notes"
+KeyWiderNote = "Élargir la colonne des notes"
+KeyAutoWidth = "Réinitialiser les largeurs"
 KeySort = "Trier par cette colonne"
 KeySortsRun = "Inverser le sens / ajouter"
 HintSortsRun = "Sens / ajouter"
@@ -826,6 +833,9 @@ KeyNextItem = "Élément suivant"
 KeySaveAll = "Tout enregistrer"
 KeyNextFile = "Fichier suivant"
 KeyPrevFile = "Fichier précédent"
+KeyNextNote = "Note suivante"
+KeyPrevNote = "Note précédente"
+DetailNoMore = "Plus de notes dans ce sens"
 KeyOverwrite = "Écrire ce fichier par-dessus le changement externe"
 KeyDiscardRow = "Abandonner les modifications"
 ## 終了の確認で保存する。
@@ -1761,6 +1771,8 @@ TreeNoKids = "Cette ligne n'a pas de lignes enfants"
 TreeAwayFolded = "Lignes sous {0} repliées. Pour les rouvrir, cliquez sur ▸ ou appuyez sur {1} sur la ligne de {0}"
 NewChildNoRow = "Sélectionnez d'abord la ligne (une note) sous laquelle créer l'enfant"
 KeyToggleTree = "Replier les lignes enfants"
+KeyFoldAll = "Tout replier ou déplier"
+FoldAllNothing = "Rien à replier : ni groupes ni lignes avec enfants"
 KeyRelOpen = "Ouvrir la table"
 KeyRelBack = "Retour à la table"
 KeyRelNextTable = "Table suivante"
@@ -2311,7 +2323,7 @@ CfgLookMode = "L'apparence quand les couleurs sont activées : \"modern\" (à la
 ## 設定の項目 `look.cells` の説明(行の区切りは --print-config のコメントの行)。
 CfgLookCells = "L'apparence des cellules de la table quand les couleurs sont activées : \"rich\" (booléens, listes,\nvaleurs courtes répétées, liens et marques de type de colonne dessinés comme des éléments aux\nformes de [look.style]) ou \"plain\" (le texte tel quel). Sans couleurs, les cellules sont toujours\nplain."
 ## 設定の項目 `look.style` の説明(行の区切りは --print-config のコメントの行)。
-CfgLookStyle = "Remplace des formes d'éléments particuliers du preset : status (\"dot\", \"shape\", \"text\", \"pill\",\n\"tint\", \"solid\", \"soft\", \"chip\", \"plain\"), tags (\"dots\", \"hash\", \"brackets\", \"pill\", \"tint\",\n\"solid\", \"soft\", \"chip\", \"plain\"), check (\"box\", \"tick\", \"bracket\", \"text\"), select (\"bar\",\n\"cross\", \"tint\", \"outline\", \"fill\", \"reverse\"), rules (\"none\", \"header\", \"columns\", \"grid\"), tabs\n(\"underline\", \"pill\", \"segment\", \"brackets\", \"dim\"), frames (\"rounded\", \"square\", \"heavy\",\n\"ascii\", \"none\"), band (\"keys\", \"boxed\", \"quiet\"), links (\"accent\", \"plain\") et icons (true ou\nfalse). \"plain\" (\"text\" pour check) garde cet élément en texte. docs/catalog/index.html montre\nchaque choix et écrit cette table pour vous."
+CfgLookStyle = "Remplace des formes d'éléments particuliers du preset : status (\"dot\", \"shape\", \"text\", \"pill\",\n\"tint\", \"solid\", \"soft\", \"chip\", \"plain\"), tags (\"dots\", \"hash\", \"brackets\", \"pill\", \"tint\",\n\"solid\", \"soft\", \"chip\", \"plain\"), check (\"box\", \"tick\", \"bracket\", \"text\"), select (\"bar\",\n\"cross\", \"tint\", \"outline\", \"fill\", \"reverse\"), rules (\"none\", \"header\", \"columns\", \"grid\"), tabs\n(\"underline\", \"pill\", \"segment\", \"brackets\", \"dim\"), frames (\"rounded\", \"square\", \"heavy\",\n\"ascii\", \"none\"), band (\"keys\", \"boxed\", \"quiet\"), links (\"accent\", \"plain\") et icons (true ou\nfalse). \"plain\" (\"text\" pour check) garde cet élément en texte. docs/catalog/index.html montre\nchaque choix et écrit cette table pour vous. groups (\"plain\", \"rule\", \"band\", \"fill\") sépare les en-têtes de groupe : rien, une ligne au-dessus,\nune bande douce sur la ligne d'en-tête ou une ligne qui remplit la ligne d'en-tête."
 ## 設定の項目 `look.columns` の説明(行の区切りは --print-config のコメントの行)。
 CfgLookColumns = "L'apparence de colonnes particulières : \"rich\", \"plain\" ou \"chip\" (des pastilles même si la\ncolonne n'est pas détectée comme telle). Un réglage de colonne l'emporte sur les formes\nd'éléments."
 ## 設定の項目 `look.colors` の説明(行の区切りは --print-config のコメントの行)。
@@ -2322,8 +2334,12 @@ CfgDisplayRowNumbers = "Numéros 1, 2, 3... à gauche de chaque ligne, dans l'or
 CfgDisplayZebra = "Ombrer une ligne sur deux (pas sans couleurs)."
 ## 設定の項目 `display.column_lines` の説明(行の区切りは --print-config のコメントの行)。
 CfgDisplayColumnLines = "Tracer │ entre les colonnes."
+## 設定の項目 `display.header_lines` の説明(行の区切りは --print-config のコメントの行)。
+CfgDisplayHeaderLines = "Tracer │ entre les colonnes sur la ligne d'en-tête seulement (là où l'on fait glisser pour redimensionner une colonne)."
 ## 設定の項目 `display.group_gap` の説明(行の区切りは --print-config のコメントの行)。
 CfgDisplayGroupGap = "Une ligne vide au-dessus de chaque en-tête de groupe sauf le premier."
+## 設定の項目 `display.tree_lines` の説明(行の区切りは --print-config のコメントの行)。
+CfgDisplayTreeLines = "Dans un tableau ordonné par parent et enfant, tracer des lignes d'arbre (├─, └─, │) devant les noms des enfants pour montrer à quel parent ils appartiennent. false ne garde que le retrait."
 ## 設定の項目 `display.tabs` の説明(行の区切りは --print-config のコメントの行)。
 CfgDisplayTabs = "La rangée des onglets de vue : \"always\", \"auto\" (seulement avec deux vues ou plus ; avec une seule\nvue, la table prend cette rangée) ou \"never\". Les touches des onglets fonctionnent dans tous les\ncas."
 ## 設定の項目 `display.search_bar` の説明(行の区切りは --print-config のコメントの行)。
@@ -2340,6 +2356,7 @@ CfgDisplayTopPadding = "Marge au-dessus de l'en-tête, en lignes : 0, 0.5, 1, 1.
 CfgDisplayRowExtraLines = "De combien de lignes de texte une ligne de la table peut s'agrandir : une ligne qui contient une\nvaleur longue ou une valeur avec des sauts de ligne la renvoie à la largeur de la colonne et\ngrandit jusqu'à 1 + ce nombre de lignes (chaque ligne seulement aussi haute que nécessaire). Ce\nqui ne tient pas se termine par …. 0 garde chaque ligne sur une seule ligne de texte, les sauts de\nligne étant affichés …⏎. Les autres valeurs donnent un avertissement et la valeur par défaut est\nutilisée."
 ## 設定の項目 `display.note_path` の説明(行の区切りは --print-config のコメントの行)。
 CfgDisplayRowWrap = "Quelles colonnes passent à la ligne quand les lignes grandissent (row_extra_lines) : seules les colonnes\nlistées passent à la ligne et fixent la hauteur ; les autres restent sur une ligne, coupées par ….\nfile.name est la colonne des notes à gauche. [] (par défaut) fait passer toutes les colonnes à la ligne.\nUne valeur qui n’est pas une liste de chaînes est signalée et ignorée."
+CfgDisplayColumnWidth = "Largeur par défaut de chaque colonne, en cellules du terminal (un caractère pleine largeur en prend deux) : une colonne listée est dessinée à cette largeur quelles que soient ses valeurs, et les valeurs plus longues sont coupées par …. file.name est la colonne des notes à gauche. Une largeur réglée à l’écran (< > ou glisser) l’emporte, et une largeur qui ne tient pas est réduite à la place disponible. Les colonnes absentes de la table sont ignorées. Une largeur qui n’est pas un entier supérieur ou égal à 1 produit un avertissement et n’est pas utilisée."
 CfgDisplayNotePath = "Comment la colonne des notes à gauche montre chaque note : \"common\" retire le dossier commun à\ntoutes les lignes, \"name\" ne montre que le nom, \"full\" le chemin depuis la racine, et \"off\" aucun\nnom (seulement les marques de ligne).\nLes autres valeurs donnent un avertissement et la valeur par défaut est utilisée."
 ## 設定の項目 `display.tab_wrap` の説明(行の区切りは --print-config のコメントの行)。
 CfgDisplayTabWrap = "Quand les onglets de vue ne tiennent pas sur la rangée de la barre de vue, les déplacer tous sur\ndes rangées sous la zone de recherche et les boutons, autant que nécessaire, pour que chaque\nonglet reste visible (la table descend d'autant de rangées). false garde une seule rangée et\nlaisse de côté d'autres onglets quand l'écran est étroit."

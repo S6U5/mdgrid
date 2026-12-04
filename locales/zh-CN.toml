@@ -606,7 +606,11 @@ CondNotEmpty = "不为空"
 DisplayRowNumbers = "行号"
 DisplayZebra = "斑马纹"
 DisplayColumnLines = "列分隔线"
+DisplayHeaderLines = "表头分隔线"
 DisplayGroupGap = "分组间隔"
+DisplayTreeLines = "树形线"
+DisplayTabWrap = "标签页换行"
+DisplayTabWrapGap = "标签页上方空行"
 DisplayTabs = "标签页"
 DisplaySearchBar = "搜索栏"
 DisplayChips = "设置栏"
@@ -706,6 +710,9 @@ KeyPrevView = "上一个视图"
 KeyNextView = "下一个视图"
 KeyNarrower = "列变窄"
 KeyWider = "列变宽"
+KeyNarrowerNote = "收窄笔记栏"
+KeyWiderNote = "加宽笔记栏"
+KeyAutoWidth = "恢复自动列宽"
 KeySort = "按此列排序"
 KeySortsRun = "翻转方向/添加"
 HintSortsRun = "方向/添加"
@@ -825,6 +832,9 @@ KeyNextItem = "下一项"
 KeySaveAll = "全部保存"
 KeyNextFile = "下一个文件"
 KeyPrevFile = "上一个文件"
+KeyNextNote = "下一篇笔记"
+KeyPrevNote = "上一篇笔记"
+DetailNoMore = "这个方向没有更多笔记"
 KeyOverwrite = "用此文件覆盖外部的更改"
 KeyDiscardRow = "放弃未保存的更改"
 ## 終了の確認で保存する。
@@ -1760,6 +1770,8 @@ TreeNoKids = "此行没有子行"
 TreeAwayFolded = "已折叠 {0} 下的行。要展开，请点击 ▸，或在 {0} 的行上按 {1}"
 NewChildNoRow = "请先选择要添加子笔记的行(笔记行)"
 KeyToggleTree = "折叠子行"
+KeyFoldAll = "全部折叠或展开"
+FoldAllNothing = "没有可折叠的分组或带子行的行"
 KeyRelOpen = "打开表格"
 KeyRelBack = "返回表格"
 KeyRelNextTable = "下一个表格"
@@ -2310,7 +2322,7 @@ CfgLookMode = "使用颜色时的外观：\"modern\"（类似 lazygit：着色�
 ## 設定の項目 `look.cells` の説明(行の区切りは --print-config のコメントの行)。
 CfgLookCells = "使用颜色时表格单元格的外观：\"rich\"（布尔值、列表、重复的短值、\n链接和列类型标记按 [look.style] 的形状绘制为部件）或 \"plain\"（按原样\n显示文本）。不使用颜色时单元格始终为 plain。"
 ## 設定の項目 `look.style` の説明(行の区切りは --print-config のコメントの行)。
-CfgLookStyle = "覆盖套组中单个部件的形状：status（\"dot\", \"shape\", \"text\", \"pill\", \"tint\",\n\"solid\", \"soft\", \"chip\", \"plain\"）、tags（\"dots\", \"hash\", \"brackets\", \"pill\", \"tint\",\n\"solid\", \"soft\", \"chip\", \"plain\"）、check（\"box\", \"tick\", \"bracket\", \"text\"）、select\n（\"bar\", \"cross\", \"tint\", \"outline\", \"fill\", \"reverse\"）、rules（\"none\", \"header\",\n\"columns\", \"grid\"）、tabs（\"underline\", \"pill\", \"segment\", \"brackets\", \"dim\"）、frames\n（\"rounded\", \"square\", \"heavy\", \"ascii\", \"none\"）、band（\"keys\", \"boxed\", \"quiet\"）、links\n（\"accent\", \"plain\"）和 icons（true 或 false）。\"plain\"（check 为 \"text\"）让该部件保持为\n文本。docs/catalog/index.html 展示所有选项，并为你写出这个表。"
+CfgLookStyle = "覆盖套组中单个部件的形状：status（\"dot\", \"shape\", \"text\", \"pill\", \"tint\",\n\"solid\", \"soft\", \"chip\", \"plain\"）、tags（\"dots\", \"hash\", \"brackets\", \"pill\", \"tint\",\n\"solid\", \"soft\", \"chip\", \"plain\"）、check（\"box\", \"tick\", \"bracket\", \"text\"）、select\n（\"bar\", \"cross\", \"tint\", \"outline\", \"fill\", \"reverse\"）、rules（\"none\", \"header\",\n\"columns\", \"grid\"）、tabs（\"underline\", \"pill\", \"segment\", \"brackets\", \"dim\"）、frames\n（\"rounded\", \"square\", \"heavy\", \"ascii\", \"none\"）、band（\"keys\", \"boxed\", \"quiet\"）、links\n（\"accent\", \"plain\"）和 icons（true 或 false）。\"plain\"（check 为 \"text\"）让该部件保持为\n文本。docs/catalog/index.html 展示所有选项，并为你写出这个表。groups（\"plain\", \"rule\", \"band\", \"fill\"）是分组标题的分隔：无、上方横线、\n标题行的浅色带、用线填满标题行。"
 ## 設定の項目 `look.columns` の説明(行の区切りは --print-config のコメントの行)。
 CfgLookColumns = "单个列的外观：\"rich\"、\"plain\" 或 \"chip\"（即使该列未被识别为标签块，\n也显示为标签块）。列的设置优先于部件形状。"
 ## 設定の項目 `look.colors` の説明(行の区切りは --print-config のコメントの行)。
@@ -2321,8 +2333,12 @@ CfgDisplayRowNumbers = "在每行左侧按显示顺序编号 1、2、3..."
 CfgDisplayZebra = "隔行加底色（不使用颜色时不加）。"
 ## 設定の項目 `display.column_lines` の説明(行の区切りは --print-config のコメントの行)。
 CfgDisplayColumnLines = "在列之间画 │。"
+## 設定の項目 `display.header_lines` の説明(行の区切りは --print-config のコメントの行)。
+CfgDisplayHeaderLines = "只在列标题行的列之间画 │(拖动调整列宽的位置)。"
 ## 設定の項目 `display.group_gap` の説明(行の区切りは --print-config のコメントの行)。
 CfgDisplayGroupGap = "除第一个外，每个分组标题上方空一行。"
+## 設定の項目 `display.tree_lines` の説明(行の区切りは --print-config のコメントの行)。
+CfgDisplayTreeLines = "在按父子排列的表中，在子项名称前画树形线(├─、└─、│)，显示它属于哪个父项。false 时只缩进。"
 ## 設定の項目 `display.tabs` の説明(行の区切りは --print-config のコメントの行)。
 CfgDisplayTabs = "视图标签页那一行：\"always\"、\"auto\"（仅在有两个或以上视图时显示；只有一个视图时\n该行给表格使用）或 \"never\"。无论哪种，标签页的按键都有效。"
 ## 設定の項目 `display.search_bar` の説明(行の区切りは --print-config のコメントの行)。
@@ -2339,6 +2355,7 @@ CfgDisplayTopPadding = "标题栏上方的边距，以行为单位：0、0.5、1
 CfgDisplayRowExtraLines = "表格行最多可以增加的行数：含长值或含换行的值的行会\n按列宽折行，最多增高到 1 + 此数行（每行只取所需的高度）。\n放不下的部分以 … 结尾。0 让每行保持一行，换行\n显示为 …⏎。其他值会给出警告并使用默认值。"
 ## 設定の項目 `display.note_path` の説明(行の区切りは --print-config のコメントの行)。
 CfgDisplayRowWrap = "行变高时(row_extra_lines)换行的列：只有列出的列换行并决定行高，\n其他列保持一行并以 … 截断。file.name 是左侧的笔记列。\n[](默认)让所有列换行。不是字符串列表的值会给出警告并忽略。"
+CfgDisplayColumnWidth = "每列的默认宽度(终端单元格数,全角字符占两格):列出的列不论值的长短都按该宽度绘制,较长的值用 … 截断。file.name 是左侧的笔记栏。在界面上手动设置的宽度(< > 或拖动)优先,放不下的宽度会缩到能放下的宽度。表中没有的列会被忽略。不是 1 以上整数的宽度会给出警告且不使用。"
 CfgDisplayNotePath = "左侧笔记列显示每篇笔记的方式：\"common\" 去掉所有行共有的文件夹，\n\"name\" 只显示名称，\"full\" 显示从根开始的路径，\"off\" 不显示名称（只显示行标记）。\n其他值会给出警告并使用默认值。"
 ## 設定の項目 `display.tab_wrap` の説明(行の区切りは --print-config のコメントの行)。
 CfgDisplayTabWrap = "视图标签页在视图栏那一行放不下时，把它们全部移到搜索框和按钮下方的行中，\n需要几行就用几行，使所有标签页都保持可见（表格随之下移相应的\n行数）。false 则保持一行，屏幕较窄时省略其他标签页。"

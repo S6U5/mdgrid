@@ -97,3 +97,78 @@ fn test_ce_1_click_inside_detail_input_keeps_editing() {
     a.click(0, 20);
     assert_eq!(a.mode, Mode::Detail);
 }
+
+const THREE: &[(&str, &str)] = &[
+    ("a.md", "---\nstatus: todo\nmemo: A のメモ\n---\n"),
+    ("b.md", "---\nstatus: todo\nmemo: B のメモ\n---\n"),
+    ("c.md", "---\nstatus: done\nmemo: C のメモ\n---\n"),
+];
+
+fn detail_row(a: &super::App) -> String {
+    a.src
+        .label(&a.detail.as_ref().expect("詳細が開いている").row)
+}
+
+fn detail_prop(a: &super::App) -> String {
+    let d = a.detail.as_ref().unwrap();
+    a.detail_props(&d.row)[d.sel].clone()
+}
+
+#[test]
+fn test_detail_next_and_prev_note() {
+    // [utest -> req~navigation.detail-next-note~1] a の詳細で status を選び `l` → 開いたまま b、項目は status のまま、表の行も b。`h` で a に戻る。
+    let (_t, mut a) = make("detailstep1", THREE);
+    col_named(&mut a, "status");
+    ch(&mut a, 'K');
+    assert_eq!(a.mode, Mode::Detail);
+    assert_eq!(
+        (detail_row(&a), detail_prop(&a)),
+        ("a.md".into(), "status".into())
+    );
+    ch(&mut a, 'l');
+    assert_eq!(a.mode, Mode::Detail);
+    assert_eq!(
+        (detail_row(&a), detail_prop(&a)),
+        ("b.md".into(), "status".into())
+    );
+    assert_eq!(a.src.label(&a.cur_row().unwrap()), "b.md");
+    assert!(screen(&a).contains("B のメモ"));
+    ch(&mut a, 'h');
+    assert_eq!(detail_row(&a), "a.md");
+}
+
+#[test]
+fn test_detail_next_note_stops_at_the_end() {
+    // [utest -> req~navigation.detail-next-note~1] 最後のノートの詳細で `l` → 動かず、この先に無いと言う。
+    let (_t, mut a) = make("detailstep2", THREE);
+    a.row = 2;
+    ch(&mut a, 'K');
+    assert_eq!(detail_row(&a), "c.md");
+    ch(&mut a, 'l');
+    assert_eq!(a.mode, Mode::Detail);
+    assert_eq!(detail_row(&a), "c.md");
+    assert!(a.message.is_some());
+}
+
+#[test]
+fn test_detail_next_note_skips_group_headings() {
+    // [utest -> req~navigation.detail-next-note~1] まとまりの最後のノートで `l` → 見出しを飛ばして、次のまとまりの最初のノート。
+    let (_t, mut a) = make("detailstep3", THREE);
+    a.settings.group = mdgrid::settings::Group::By {
+        col: "status".into(),
+        dir: mdgrid::settings::Dir::Asc,
+        hide_empty: false,
+    };
+    a.regrid = true;
+    a.refresh_if_needed();
+    // done(c)・todo(a・b)の順。c の行から。
+    let at = (0..a.slots.len())
+        .find(|&i| matches!(a.slots[i], super::grid::Slot::Row(r) if a.src.label(&a.rows[r]) == "c.md"))
+        .unwrap();
+    a.row = at;
+    ch(&mut a, 'K');
+    assert_eq!(detail_row(&a), "c.md");
+    ch(&mut a, 'l');
+    assert_eq!(detail_row(&a), "a.md");
+    assert!(matches!(a.slots[a.row], super::grid::Slot::Row(_)));
+}

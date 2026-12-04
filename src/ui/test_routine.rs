@@ -383,6 +383,11 @@ fn test_routine_rows_read_rule_start_and_copy_columns() {
 #[cfg(unix)]
 #[test]
 fn test_routine_screen_failure_shows_reason_and_retries() {
+    if mdgrid::testkit::skip_without_permissions(
+        "test_routine_screen_failure_shows_reason_and_retries",
+    ) {
+        return;
+    }
     // [utest -> req~routine.fail~1] 開いている間に作れなかった回は、下の帯に理由を出し、記録せずに残して、書けるようにすると作れる。
     // 前提: Unix の許可(CI の ubuntu と macOS の test で回る。root では書けてしまう)。
     use std::os::unix::fs::PermissionsExt;

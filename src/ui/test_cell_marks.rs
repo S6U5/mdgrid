@@ -102,6 +102,9 @@ fn test_formula_cells_keep_hash_without_color() {
 #[cfg(unix)]
 #[test]
 fn test_read_only_note_cell_keeps_hash_in_color() {
+    if mdgrid::testkit::skip_without_permissions("test_read_only_note_cell_keeps_hash_in_color") {
+        return;
+    }
     // [utest -> req~cell-view.formula-mark-no-color~1] 色のある表示でも、書けないノートの status のセルは今までどおり `#` が付く
     // (式の列でない読むだけのセルは変えない)。
     use std::os::unix::fs::PermissionsExt;

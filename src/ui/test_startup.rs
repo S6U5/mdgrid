@@ -266,7 +266,7 @@ fn test_cli_3_no_config_defaults_and_unknown_item_warned() {
     let a = boot(&tmp);
     assert_eq!(a.message, None);
     assert_eq!(a.candidates, 20);
-    assert_eq!(a.poll_interval(), std::time::Duration::from_millis(1000));
+    assert_eq!(a.poll_interval(), std::time::Duration::from_secs(1));
     assert_eq!(a.keys.len(), keymap::BINDINGS.len());
     let mut a = boot_toml(&tmp, "foo = 1\n\n[edit]\ncandidates = 3\n");
     let m = a.message.clone().expect("警告");

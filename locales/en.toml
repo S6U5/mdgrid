@@ -607,7 +607,11 @@ CondNotEmpty = "is not empty"
 DisplayRowNumbers = "Row numbers"
 DisplayZebra = "Zebra stripes"
 DisplayColumnLines = "Column lines"
+DisplayHeaderLines = "Header lines"
 DisplayGroupGap = "Group gaps"
+DisplayTreeLines = "Tree lines"
+DisplayTabWrap = "Wrap tabs"
+DisplayTabWrapGap = "Tab wrap gap"
 DisplayTabs = "Tabs"
 DisplaySearchBar = "Search bar"
 DisplayChips = "Settings band"
@@ -707,6 +711,9 @@ KeyPrevView = "Previous view"
 KeyNextView = "Next view"
 KeyNarrower = "Narrow column"
 KeyWider = "Widen column"
+KeyNarrowerNote = "Narrow note column"
+KeyWiderNote = "Widen note column"
+KeyAutoWidth = "Reset column widths"
 KeySort = "Sort by this column"
 KeySortsRun = "Flip direction / add"
 HintSortsRun = "Flip / add"
@@ -826,6 +833,9 @@ KeyNextItem = "Next item"
 KeySaveAll = "Save all"
 KeyNextFile = "Next file"
 KeyPrevFile = "Previous file"
+KeyNextNote = "Next note"
+KeyPrevNote = "Previous note"
+DetailNoMore = "No more notes this way"
 KeyOverwrite = "Write this file over the outside change"
 KeyDiscardRow = "Discard pending changes"
 ## 終了の確認で保存する。
@@ -1761,6 +1771,8 @@ TreeNoKids = "This row has no child rows"
 TreeAwayFolded = "Folded the rows under {0}. To open them, click ▸ or press {1} on the row of {0}"
 NewChildNoRow = "Select the row (a note) to add a child to first"
 KeyToggleTree = "Fold child rows"
+KeyFoldAll = "Fold or unfold everything"
+FoldAllNothing = "Nothing to fold: no groups and no rows with children"
 KeyRelOpen = "Open table"
 KeyRelBack = "Back to the table"
 KeyRelNextTable = "Next table"
@@ -2311,7 +2323,7 @@ CfgLookMode = "The look when colors are on: \"modern\" (lazygit-like: tinted sel
 ## 設定の項目 `look.cells` の説明(行の区切りは --print-config のコメントの行)。
 CfgLookCells = "How table cells look when colors are on: \"rich\" (booleans, lists, short repeated values,\nlinks and column type marks drawn as parts in the shapes of [look.style]) or \"plain\" (the\ntext as it is). Without colors cells are always plain."
 ## 設定の項目 `look.style` の説明(行の区切りは --print-config のコメントの行)。
-CfgLookStyle = "Override single part shapes of the preset: status (\"dot\", \"shape\", \"text\", \"pill\", \"tint\",\n\"solid\", \"soft\", \"chip\", \"plain\"), tags (\"dots\", \"hash\", \"brackets\", \"pill\", \"tint\",\n\"solid\", \"soft\", \"chip\", \"plain\"), check (\"box\", \"tick\", \"bracket\", \"text\"), select\n(\"bar\", \"cross\", \"tint\", \"outline\", \"fill\", \"reverse\"), rules (\"none\", \"header\",\n\"columns\", \"grid\"), tabs (\"underline\", \"pill\", \"segment\", \"brackets\", \"dim\"), frames\n(\"rounded\", \"square\", \"heavy\", \"ascii\", \"none\"), band (\"keys\", \"boxed\", \"quiet\"), links\n(\"accent\", \"plain\") and icons (true or false). \"plain\" (\"text\" for check) keeps that part as\ntext. docs/catalog/index.html shows every choice and writes this table for you."
+CfgLookStyle = "Override single part shapes of the preset: status (\"dot\", \"shape\", \"text\", \"pill\", \"tint\",\n\"solid\", \"soft\", \"chip\", \"plain\"), tags (\"dots\", \"hash\", \"brackets\", \"pill\", \"tint\",\n\"solid\", \"soft\", \"chip\", \"plain\"), check (\"box\", \"tick\", \"bracket\", \"text\"), select\n(\"bar\", \"cross\", \"tint\", \"outline\", \"fill\", \"reverse\"), rules (\"none\", \"header\",\n\"columns\", \"grid\"), tabs (\"underline\", \"pill\", \"segment\", \"brackets\", \"dim\"), frames\n(\"rounded\", \"square\", \"heavy\", \"ascii\", \"none\"), band (\"keys\", \"boxed\", \"quiet\"), links\n(\"accent\", \"plain\") and icons (true or false). \"plain\" (\"text\" for check) keeps that part as\ntext. docs/catalog/index.html shows every choice and writes this table for you. groups (\"plain\", \"rule\", \"band\", \"fill\") separates group headings: nothing, a line above, a soft band on\nthe heading row, or a line filling the heading row."
 ## 設定の項目 `look.columns` の説明(行の区切りは --print-config のコメントの行)。
 CfgLookColumns = "How single columns look: \"rich\", \"plain\" or \"chip\" (chips even if the column is not\ndetected as one). A column setting wins over the part shapes."
 ## 設定の項目 `look.colors` の説明(行の区切りは --print-config のコメントの行)。
@@ -2322,8 +2334,12 @@ CfgDisplayRowNumbers = "Numbers 1, 2, 3... on the left of each row, in the shown
 CfgDisplayZebra = "Shade every other row (not without colors)."
 ## 設定の項目 `display.column_lines` の説明(行の区切りは --print-config のコメントの行)。
 CfgDisplayColumnLines = "Draw │ between columns."
+## 設定の項目 `display.header_lines` の説明(行の区切りは --print-config のコメントの行)。
+CfgDisplayHeaderLines = "Draw │ between columns on the column heading row only (where you drag to resize a column)."
 ## 設定の項目 `display.group_gap` の説明(行の区切りは --print-config のコメントの行)。
 CfgDisplayGroupGap = "An empty line above every group heading but the first."
+## 設定の項目 `display.tree_lines` の説明(行の区切りは --print-config のコメントの行)。
+CfgDisplayTreeLines = "In a table ordered by parent and child, draw tree lines (├─, └─, │) before child names to show which parent they belong to. false leaves only the indent."
 ## 設定の項目 `display.tabs` の説明(行の区切りは --print-config のコメントの行)。
 CfgDisplayTabs = "The row of view tabs: \"always\", \"auto\" (only with two or more views; with one view the\ntable gets that row) or \"never\". The tab keys work either way."
 ## 設定の項目 `display.search_bar` の説明(行の区切りは --print-config のコメントの行)。
@@ -2340,6 +2356,7 @@ CfgDisplayTopPadding = "Padding above the header, in lines: 0, 0.5, 1, 1.5 or 2.
 CfgDisplayRowExtraLines = "How many extra lines a table row may grow by: a row holding a long value or a value with\nline breaks wraps it at the column width and grows up to 1 + this many lines (each row only\nas tall as it needs). What does not fit ends with …. 0 keeps every row on one line, with\nline breaks shown as …⏎. Other values are warned about and the default is used."
 ## 設定の項目 `display.note_path` の説明(行の区切りは --print-config のコメントの行)。
 CfgDisplayRowWrap = "Which columns wrap when rows grow (row_extra_lines): only the listed columns wrap and set the row height;\nevery other column stays on one line and is cut with …. file.name is the note column on the left.\n[] (the default) wraps every column. A value that is not a list of strings is warned about and ignored."
+CfgDisplayColumnWidth = "Default width per column, in terminal cells (a full-width character takes two): a listed column is drawn at that width whatever its values, and longer values are cut with …. file.name is the note column on the left. A width you set on screen (< > or dragging) wins, and a width that does not fit is cut down to what fits. Columns the table does not have are ignored. A width that is not an integer of 1 or more gets a warning and is not used."
 CfgDisplayNotePath = "How the note column on the left shows each note: \"common\" drops the folder shared by every row,\n\"name\" shows only the name, \"full\" the path from the root, and \"off\" no name (only the row marks).\nOther values are warned about and the default is used."
 ## 設定の項目 `display.tab_wrap` の説明(行の区切りは --print-config のコメントの行)。
 CfgDisplayTabWrap = "When the view tabs do not fit on the row of the view bar, move them all to rows below the search box\nand the buttons, as many rows as they need, so every tab stays visible (the table moves down by those\nrows). false keeps one row and leaves out other tabs when the screen is narrow."

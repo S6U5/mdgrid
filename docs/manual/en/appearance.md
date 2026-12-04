@@ -64,7 +64,7 @@ preset = "saas"
 select = "cross"      # tint the selected row and column as a crosshair
 ```
 
-The parts are `status`, `tags`, `check`, `select`, `rules`, `tabs`, `frames`, `band`, `links` and `icons` (all values in [Configuration](../../config.md#lookstyle)). Round pills (`"pill"`) are drawn with Nerd Font glyphs. With the default `[terminal] nerd_font = "auto"` they are round on terminals that draw the rounded ends themselves (Ghostty, WezTerm) and clipped elsewhere; `true` always draws them round, `false` always clipped.
+The parts are `status`, `tags`, `check`, `select`, `rules`, `tabs`, `frames`, `band`, `links`, `groups` and `icons` (all values in [Configuration](../../config.md#lookstyle)). Round pills (`"pill"`) are drawn with Nerd Font glyphs. With the default `[terminal] nerd_font = "auto"` they are round on terminals that draw the rounded ends themselves (Ghostty, WezTerm) and clipped elsewhere; `true` always draws them round, `false` always clipped.
 
 **Catalog**: open [`docs/catalog/index.html`](../../catalog/index.html) in a browser to compare themes and part shapes on a live sample. Select cells, pick values, search, filter, open details, the relation map and help — with clicks and keys. It also writes the settings to paste into `config.toml`.
 
@@ -112,6 +112,8 @@ When a column is too narrow for all its chips, the chips that fit are shown whol
 | `[display] row_numbers = true` | Number the rows 1, 2, 3… in the order shown. |
 | `[display] zebra = true` | Shade every other row (only with colors). |
 | `[display] column_lines = true` | Draw `│` between columns. |
+| `[display] header_lines = true` | Draw `│` on the column heading row only, so you can see where to drag to resize a column. |
+| `[display] tree_lines = false` | Remove the tree lines (`├─`, `└─`) of a parent-and-child table and keep only the indent (lines are on by default). |
 | `[display] group_gap = true` | Leave an empty line above every group heading but the first. |
 | `[display] row_extra_lines = 2` | Wrap long values, values with line breaks, and note names too long for the note column at the column width, growing a row up to 3 lines (only as tall as needed; what does not fit ends with `…`). 0 keeps one line. |
 | `[display] row_wrap = ["file.name"]` | Pick which columns wrap when rows grow (`file.name` is the note column on the left). Only the listed columns wrap; the others stay on one line. Unset wraps every column. |

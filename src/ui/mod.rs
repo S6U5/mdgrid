@@ -297,6 +297,8 @@ mod test_column_types;
 #[cfg(test)]
 mod test_column_types_more;
 #[cfg(test)]
+mod test_column_width_config;
+#[cfg(test)]
 mod test_date_words;
 #[cfg(test)]
 mod test_datetime_offsets;
@@ -355,11 +357,15 @@ mod test_group_gap;
 #[cfg(test)]
 mod test_group_heading;
 #[cfg(test)]
+mod test_group_separator;
+#[cfg(test)]
 mod test_group_values;
 #[cfg(test)]
 mod test_half_explicit_rounds_up;
 #[cfg(test)]
 mod test_header_buttons;
+#[cfg(test)]
+mod test_header_lines;
 #[cfg(test)]
 mod test_kanban;
 #[cfg(test)]
@@ -660,6 +666,8 @@ mod test_search_not_found;
 mod test_search_scope;
 #[cfg(test)]
 mod test_sessions;
+#[cfg(test)]
+mod test_settings_apply_key;
 #[cfg(test)]
 mod test_settings_close;
 #[cfg(test)]

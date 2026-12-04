@@ -51,6 +51,8 @@ mod test_cli_polish;
 mod test_cliff;
 #[path = "test_column_types_config.rs"]
 mod test_column_types_config;
+#[path = "test_column_width_config.rs"]
+mod test_column_width_config;
 #[path = "test_completions.rs"]
 mod test_completions;
 #[path = "test_condition_e2e.rs"]
@@ -107,6 +109,8 @@ mod test_gantt_e2e;
 mod test_group_totals_e2e;
 #[path = "test_group_values.rs"]
 mod test_group_values;
+#[path = "test_header_lines_config.rs"]
+mod test_header_lines_config;
 #[path = "test_hwheel_e2e.rs"]
 mod test_hwheel_e2e;
 #[path = "test_i18n.rs"]
@@ -277,6 +281,10 @@ mod test_url_click_e2e;
 mod test_value_labels_e2e;
 #[path = "test_vault.rs"]
 mod test_vault;
+#[path = "test_view_settings_lenient.rs"]
+mod test_view_settings_lenient;
+#[path = "test_view_settings_lenient_cli.rs"]
+mod test_view_settings_lenient_cli;
 #[path = "test_views.rs"]
 mod test_views;
 #[path = "test_views_new_note_keys.rs"]

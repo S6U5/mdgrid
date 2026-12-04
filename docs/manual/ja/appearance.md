@@ -64,7 +64,7 @@ preset = "saas"
 select = "cross"      # 選んだ行と列を十字に淡く塗る
 ```
 
-部品は `status`・`tags`・`check`・`select`・`rules`・`tabs`・`frames`・`band`・`links`・`icons` です(全部の値は[設定](../../config.ja.md#lookstyle))。丸い札(`"pill"`)は Nerd Font の字で描きます。既定の `[terminal] nerd_font = "auto"` では、丸い端を自分で描く端末(Ghostty・WezTerm)で丸く、ほかでは角を落とした形にします。`true` ならいつも丸く、`false` ならいつも角を落とします。
+部品は `status`・`tags`・`check`・`select`・`rules`・`tabs`・`frames`・`band`・`links`・`groups`・`icons` です(全部の値は[設定](../../config.ja.md#lookstyle))。丸い札(`"pill"`)は Nerd Font の字で描きます。既定の `[terminal] nerd_font = "auto"` では、丸い端を自分で描く端末(Ghostty・WezTerm)で丸く、ほかでは角を落とした形にします。`true` ならいつも丸く、`false` ならいつも角を落とします。
 
 **カタログ**: [`docs/catalog/index.html`](../../catalog/index.html) をブラウザで開くと、テーマと部品の形を触れる見本で見比べられます。セルを選ぶ、値を選ぶ、検索、絞り込み、詳細、関係マップ、ヘルプを、クリックとキーで試せます。`config.toml` に貼る設定の文も作れます。
 
@@ -112,6 +112,8 @@ owner = "chip"        # 自動で札にならない列も札に(列の設定が�
 | `[display] row_numbers = true` | 表示の順に 1・2・3… の行番号。 |
 | `[display] zebra = true` | 一行おきに背景の色(色を使うときだけ)。 |
 | `[display] column_lines = true` | 列の間に `│`。 |
+| `[display] header_lines = true` | 列の見出しの行にだけ `│`。列の幅をドラッグするときにつかむ所が見える。 |
+| `[display] tree_lines = false` | 親子で並べた表の木の線(`├─`・`└─`)を消し、字下げだけにする(既定は線あり)。 |
 | `[display] group_gap = true` | 2つ目からのまとまりの見出しの上を1行空ける。 |
 | `[display] row_extra_lines = 2` | 長い値や改行のある値、ノートの欄に入りきらない長い名前を幅で折り返し、行を最大3行まで伸ばす(要るだけの高さ。入らない分は `…`)。0 なら1行。 |
 | `[display] row_wrap = ["file.name"]` | 行を伸ばすときに折り返す列を選ぶ(`file.name` は左のノートの欄)。並べた列だけが折り返し、ほかの列は1行のまま。書かなければ全部の列。 |

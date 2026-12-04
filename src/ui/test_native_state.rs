@@ -452,3 +452,41 @@ fn test_bv_20_readonly_view_buttons_say_read_only() {
     );
     assert_eq!(native_states(&tmp), states);
 }
+
+#[test]
+fn test_folded_parents_come_back_after_reopen() {
+    // [utest -> req~navigation.parent-child-fold-remember~1] 親子で並べた表で親を `Z` で畳んで終える → 開き直すと畳んだまま。開いて終えれば、開いたまま。
+    let tmp = Tmp::new("treefold_keep");
+    tmp.write("設計.md", "---\nstatus: doing\n---\n");
+    tmp.write("画面.md", "---\nparent: \"[[設計]]\"\nstatus: todo\n---\n");
+    tmp.write("メモ.md", "---\nstatus: done\n---\n");
+    let parent_row = |a: &App| {
+        (0..a.slots.len())
+            .find(|&i| {
+                matches!(a.slots[i], super::grid::Slot::Row(r) if a.src.label(&a.rows[r]).contains("設計"))
+            })
+            .expect("設計の行")
+    };
+    let mut a = boot(&tmp);
+    a.settings.tree = Some("parent".into());
+    a.regrid = true;
+    a.refresh_if_needed();
+    let rows = a.slots.len();
+    a.row = parent_row(&a);
+    ch(&mut a, 'Z');
+    assert_eq!(a.slots.len(), rows - 1, "子が隠れる");
+    ch(&mut a, 'q');
+    assert!(a.quit);
+
+    let mut b = boot(&tmp);
+    assert_eq!(b.settings.tree.as_deref(), Some("parent"));
+    assert_eq!(b.slots.len(), rows - 1, "開き直しても畳んだまま");
+    b.row = parent_row(&b);
+    ch(&mut b, 'Z');
+    assert_eq!(b.slots.len(), rows);
+    ch(&mut b, 'q');
+
+    let c = boot(&tmp);
+    assert_eq!(c.slots.len(), rows, "開いて終えれば、開いたまま");
+    assert!(c.tree_folded.is_empty());
+}

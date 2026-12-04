@@ -129,6 +129,24 @@ pub const LEDGER: &[Change] = &[
     added(Version(0, 9), Mode::KeyChanges, "k", Action::Up),
     added(Version(0, 9), Mode::KeyChanges, "Up", Action::Up),
     added(Version(0, 9), Mode::KeyChanges, "?", Action::Help),
+    // screen.note-column-key-width・screen.auto-width: ノートの欄の幅と、幅を自動に戻すキー(空いていたキー)。
+    added(Version(0, 11), Mode::Table, "{", Action::NarrowerNote),
+    added(Version(0, 11), Mode::Table, "}", Action::WiderNote),
+    added(Version(0, 11), Mode::Table, "=", Action::AutoWidth),
+    // navigation.fold-all: 全部畳む・全部開く(空いていたキー)。
+    added(Version(0, 11), Mode::Table, "_", Action::FoldAll),
+    // navigation.detail-next-note: 詳細の表示のまま次・前のノートへ(空いていたキー)。
+    // screen.settings-apply-key: ビューの設定の「反映」のキー(空いていたキー)。
+    added(
+        Version(0, 11),
+        Mode::Settings,
+        "Ctrl+s",
+        Action::ApplySettings,
+    ),
+    added(Version(0, 11), Mode::Detail, "l", Action::NextNote),
+    added(Version(0, 11), Mode::Detail, "Right", Action::NextNote),
+    added(Version(0, 11), Mode::Detail, "h", Action::PrevNote),
+    added(Version(0, 11), Mode::Detail, "Left", Action::PrevNote),
 ];
 
 /// `base` の版の既定のキー。

@@ -203,6 +203,11 @@ fn set_mode(p: &Path, mode: u32) {
 #[cfg(unix)]
 #[test]
 fn test_runs_cli_unwritable_folder_fails_then_retries() {
+    if mdgrid::testkit::skip_without_permissions(
+        "test_runs_cli_unwritable_folder_fails_then_retries",
+    ) {
+        return;
+    }
     // [stest -> req~routine.fail~1] 書けない `Runs/` と作る回が1つなら、標準エラーにフォルダを含む1行が出て終了コード 1。書けるように
     // してから `--runs` すると、その回を作る。
     // 前提: Unix の許可(CI の ubuntu と macOS の test で回る。root では書けてしまう)。
@@ -225,6 +230,11 @@ fn test_runs_cli_unwritable_folder_fails_then_retries() {
 #[cfg(unix)]
 #[test]
 fn test_runs_cli_one_unwritable_table_still_makes_the_other() {
+    if mdgrid::testkit::skip_without_permissions(
+        "test_runs_cli_one_unwritable_table_still_makes_the_other",
+    ) {
+        return;
+    }
     // [stest -> req~routine.fail~1] 2つのルーチンの表のうち1つの `folder` だけが書けなければ、書ける方の回は作り、終了コード 1。
     // 前提: Unix の許可(CI の ubuntu と macOS の test で回る)。
     let marker = format!(

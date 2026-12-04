@@ -51,6 +51,7 @@ fn test_sr_38_catalog_matches_config() {
     assert_eq!(strs(&v["frames"]), own(Frames::NAMES));
     assert_eq!(strs(&v["band"]), own(Band::NAMES));
     assert_eq!(strs(&v["links"]), own(mdgrid::style::Links::NAMES));
+    assert_eq!(strs(&v["groups"]), own(mdgrid::style::Groups::NAMES));
 }
 
 #[test]
@@ -74,6 +75,7 @@ fn test_sr_38_catalog_presets_match() {
             assert_eq!(p[k].as_str(), Some(w), "{name}.{k}");
         }
         assert_eq!(p["links"].as_str(), Some(s.links.name()), "{name}.links");
+        assert_eq!(p["groups"].as_str(), Some(s.groups.name()), "{name}.groups");
         assert_eq!(p["icons"].as_bool(), Some(s.icons), "{name}.icons");
     }
     let d = &n["defaults"];

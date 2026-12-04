@@ -606,7 +606,11 @@ CondNotEmpty = "空でない"
 DisplayRowNumbers = "行番号"
 DisplayZebra = "一行おきの色"
 DisplayColumnLines = "列の区切り線"
+DisplayHeaderLines = "見出しの区切り線"
 DisplayGroupGap = "まとまりの間"
+DisplayTreeLines = "親子の線"
+DisplayTabWrap = "タブを折り返す"
+DisplayTabWrapGap = "タブの上の空き"
 DisplayTabs = "タブ"
 DisplaySearchBar = "検索の欄"
 DisplayChips = "設定の帯"
@@ -706,6 +710,9 @@ KeyPrevView = "前のビュー"
 KeyNextView = "次のビュー"
 KeyNarrower = "列を狭く"
 KeyWider = "列を広く"
+KeyNarrowerNote = "ノートの欄を狭く"
+KeyWiderNote = "ノートの欄を広く"
+KeyAutoWidth = "列の幅を自動に戻す"
 KeySort = "この列で並べ替え"
 KeySortsRun = "向きを変える・足す"
 HintSortsRun = "向き・足す"
@@ -825,6 +832,9 @@ KeyNextItem = "次の候補"
 KeySaveAll = "保存する"
 KeyNextFile = "次のファイル"
 KeyPrevFile = "前のファイル"
+KeyNextNote = "次のノート"
+KeyPrevNote = "前のノート"
+DetailNoMore = "この先にノートは無い"
 KeyOverwrite = "このファイルを外の変更の上に書く"
 KeyDiscardRow = "ためた変更を捨てる"
 ## 終了の確認で保存する。
@@ -1760,6 +1770,8 @@ TreeNoKids = "この行に子の行は無い"
 TreeAwayFolded = "{0} の下を畳んだ。開くには ▸ をクリックするか、{0} の行で {1}"
 NewChildNoRow = "子を作る行(ノートの行)を選んでから押す"
 KeyToggleTree = "子の行を畳む・開く"
+KeyFoldAll = "全部を畳む・開く"
+FoldAllNothing = "畳めるまとまりも子のある行も無い"
 KeyRelOpen = "表を開く"
 KeyRelBack = "表に戻る"
 KeyRelNextTable = "次の表"
@@ -2310,7 +2322,7 @@ CfgLookMode = "色を使うときの見た目: \"modern\"(lazygit のように�
 ## 設定の項目 `look.cells` の説明(行の区切りは --print-config のコメントの行)。
 CfgLookCells = "色を使うときの表のセルの見せ方: \"rich\"(真偽・リスト・くり返す短い値・リンク・列の型の印を [look.style] の形の部品で見せる)か \"plain\"(文字のまま)。色を使わない表示ではいつも文字のまま。"
 ## 設定の項目 `look.style` の説明(行の区切りは --print-config のコメントの行)。
-CfgLookStyle = "組の部品の形を1つずつ上書きする: status(\"dot\"・\"shape\"・\"text\"・\"pill\"・\"tint\"・\"solid\"・\"soft\"・\"chip\"・\"plain\")・tags(\"dots\"・\"hash\"・\"brackets\"・\"pill\"・\"tint\"・\"solid\"・\"soft\"・\"chip\"・\"plain\")・check(\"box\"・\"tick\"・\"bracket\"・\"text\")・select(\"bar\"・\"cross\"・\"tint\"・\"outline\"・\"fill\"・\"reverse\")・rules(\"none\"・\"header\"・\"columns\"・\"grid\")・tabs(\"underline\"・\"pill\"・\"segment\"・\"brackets\"・\"dim\")・frames(\"rounded\"・\"square\"・\"heavy\"・\"ascii\"・\"none\")・band(\"keys\"・\"boxed\"・\"quiet\")・links(\"accent\"・\"plain\")・icons(true か false)。\"plain\"(check は \"text\")はその部品を文字のままにする。docs/catalog/index.html で全部の形を見比べ、この表を作れる。"
+CfgLookStyle = "組の部品の形を1つずつ上書きする: status(\"dot\"・\"shape\"・\"text\"・\"pill\"・\"tint\"・\"solid\"・\"soft\"・\"chip\"・\"plain\")・tags(\"dots\"・\"hash\"・\"brackets\"・\"pill\"・\"tint\"・\"solid\"・\"soft\"・\"chip\"・\"plain\")・check(\"box\"・\"tick\"・\"bracket\"・\"text\")・select(\"bar\"・\"cross\"・\"tint\"・\"outline\"・\"fill\"・\"reverse\")・rules(\"none\"・\"header\"・\"columns\"・\"grid\")・tabs(\"underline\"・\"pill\"・\"segment\"・\"brackets\"・\"dim\")・frames(\"rounded\"・\"square\"・\"heavy\"・\"ascii\"・\"none\")・band(\"keys\"・\"boxed\"・\"quiet\")・links(\"accent\"・\"plain\")・icons(true か false)。\"plain\"(check は \"text\")はその部品を文字のままにする。docs/catalog/index.html で全部の形を見比べ、この表を作れる。 groups(\"plain\"・\"rule\"・\"band\"・\"fill\")はまとまりの見出しの区切り(なし・上に横線・見出しの行に淡い帯・見出しの右を線で埋める)。"
 ## 設定の項目 `look.columns` の説明(行の区切りは --print-config のコメントの行)。
 CfgLookColumns = "列ごとの見せ方: \"rich\"・\"plain\"・\"chip\"(自動で札にならない列も札に)。列の設定は部品の形より優先。"
 ## 設定の項目 `look.colors` の説明(行の区切りは --print-config のコメントの行)。
@@ -2321,8 +2333,12 @@ CfgDisplayRowNumbers = "各行の左に、今の表示の並びの 1・2・3… 
 CfgDisplayZebra = "一行おきに背景の色を付ける(色を使わない表示では付けない)。"
 ## 設定の項目 `display.column_lines` の説明(行の区切りは --print-config のコメントの行)。
 CfgDisplayColumnLines = "列の間に │ を引く。"
+## 設定の項目 `display.header_lines` の説明(行の区切りは --print-config のコメントの行)。
+CfgDisplayHeaderLines = "列の見出しの行にだけ、列の間に │ を引く(列の幅をドラッグするときにつかむ所)。"
 ## 設定の項目 `display.group_gap` の説明(行の区切りは --print-config のコメントの行)。
 CfgDisplayGroupGap = "2つ目からのまとまりの見出しの上に空きの行を1つ入れる。"
+## 設定の項目 `display.tree_lines` の説明(行の区切りは --print-config のコメントの行)。
+CfgDisplayTreeLines = "親子で並べた表で、子の名前の前に木の線(├─・└─・│)を引き、どの親の下かを見せる。false なら字下げだけ。"
 ## 設定の項目 `display.tabs` の説明(行の区切りは --print-config のコメントの行)。
 CfgDisplayTabs = "ビューのタブの行: \"always\"(いつも)・\"auto\"(ビューが2つ以上のときだけ。1つなら、その行も表に使う)・\"never\"(出さない)。どれでもタブの切り替えのキーは効く。"
 ## 設定の項目 `display.search_bar` の説明(行の区切りは --print-config のコメントの行)。
@@ -2339,6 +2355,7 @@ CfgDisplayTopPadding = "ヘッダーの上の余白の行の数: 0・0.5・1・1
 CfgDisplayRowExtraLines = "表の行を伸ばす行の数: 長い値や改行のある値は列の幅で折り返し、行を最大で「1 + この数」の行の高さまで伸ばす(行ごとに要るだけの高さ)。入りきらない分は最後に …。0 ならどの行も1行で、改行は …⏎ で示す。ほかの値は警告して既定にする。"
 ## 設定の項目 `display.note_path` の説明(行の区切りは --print-config のコメントの行)。
 CfgDisplayRowWrap = "行を伸ばすとき(row_extra_lines)に折り返す列: 並べた列だけが折り返して行の高さを決め、ほかの列は1行のまま … で切る。file.name は左のノートの欄。[](既定)は全部の列が折り返す。文字列の並びでない値は警告して使わない。"
+CfgDisplayColumnWidth = "列ごとの幅の既定(桁の数。全角の字は2桁): 書いた列は、値の長さによらずその幅で描き、長い値は … で切る。file.name は左のノートの欄。画面で手で変えた幅(< > とドラッグ)があればそちらが先で、画面に入らない幅は入る幅までに収める。表に無い列は何もしない。1 以上の整数でない幅は警告して、その列は使わない。"
 CfgDisplayNotePath = "左のノートの欄の出し方: \"common\" は全部の行に共通のフォルダを除き、\"name\" は名前だけ、\"full\" は根からのパス、\"off\" は名前を出さない(行の印だけ)。ほかの値は警告して既定にする。"
 ## 設定の項目 `display.tab_wrap` の説明(行の区切りは --print-config のコメントの行)。
 CfgDisplayTabWrap = "ビューのタブがビューの帯の行に入らないとき、タブを全部、検索の欄とボタンの行の下に要る行の数だけ並べ、全部のタブを見せる(足した行のぶん表は下がる)。false なら1行のままで、狭い画面では今のでないタブを省く。"

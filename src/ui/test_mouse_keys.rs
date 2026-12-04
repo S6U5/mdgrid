@@ -234,7 +234,14 @@ const PLACES: &[(&str, &str, Mode, &[Action])] = &[
         "drag",
         "列の見出しの境界のドラッグ(列の幅を変える)",
         Mode::Table,
-        &[Action::Left, Action::Right, Action::Narrower, Action::Wider],
+        &[
+            Action::Left,
+            Action::Right,
+            Action::Narrower,
+            Action::Wider,
+            Action::NarrowerNote,
+            Action::WiderNote,
+        ],
     ),
     // ---- bands.rs ----
     (
@@ -578,7 +585,14 @@ const PLACES: &[(&str, &str, Mode, &[Action])] = &[
         "boundary_at",
         "列の見出しの境界(ドラッグの始まり)",
         Mode::Table,
-        &[Action::Left, Action::Right, Action::Narrower, Action::Wider],
+        &[
+            Action::Left,
+            Action::Right,
+            Action::Narrower,
+            Action::Wider,
+            Action::NarrowerNote,
+            Action::WiderNote,
+        ],
     ),
     (
         "type_mark_at",
@@ -607,6 +621,12 @@ const PLACES: &[(&str, &str, Mode, &[Action])] = &[
     (
         "click",
         "選んでいる行の名前・file.name のセル(エディタで開く)",
+        Mode::Table,
+        &[Action::OpenEditor],
+    ),
+    (
+        "name_text_at",
+        "選んでいる行の名前の字(字下げ・親子の線・印を除いた所。エディタで開く)",
         Mode::Table,
         &[Action::OpenEditor],
     ),

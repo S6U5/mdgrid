@@ -21,7 +21,7 @@ fn display_debug(text: &str) -> (String, Vec<String>) {
 
 #[test]
 fn test_sr_46_config_default_is_common() {
-    // [stest -> req~screen.note-path-scopes~1, req~screen.display-config-keys~3] 書かなければ "common"。
+    // [stest -> req~screen.note-path-scopes~1, req~screen.display-config-keys~5] 書かなければ "common"。
     let (d, w) = display_debug("");
     assert!(w.is_empty(), "{w:?}");
     assert!(d.contains("note_path: Common"), "{d}");
@@ -62,7 +62,7 @@ fn test_sr_46_unknown_value_warns_and_keeps_default() {
 
 #[test]
 fn test_sr_46_known_item_and_view_override_key() {
-    // [stest -> req~screen.note-path-scopes~1, req~screen.display-config-keys~3, req~cli.config-docs~2] `display.note_path` は設定の項目の表にあり、ビューの上書きの項目でもある。
+    // [stest -> req~screen.note-path-scopes~1, req~screen.display-config-keys~5, req~cli.config-docs~2] `display.note_path` は設定の項目の表にあり、ビューの上書きの項目でもある。
     assert!(KEYS.contains(&"display.note_path"), "{KEYS:?}");
     assert!(
         mdgrid::display::OVERRIDE_KEYS.contains(&"note_path"),
@@ -190,7 +190,7 @@ fn print_config() -> String {
 
 #[test]
 fn test_sr_21_note_path_in_print_config() {
-    // [stest -> req~screen.display-config-keys~3, req~screen.note-path-scopes~1, req~cli.print-config-reads-back~1] --print-config の [display] に note_path = "common" が出て、項目は15(2026-10-15-note-name で note_name、2026-10-15-tab-wrap で tab_wrap、2026-10-15-tab-wrap-below で tab_wrap_gap が増えた)。
+    // [stest -> req~screen.display-config-keys~5, req~screen.note-path-scopes~1, req~cli.print-config-reads-back~1] --print-config の [display] に note_path = "common" が出て、項目は15(2026-10-15-note-name で note_name、2026-10-15-tab-wrap で tab_wrap、2026-10-15-tab-wrap-below で tab_wrap_gap が増えた)。
     // 出力を読み直しても警告なし。
     let text = print_config();
     let table: toml::Table = text.parse().expect("TOML");
@@ -200,7 +200,7 @@ fn test_sr_21_note_path_in_print_config() {
         Some("common"),
         "{text}"
     );
-    assert_eq!(display.len(), 16, "[display] は16項目: {display:?}");
+    assert_eq!(display.len(), 19, "[display] は19項目: {display:?}");
     let (_, w) = parse(&text).expect("読める");
     assert!(w.is_empty(), "{w:?}");
 }
@@ -212,7 +212,7 @@ fn repo_file(rel: &str) -> String {
 
 #[test]
 fn test_sr_21_note_path_in_config_docs() {
-    // [stest -> req~screen.display-config-keys~3, req~screen.note-path-scopes~1, req~cli.config-docs~2] docs/config.md と docs/config.ja.md に項目の見出し `### \`display.note_path\`` があり、
+    // [stest -> req~screen.display-config-keys~5, req~screen.note-path-scopes~1, req~cli.config-docs~2] docs/config.md と docs/config.ja.md に項目の見出し `### \`display.note_path\`` があり、
     // その下に4つの値が書いてある。
     for rel in ["docs/config.md", "docs/config.ja.md"] {
         let text = repo_file(rel);

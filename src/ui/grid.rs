@@ -55,12 +55,15 @@ pub(crate) struct Ghost {
 
 /// 組み立て直しの前後で同じ行を探す鍵(BV-10)。
 #[derive(PartialEq, Eq)]
-enum SlotKey {
+pub(crate) enum SlotKey {
     Head(String),
     Row(RowId),
 }
 
-/// 列のドラッグ(SR-3): 動かしている列と、その列の左端の桁。
+/// `Drag::col` で、表の列でなくノートの欄(名前の欄)を指す値(表の列の添字と重ならない)。
+pub(crate) const NOTE_COL: usize = usize::MAX;
+
+/// 列のドラッグ(SR-3): 動かしている列(ノートの欄は `NOTE_COL`)と、その列の左端の桁。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct Drag {
     pub col: usize,
@@ -345,7 +348,7 @@ impl App {
         }
     }
 
-    fn slot_key(&self, i: usize) -> Option<SlotKey> {
+    pub(crate) fn slot_key(&self, i: usize) -> Option<SlotKey> {
         Some(match self.slots.get(i)? {
             Slot::Head(g) => SlotKey::Head(self.groups.get(*g)?.0.clone()),
             Slot::Row(r) => SlotKey::Row(self.rows.get(*r)?.clone()),
@@ -400,7 +403,9 @@ impl App {
             self.slots.extend(shown.into_iter().map(Slot::Row));
             return;
         }
-        let gap = self.shows(Item::GroupGap);
+        // navigation.group-separator: 横線の区切りは、空きの行の所に引く(group_gap を書かなくても行を取る)。
+        let gap =
+            self.shows(Item::GroupGap) || super::look::groups(self) == mdgrid::style::Groups::Rule;
         let mut slots = Vec::new();
         let mut ghost_slots = HashMap::new();
         for (g, (h, range)) in self.groups.iter().enumerate() {
@@ -1018,6 +1023,54 @@ impl App {
         self.scroll_into_view();
     }
 
+    /// `_`(navigation.fold-all): 畳んだ所が1つでもあれば全部開く。無ければ、まとまりのある表はまとまりを全部、
+    /// 無い表は子のある行を全部畳む。選んでいた行が隠れたら、その行を隠した見出しか親へ移る。
+    pub(crate) fn fold_all(&mut self) {
+        let old_key = self.slot_key(self.row);
+        let old_group = match self.slots.get(self.row) {
+            Some(Slot::Row(r)) => self.groups.iter().position(|(_, range)| range.contains(r)),
+            Some(Slot::Head(g)) => Some(*g),
+            _ => None,
+        };
+        let cur = self.cur_row();
+        if !self.folded.is_empty() || !self.tree_folded.is_empty() {
+            self.folded.clear();
+            self.tree_folded.clear();
+        } else if !self.groups.is_empty() {
+            self.folded = self.groups.iter().map(|(h, _)| h.clone()).collect();
+        } else {
+            self.tree_folded = self
+                .tree
+                .iter()
+                .filter(|(_, n)| n.has_kids)
+                .map(|(r, _)| r.clone())
+                .collect();
+            if self.tree_folded.is_empty() {
+                self.message = Some(Msg::FoldAllNothing.into());
+                return;
+            }
+        }
+        self.build_slots();
+        let find = |app: &Self, k: &SlotKey| {
+            (0..app.slots.len()).find(|&i| app.slot_key(i).as_ref() == Some(k))
+        };
+        let kept = old_key.as_ref().and_then(|k| find(self, k));
+        // 隠れた行は、一番上の祖先(畳んだ親)か、まとまりの見出しへ。
+        let top = cur.map(|mut r| {
+            while let Some(p) = self.tree.get(&r).and_then(|n| n.parent.clone()) {
+                r = p;
+            }
+            SlotKey::Row(r)
+        });
+        let head = old_group.and_then(|g| self.slots.iter().position(|s| *s == Slot::Head(g)));
+        self.row = kept
+            .or_else(|| top.as_ref().and_then(|k| find(self, k)))
+            .or(head)
+            .unwrap_or(0)
+            .min(self.slots.len().saturating_sub(1));
+        self.scroll_into_view();
+    }
+
     /// navigation.parent-child-away-fold: 行 `r` の親が、`r` のまとまりに薄い行として添えた親(今の表の別の
     /// まとまりの行)なら、その親。
     fn away_parent(&self, r: &RowId) -> Option<RowId> {
@@ -1093,6 +1146,8 @@ impl App {
         self.cols.clear();
         self.widths.clear();
         self.folded.clear();
+        // navigation.parent-child-fold-remember: 畳んだ親もビューごと。
+        self.tree_folded.clear();
         // 列と行の一時的な状態もビューごと(NV-3・NV-4・NV-5・NV-8・NV-12)。簡易の絞り込みの語は残す。
         self.hidden.clear();
         self.frozen = 0;
@@ -1129,11 +1184,38 @@ impl App {
         self.scroll_into_view();
     }
 
+    /// ノートの欄の幅を決める(screen.note-column-drag-width)。最小は1、最大は値の列に1桁を残す幅。
+    pub(crate) fn set_note_width(&mut self, w: usize) {
+        let max = super::view::max_note_width(self);
+        self.widths
+            .insert(super::view::NOTE_WIDTH_KEY.to_string(), w.clamp(1, max));
+        self.scroll_into_view();
+    }
+
+    /// `{` `}`: ノートの欄の幅を1桁変える(screen.note-column-key-width)。名前を出さない表では何もしない。
+    pub(crate) fn resize_note(&mut self, delta: isize) {
+        if super::view::label_hidden(self) {
+            return;
+        }
+        let now = super::view::layout(self).label_w;
+        self.set_note_width((now as isize + delta).max(1) as usize);
+    }
+
+    /// `=`: このビューの手で決めた幅(値の列とノートの欄)を捨てて、自動の幅に戻す(screen.auto-width)。
+    pub(crate) fn auto_width(&mut self) {
+        self.widths.clear();
+        self.scroll_into_view();
+    }
+
     /// ドラッグの途中(SR-3): 境界がマウスの位置に来るよう幅を変える。
     pub fn drag(&mut self, x: u16) {
         let Some(d) = self.drag else {
             return;
         };
+        if d.col == NOTE_COL {
+            let w = (x as usize).saturating_sub(d.x0);
+            return self.set_note_width(w);
+        }
         let Some(col) = self.cols.get(d.col).cloned() else {
             return;
         };

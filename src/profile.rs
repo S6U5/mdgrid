@@ -13,7 +13,9 @@ use crate::numfmt::{self, FormatLayer, NumFormat};
 use crate::relations::{LinkFormat, LinkPath, RenameLinks};
 use crate::rules::{self, Rule, RuleLayer};
 use crate::schema;
-use crate::style::{Band, Check, Frames, Links, Preset, Rules, Select, Status, Style, Tabs, Tags};
+use crate::style::{
+    Band, Check, Frames, Groups, Links, Preset, Rules, Select, Status, Style, Tabs, Tags,
+};
 use crate::theme::Theme;
 use crate::types::{DateFormat, Kind, WeekStart};
 use std::collections::BTreeMap;
@@ -144,6 +146,7 @@ pub struct StyleLayer {
     pub frames: Option<Frames>,
     pub band: Option<Band>,
     pub links: Option<Links>,
+    pub groups: Option<Groups>,
     pub icons: Option<bool>,
 }
 
@@ -158,6 +161,7 @@ macro_rules! style_parts {
         $m!(frames, Frames);
         $m!(band, Band);
         $m!(links, Links);
+        $m!(groups, Groups);
     };
 }
 
@@ -1146,6 +1150,28 @@ fn read_fill(v: &toml::Value, file: &str, path: &str, w: &mut Vec<String>) -> Op
     ok.then_some(fill)
 }
 
+/// ビューの設定(`[table.view.settings]`)の display・look・dates・edit を、設定ファイルと同じ読み方で読む
+/// (screen.view-settings-lenient)。誤った項目は1つずつ警告にして、その項目だけ無視する。返すのは読めた display。
+pub fn read_view_layers(
+    s: &toml::Table,
+    file: &str,
+    prefix: &str,
+    w: &mut Vec<String>,
+) -> DisplayOverride {
+    let mut d = DisplayOverride::default();
+    for (k, v) in s {
+        let p = join(prefix, k);
+        match k.as_str() {
+            "display" => read_display(&mut d, v, file, &p, w),
+            "look" => LookLayer::default().read(v, file, &p, w),
+            "dates" => DatesLayer::default().read(v, file, &p, w),
+            "edit" => EditLayer::default().read(v, file, &p, w),
+            _ => {}
+        }
+    }
+    d
+}
+
 /// `[display]` を読む(SR-21)。`tabs` の真偽は旧い書き方(CLI-20)として受ける。
 fn read_display(
     d: &mut DisplayOverride,
@@ -1203,6 +1229,19 @@ fn read_display(
             match crate::display::RowWrap::from_toml(v) {
                 Some(n) => d.row_wrap = n,
                 None => warn(w, file, &p, not(Msg::WantStringList)),
+            }
+            continue;
+        }
+        // cell-view.column-width-config: 列ごとの幅。1 以上の整数でない幅は、その列を言って警告し、使わない。
+        if k == "column_width" {
+            match crate::display::ColumnWidth::from_toml(v) {
+                Some((n, bad)) => {
+                    d.column_width = n;
+                    for c in bad {
+                        warn(w, file, &format!("{p}.{c}"), not(Msg::WantIntAtLeast1));
+                    }
+                }
+                None => warn(w, file, &p, not(Msg::WantTable)),
             }
             continue;
         }
@@ -1515,9 +1554,13 @@ impl Resolved {
     fn apply_look(&mut self, l: &LookLayer, o: &Origin) {
         if let Some(pr) = l.preset {
             // 組を書いた層より広い層の部品の形は使わない(SR-44)。
+            // まとまりの区切り(groups)は、どの組も決めない部品なので、広い層に書いた値を残す。
+            let groups = self.style.groups;
             self.preset = pr;
             self.style = Style::of(pr);
-            self.origins.retain(|k, _| !k.starts_with("look.style."));
+            self.style.groups = groups;
+            self.origins
+                .retain(|k, _| !k.starts_with("look.style.") || k == "look.style.groups");
             self.mark("look.preset", o);
         }
         l.style.apply(&mut self.style);

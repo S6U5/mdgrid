@@ -607,7 +607,11 @@ CondNotEmpty = "ist nicht leer"
 DisplayRowNumbers = "Zeilennummern"
 DisplayZebra = "Zebrastreifen"
 DisplayColumnLines = "Spaltenlinien"
+DisplayHeaderLines = "Kopfzeilenlinien"
 DisplayGroupGap = "Gruppenabstand"
+DisplayTreeLines = "Baumlinien"
+DisplayTabWrap = "Tabs umbrechen"
+DisplayTabWrapGap = "Abstand über Tabs"
 DisplayTabs = "Tabs"
 DisplaySearchBar = "Suchleiste"
 DisplayChips = "Einstellungsleiste"
@@ -707,6 +711,9 @@ KeyPrevView = "Vorige Ansicht"
 KeyNextView = "Nächste Ansicht"
 KeyNarrower = "Spalte schmaler"
 KeyWider = "Spalte breiter"
+KeyNarrowerNote = "Notizspalte schmaler"
+KeyWiderNote = "Notizspalte breiter"
+KeyAutoWidth = "Spaltenbreiten zurücksetzen"
 KeySort = "Nach dieser Spalte sortieren"
 KeySortsRun = "Richtung umkehren / hinzufügen"
 HintSortsRun = "Richtung / hinzufügen"
@@ -826,6 +833,9 @@ KeyNextItem = "Nächster Eintrag"
 KeySaveAll = "Alles speichern"
 KeyNextFile = "Nächste Datei"
 KeyPrevFile = "Vorige Datei"
+KeyNextNote = "Nächste Notiz"
+KeyPrevNote = "Vorherige Notiz"
+DetailNoMore = "Keine weiteren Notizen in dieser Richtung"
 KeyOverwrite = "Diese Datei über die externe Änderung schreiben"
 KeyDiscardRow = "Ausstehende Änderungen verwerfen"
 ## 終了の確認で保存する。
@@ -1761,6 +1771,8 @@ TreeNoKids = "Diese Zeile hat keine Unterzeilen"
 TreeAwayFolded = "Zeilen unter {0} eingeklappt. Zum Öffnen ▸ anklicken oder {1} in der Zeile von {0} drücken"
 NewChildNoRow = "Erst die Zeile (eine Notiz) wählen, unter der die Unternotiz entstehen soll"
 KeyToggleTree = "Unterzeilen zuklappen"
+KeyFoldAll = "Alles zu- oder aufklappen"
+FoldAllNothing = "Nichts zum Zuklappen: keine Gruppen und keine Zeilen mit Unterzeilen"
 KeyRelOpen = "Tabelle öffnen"
 KeyRelBack = "Zurück zur Tabelle"
 KeyRelNextTable = "Nächste Tabelle"
@@ -2311,7 +2323,7 @@ CfgLookMode = "Das Aussehen bei eingeschalteten Farben: \"modern\" (wie lazygit:
 ## 設定の項目 `look.cells` の説明(行の区切りは --print-config のコメントの行)。
 CfgLookCells = "Wie Tabellenzellen bei eingeschalteten Farben aussehen: \"rich\" (Wahrheitswerte, Listen, kurze\nwiederkehrende Werte, Links und Spaltentypsymbole als Elemente in den Formen von [look.style])\noder \"plain\" (der Text, wie er ist). Ohne Farben sind Zellen immer plain."
 ## 設定の項目 `look.style` の説明(行の区切りは --print-config のコメントの行)。
-CfgLookStyle = "Einzelne Elementformen des Presets überschreiben: status (\"dot\", \"shape\", \"text\", \"pill\", \"tint\",\n\"solid\", \"soft\", \"chip\", \"plain\"), tags (\"dots\", \"hash\", \"brackets\", \"pill\", \"tint\", \"solid\",\n\"soft\", \"chip\", \"plain\"), check (\"box\", \"tick\", \"bracket\", \"text\"), select (\"bar\", \"cross\",\n\"tint\", \"outline\", \"fill\", \"reverse\"), rules (\"none\", \"header\", \"columns\", \"grid\"), tabs\n(\"underline\", \"pill\", \"segment\", \"brackets\", \"dim\"), frames (\"rounded\", \"square\", \"heavy\",\n\"ascii\", \"none\"), band (\"keys\", \"boxed\", \"quiet\"), links (\"accent\", \"plain\") und icons (true oder\nfalse). \"plain\" (\"text\" bei check) belässt dieses Element als Text. docs/catalog/index.html zeigt\njede Auswahl und erzeugt diese Tabelle."
+CfgLookStyle = "Einzelne Elementformen des Presets überschreiben: status (\"dot\", \"shape\", \"text\", \"pill\", \"tint\",\n\"solid\", \"soft\", \"chip\", \"plain\"), tags (\"dots\", \"hash\", \"brackets\", \"pill\", \"tint\", \"solid\",\n\"soft\", \"chip\", \"plain\"), check (\"box\", \"tick\", \"bracket\", \"text\"), select (\"bar\", \"cross\",\n\"tint\", \"outline\", \"fill\", \"reverse\"), rules (\"none\", \"header\", \"columns\", \"grid\"), tabs\n(\"underline\", \"pill\", \"segment\", \"brackets\", \"dim\"), frames (\"rounded\", \"square\", \"heavy\",\n\"ascii\", \"none\"), band (\"keys\", \"boxed\", \"quiet\"), links (\"accent\", \"plain\") und icons (true oder\nfalse). \"plain\" (\"text\" bei check) belässt dieses Element als Text. docs/catalog/index.html zeigt\njede Auswahl und erzeugt diese Tabelle. groups (\"plain\", \"rule\", \"band\", \"fill\") trennt Gruppenköpfe: nichts, eine Linie darüber, ein\nweiches Band auf der Kopfzeile oder eine Linie, die die Kopfzeile füllt."
 ## 設定の項目 `look.columns` の説明(行の区切りは --print-config のコメントの行)。
 CfgLookColumns = "Wie einzelne Spalten aussehen: \"rich\", \"plain\" oder \"chip\" (Chips, auch wenn die Spalte nicht als\nsolche erkannt wird). Eine Spalteneinstellung gewinnt gegen die Elementformen."
 ## 設定の項目 `look.colors` の説明(行の区切りは --print-config のコメントの行)。
@@ -2322,8 +2334,12 @@ CfgDisplayRowNumbers = "Nummern 1, 2, 3 ... links jeder Zeile, in der angezeigte
 CfgDisplayZebra = "Jede zweite Zeile schattieren (nicht ohne Farben)."
 ## 設定の項目 `display.column_lines` の説明(行の区切りは --print-config のコメントの行)。
 CfgDisplayColumnLines = "│ zwischen Spalten zeichnen."
+## 設定の項目 `display.header_lines` の説明(行の区切りは --print-config のコメントの行)。
+CfgDisplayHeaderLines = "│ nur in der Kopfzeile zwischen den Spalten zeichnen (dort zieht man, um eine Spaltenbreite zu ändern)."
 ## 設定の項目 `display.group_gap` の説明(行の区切りは --print-config のコメントの行)。
 CfgDisplayGroupGap = "Eine Leerzeile über jedem Gruppenkopf außer dem ersten."
+## 設定の項目 `display.tree_lines` の説明(行の区切りは --print-config のコメントの行)。
+CfgDisplayTreeLines = "In einer nach Eltern und Kindern geordneten Tabelle Baumlinien (├─, └─, │) vor den Namen der Kinder zeichnen, um zu zeigen, zu welchem Elternteil sie gehören. false lässt nur die Einrückung."
 ## 設定の項目 `display.tabs` の説明(行の区切りは --print-config のコメントの行)。
 CfgDisplayTabs = "Die Zeile mit den Ansichtstabs: \"always\", \"auto\" (nur bei zwei oder mehr Ansichten; bei einer\nAnsicht bekommt die Tabelle diese Zeile) oder \"never\". Die Tab-Tasten funktionieren in jedem Fall."
 ## 設定の項目 `display.search_bar` の説明(行の区切りは --print-config のコメントの行)。
@@ -2340,6 +2356,7 @@ CfgDisplayTopPadding = "Abstand über der Kopfzeile in Zeilen: 0, 0.5, 1, 1.5 od
 CfgDisplayRowExtraLines = "Um wie viele Zeilen eine Tabellenzeile wachsen darf: eine Zeile mit einem langen Wert oder einem\nWert mit Zeilenumbrüchen bricht ihn an der Spaltenbreite um und wächst auf bis zu 1 + so viele\nZeilen (jede Zeile nur so hoch wie nötig). Was nicht passt, endet mit …. 0 hält jede Zeile\neinzeilig, Zeilenumbrüche werden als …⏎ gezeigt. Bei anderen Werten gibt es eine Warnung und der\nStandard gilt."
 ## 設定の項目 `display.note_path` の説明(行の区切りは --print-config のコメントの行)。
 CfgDisplayRowWrap = "Welche Spalten umbrechen, wenn Zeilen wachsen (row_extra_lines): nur die genannten Spalten umbrechen und\nbestimmen die Zeilenhöhe; jede andere Spalte bleibt einzeilig und wird mit … gekürzt. file.name ist die\nNotizspalte links. [] (Standard) bricht jede Spalte um. Ein Wert, der keine Liste von Zeichenketten ist,\nwird gemeldet und ignoriert."
+CfgDisplayColumnWidth = "Standardbreite je Spalte in Terminalzellen (ein Zeichen voller Breite belegt zwei): Eine genannte Spalte wird unabhängig von ihren Werten in dieser Breite gezeichnet, längere Werte werden mit … gekürzt. file.name ist die Notizspalte links. Eine am Bildschirm gesetzte Breite (< > oder Ziehen) hat Vorrang, und eine Breite, die nicht passt, wird auf den verfügbaren Platz gekürzt. Spalten, die die Tabelle nicht hat, werden ignoriert. Eine Breite, die keine ganze Zahl ab 1 ist, erzeugt eine Warnung und wird nicht verwendet."
 CfgDisplayNotePath = "Wie die Notizspalte links jede Notiz zeigt: \"common\" lässt den Ordner weg, den alle Zeilen teilen,\n\"name\" zeigt nur den Namen, \"full\" den Pfad ab dem Stamm und \"off\" keinen Namen (nur die\nZeilensymbole). Bei anderen Werten gibt es eine Warnung und der Standard gilt."
 ## 設定の項目 `display.tab_wrap` の説明(行の区切りは --print-config のコメントの行)。
 CfgDisplayTabWrap = "Passen die Ansichtstabs nicht in die Zeile der Ansichtsleiste, kommen sie alle in Zeilen unter dem\nSuchfeld und den Knöpfen, so viele wie nötig, damit jeder Tab sichtbar bleibt (die Tabelle rückt\num diese Zeilen nach unten). false behält eine Zeile und lässt bei schmalem Bildschirm andere Tabs\nweg."

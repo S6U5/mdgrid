@@ -34,7 +34,9 @@ The output reads back without warnings and behaves exactly like having no file. 
 | Table | the table entry of the workspace (`[[table]]` + `[table.look]` in the marker, `[[workspace.table]]` + `[workspace.table.look]`) | `[[table]]` in `views.toml` |
 | View | — | the view settings (with a mdgrid view, saved in its definition too) |
 
-The value of each item is taken from the narrowest place that writes it (view → table → workspace → global → default). In the same place, what mdgrid wrote wins over what you wrote by hand (`ui.toml` over `config.toml`, `views.toml` over the workspace's table entry). The one exception is the `[look]` written in a workspace marker (top level and `[table.look]`): it is what the ledger's author suggests, so it sits in a place wider than global (just above the defaults). A theme, parts or colors you chose yourself, in `config.toml` or on screen, win over the marker whatever place they are in (the marker's other sections stay at the workspace level). Two exceptions keep looks whole: a `preset` drops the part shapes (`[look.style]`) written in wider places, and a `theme` drops the role colors (`[look.colors]`, not the value colors) written in wider places. `use = "<template>"` lays the template under the values of that place.
+The value of each item is taken from the narrowest place that writes it (view → table → workspace → global → default). In the same place, what mdgrid wrote wins over what you wrote by hand (`ui.toml` over `config.toml`, `views.toml` over the workspace's table entry). The one exception is the `[look]` written in a workspace marker (top level and `[table.look]`): it is what the ledger's author suggests, so it sits in a place wider than global (just above the defaults). A theme, parts or colors you chose yourself, in `config.toml` or on screen, win over the marker whatever place they are in (the marker's other sections stay at the workspace level). Two exceptions keep looks whole: a `preset` drops the part shapes (`[look.style]`) written in wider places (except `groups`, the separator between groups, which no preset decides), and a `theme` drops the role colors (`[look.colors]`, not the value colors) written in wider places. `use = "<template>"` lays the template under the values of that place.
+
+A view's settings (`display`, `look`, `dates` and `edit` of a view in `views.toml`) are read the same way as `config.toml`: a wrong item is a warning that names it, only that item is ignored, and the view still works.
 
 `mdgrid [<table>] --print-config --resolved` prints what applies to that table, with a comment above every item naming where the value came from.
 
@@ -454,7 +456,7 @@ cells = "plain"
 
 ### `look.style`
 
-- Type: `table (status, tags, check, select, rules, tabs, frames, band, links and icons)`
+- Type: `table (status, tags, check, select, rules, tabs, frames, band, links, groups and icons)`
 - Default: none
 - Scope: global, workspace, table, view
 
@@ -469,9 +471,12 @@ Override single part shapes of the preset:
 - `frames` (windows): `"rounded"`, `"square"`, `"heavy"`, `"ascii"`, `"none"`
 - `band` (the keys at the bottom): `"keys"`, `"boxed"`, `"quiet"`
 - `links`: `"accent"` or `"plain"`
+- `groups` (how groups are set apart): `"plain"` (the default, nothing added), `"rule"` (a full-width line above every group heading but the first), `"band"` (a soft background on the heading rows; drawn as `"rule"` without colors), `"fill"` (a line from the heading text to the right edge)
 - `icons`: `true` or `false` (type marks in the column headings)
 
 `"plain"` (`"text"` for `check`, `false` for `icons`) keeps that part as text. `"pill"` draws round ends with Nerd Font glyphs, so it needs round ends (`terminal.nerd_font`); otherwise it is drawn as `"soft"`. The catalog at `docs/catalog/index.html` shows every choice side by side and writes this table for you.
+
+Two parts overlap with other settings. `rules = "columns"` or `"grid"` draws the same column lines as `display.column_lines` (and `display.header_lines`): the lines show when either one asks for them. `groups = "rule"` draws its line in the row that `display.group_gap` would leave empty, so that row is there even when `group_gap` is false.
 
 ```toml
 [look.style]
@@ -545,9 +550,39 @@ zebra = true
 
 Draw `│` between columns. Each view can override this in its view settings (`o`, the "Display" section).
 
+The `paper` and `grid` presets (`look.preset`) and `[look.style] rules = "columns"` or `"grid"` draw the same lines. With those, the lines show even when this setting is false: either one alone turns them on.
+
 ```toml
 [display]
 column_lines = true
+```
+
+### `display.header_lines`
+
+- Type: `boolean`
+- Default: `false`
+- Scope: global, workspace, table, view
+
+Draw `│` between columns on the column heading row only. The note rows stay plain, and you can still see where each column ends. That line is also where you drag to resize a column: press it and move left or right to change the width of the column on its left (the line to the right of the note column works the same way). The line takes the one blank cell between columns, so no column moves. With `column_lines = true` every row already has the lines, so this changes nothing. Each view can override this in its view settings (`o`, the "Display" section).
+
+`[look.style] rules = "columns"` or `"grid"` (and the `paper` and `grid` presets, which choose them) draw the lines on every row including the header, so with those the header has its lines whatever this setting says.
+
+```toml
+[display]
+header_lines = true
+```
+
+### `display.tree_lines`
+
+- Type: `boolean`
+- Default: `true`
+- Scope: global, workspace, table, view
+
+In a table ordered by parent and child, draw tree lines (`├─`, `└─`, `│`) before child names to show which parent they belong to. A row with more siblings below gets `├─`, the last sibling gets `└─`, and `│` runs down while a sibling of an upper level is still to come. The lines take the place of the indent, so names start in the same column. `false` leaves only the indent. With `terminal.ambiguous_wide` the lines are ASCII (`|-` and so on). The gantt screen's name column has no lines. Each view can override this in its view settings (`o`, the "Display" section).
+
+```toml
+[display]
+tree_lines = false
 ```
 
 ### `display.group_gap`
@@ -557,6 +592,8 @@ column_lines = true
 - Scope: global, workspace, table, view
 
 In a grouped view, leave an empty line above every group heading but the first. The empty line is not a row: it is not counted or numbered, the cursor skips it, and clicking it does nothing. Each view can override this in its view settings (`o`, the "Display" section).
+
+In a view with `[look.style] groups = "rule"` (a line between groups), the line takes that same row even when this setting is false: the line is drawn in place of the gap.
 
 ```toml
 [display]
@@ -673,7 +710,7 @@ tab_wrap = true
 - Default: `false`
 - Scope: global, workspace, table, view
 
-With `tab_wrap`, put one empty row between the bar's row (the search box and the buttons) and the rows of tabs below it. Nothing changes when the tabs fit. When a view's `tab_break` puts the tabs below, the same one empty row goes in.
+With `tab_wrap`, put one empty row between the bar's row (the search box and the buttons) and the rows of tabs below it. Nothing changes when the tabs fit. When a view's `tab_break` puts the tabs below, the same one empty row goes in. Both can also be switched in the Display section of the view settings screen ("Wrap tabs" and "Tab wrap gap").
 
 ```toml
 [display]
@@ -708,6 +745,19 @@ Which columns wrap when rows grow (`display.row_extra_lines` is 1 or more). Only
 [display]
 row_extra_lines = 2
 row_wrap = ["file.name", "description"]
+```
+
+### `display.column_width`
+
+- Type: `table (column = integer of 1 or more)`
+- Default: `{}`
+- Scope: global, workspace, table, view
+
+Default width per column, in terminal cells (a full-width character takes two). A listed column is drawn at that width whatever its values, and longer values are cut with `…`. `file.name` is the note column on the left. A width you set on screen (`<` `>` or dragging) wins, and a width that does not fit is cut down to what fits. Columns the table does not have are ignored. A width that is not an integer of 1 or more gets a warning and is not used.
+
+```toml
+[display]
+column_width = { description = 50 }
 ```
 
 ### `display.note_path`

@@ -283,6 +283,25 @@ impl Look {
     }
 }
 
+/// navigation.group-separator: まとまりの区切りの形。色を使わない見た目(classic と色なし)では、帯は色が要るので
+/// 横線にする。
+pub(crate) fn groups(app: &App) -> mdgrid::style::Groups {
+    use mdgrid::style::Groups;
+    match (look(app), app.style.groups) {
+        (None, Groups::Band) => Groups::Rule,
+        (_, g) => g,
+    }
+}
+
+/// 区切りの横線の字(幅1)。`─` は East Asian Ambiguous なので、`ambiguous_wide`(CV-6)と ASCII の枠では `-`。
+pub(crate) fn rule_char(app: &App) -> &'static str {
+    if app.ambiguous_wide || app.style.frames == mdgrid::style::Frames::Ascii {
+        "-"
+    } else {
+        "─"
+    }
+}
+
 /// SR-36: 表の線(モダンな見た目のときだけ。classic と色なしでは線なし)。
 pub(crate) fn rules(app: &App) -> mdgrid::style::Rules {
     match look(app) {

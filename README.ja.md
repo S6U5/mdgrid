@@ -9,6 +9,8 @@ Markdown のノートのフォルダを、コマンド1つで表として開け�
 
 タスクのノートが 40 枚あって、終わったものの `status` を `done` にしたい。読書の記録に `rating` を付け忘れたノートが何枚かある。1枚ずつエディタで開くには多すぎて、表計算に写すには惜しい。そんなとき mdgrid にフォルダを渡すと、ノートが行、フロントマターのキーが列の表になり、その場で値を直せます。ノートはただの Markdown のままです。フォルダに短い alias を付ければ、`tasks`・`books`・`meetings` がそのまま自分のコマンドになり、前に使ったときの表がそのまま開きます。
 
+開いたまま、Obsidian やエディタと並べて使えます。ほかのアプリがノートを書き換えれば、1秒ほどで表に映ります。こちらで直している途中のノートが外で変わったときは、そのノートだけ保存を止めて、どうするかを聞きます。黙って上書きすることはありません([書き戻しの安全](docs/safety.ja.md))。
+
 [English](README.md) · [説明書](https://s6u5.github.io/mdgrid/manual/ja/) · [見せ方の一覧](https://s6u5.github.io/mdgrid/manual/ja/views.html) · [見た目のカタログ](https://s6u5.github.io/mdgrid/catalog/?lang=ja) · [画面の一覧](https://s6u5.github.io/mdgrid/ja/gallery.html)
 
 ![同じ表を、既定の暗い見た目(墨)と明るい SaaS の見た目で](docs/assets/ja/hero.png)

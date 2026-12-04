@@ -115,6 +115,74 @@
   - When: 列の見出しの右の境界を押して右へ5桁ドラッグ
   - Then: その列の幅が5桁広がる。
 
+#### ノートの欄(表の左の、ノートの名前の欄)の幅も、列の見出しの行の、ノートの欄の右の境界のドラッグで変えてよい
+`req~screen.note-column-drag-width~1` P1
+- Rationale: 名前の長いノートの表では、ノートの欄が画面の幅の3割(cell-view の列の幅の上限)まで広がって値の列を押し出し、短くしたいときも、切れた名前を読みたいときも、幅を変える手が無かった(値の列だけがドラッグできた。2026-12-04 の話)
+- Acceptance:
+  - Given: 幅 80 の端末で、ノートの欄に名前を出している表
+  - When: 列の見出しの行の、ノートの欄の右の境界を押して右へ5桁ドラッグ
+  - Then: ノートの欄の幅が5桁広がり、最初の値の列が5桁右から始まる。
+- Acceptance:
+  - Given: 同じ表
+  - When: 同じ境界を押して画面の左の端までドラッグ
+  - Then: ノートの欄の幅は1桁で止まる。
+- Acceptance:
+  - Given: 同じ表
+  - When: 同じ境界を押して画面の右の端までドラッグ
+  - Then: 値の列に1桁以上が残る。
+- Needs: utest
+
+#### ノートの欄の幅は、キー(既定 `{` で1桁狭く・`}` で1桁広く)でも変えられるべき
+`req~screen.note-column-key-width~1` P1
+- Rationale: ノートの欄はセルとして選べないので、選んだ列の幅を変える `<` `>` では届かず、幅を変える手がドラッグだけだった(keyboard.mouse-has-key: マウスでしかできない操作を作らない)。2026-12-04 に人が「既定を決めて進めてよい」と言ったので、表の画面で空いていた `{` `}` にした
+- Acceptance:
+  - Given: 幅 80 の端末で、ノートの欄に名前を出している表
+  - When: `}` を3回押す
+  - Then: ノートの欄の幅が3桁広がる。
+- Acceptance:
+  - Given: 同じ表
+  - When: `{` を、欄の幅より多い回数押す
+  - Then: ノートの欄の幅は1桁で止まる。
+- Acceptance:
+  - Given: ノートの欄に名前を出さない表(`note_path = "off"`)
+  - When: `{` か `}` を押す
+  - Then: 何も変わらない。
+- Needs: utest
+
+#### `[display]` の項目と `[look.style]` の部品は、足すたびに設定の台帳に1行書き、「設定の画面から変えられるか」と「同じものを動かす別の設定」を決めるべき
+`req~screen.settings-ledger~1` P1
+- Rationale: 設定をその場その場で足した結果、同じ線を動かすスイッチが2つあって画面の表示と実際が食い違う、真偽の設定なのに設定の画面に無い、といった不整合がたまっていた(2026-12-04 の調べ。人が「次からそれを補う仕組みも必要」と言った)。足すときに必ず決める場所を作り、試験で止める
+- Acceptance:
+  - Given: 設定の台帳(`src/test_settings_ledger_unit.rs` の `LEDGER`)
+  - When: `[display]` の項目か `[look.style]` の部品を1つ足し、台帳に行を足さない
+  - Then: 試験が、台帳に無い道筋を出して落ちる。
+- Acceptance:
+  - Given: 台帳で「画面から変えられる」とした `[display]` の項目
+  - When: 試験を回す
+  - Then: その項目はどれもビューの設定の「表示」の区画にあり、「ファイルだけ」「抜け」とした項目は区画に無い。
+- Acceptance:
+  - Given: 台帳で、同じものを動かす別の設定を書いた行(`display.column_lines` と `look.style.rules` など)
+  - When: 試験を回す
+  - Then: 相手の行もこちらを指していて、設定の文書(英語と日本語)の両方の節に相手の名前がある。無ければ落ちる。
+- Acceptance:
+  - Given: 台帳の「抜け」(画面から変えられるべきなのにまだ無い設定)の数
+  - When: 「抜け」の行を1つ足す
+  - Then: 試験が落ちる(抜けは減らすだけで、増やさない)。
+- Needs: utest
+
+#### 手で決めた幅は、キー(既定 `=`)で捨てて、自動の幅に戻せるべき
+`req~screen.auto-width~1` P1
+- Rationale: `<` `>`・`{` `}`・ドラッグで決めた幅は見た目の状態に覚えるが、消す手が無く、一度さわった列は、値が変わっても設定 `display.column_width`(cell-view.column-width-config)を書いても、幅が変わらなかった(2026-12-04 の調べ)
+- Acceptance:
+  - Given: 値の列の幅を `>` で広げ、ノートの欄の幅を `}` で広げた表
+  - When: `=` を押す
+  - Then: 値の列もノートの欄も、手で変える前の幅に戻る。
+- Acceptance:
+  - Given: `[display] column_width = { description = 50 }` の表で、description の幅を `<` で狭めた
+  - When: `=` を押す
+  - Then: description の幅は 50 桁(設定の幅)に戻る。
+- Needs: utest
+
 #### 表の左のノートの欄は、末尾の `.md` を除いた名前(screen.note-name の `display.note_name` があればそれで抜き出すか削ったもの)を、設定 `display.note_path`(screen.note-path)に従ったフォルダとともに出すべき
 `req~screen.note-column-path~1` P1
 - Acceptance:
@@ -732,7 +800,7 @@
   - Then: コピーになり、読み込みは止まらない。
 
 #### 行のファイル名(左の行の名前の欄と、`file.name` の列のセル)をクリックしたとき、選んでいない行なら選ぶだけにし(screen.mouse)、選んだ行なら `e`(screen.editor)を押したのと同じ振る舞いで、そのノートをエディタで開くべき
-`req~screen.click-name~2` P1
+`req~screen.click-name~3` P1
 - Acceptance:
   - Given:
   - When: 別の行のファイル名を1回クリック
@@ -741,6 +809,10 @@
   - Given:
   - When: 選んだ行のファイル名をクリック
   - Then: エディタが起動し、戻るとその行を読み直す。`EDITOR` が空のときと読むだけの起動のときも、`e` と同じ結果。
+- Acceptance:
+  - Given: 親子で並べた表で、選んだ行が子の行(名前の前に親子の線 `├── ` がある)
+  - When: その行の名前の欄の、親子の線の上をクリック
+  - Then: エディタは開かない(名前の字の上のクリックだけが開く)。
 
 #### 表の画面で、値の全体が `http://` か `https://` の URL(tree.open-url-scheme で開いてよい形)のセルは、選んでいないセルのクリックではそのセルを選ぶだけにし、選んでいるセルをもう一度クリックしたら、`O`(screen.open-url-key)と同じ守り(tree.open-url-show・tree.open-url-disguised)で、そのセルの切る前の URL の全体を開くべき
 `req~screen.url-click-open~1` P1
@@ -1664,6 +1736,35 @@
   - When: 検索の欄を隠す
   - Then: 表が1行広い。
 
+#### 設定 `display.header_lines`(真偽。既定 false)を true にした表では、列の区切り線 `│` を列の見出しの行にだけ出すべき
+`req~screen.header-lines~1` P1
+- Rationale: 列の幅をドラッグで変えるときにつかむ所は、列の見出しの行の、列と列の間の1桁だけで、区切り線を出さない表ではただの空白なので、どこをつかむのかが見えなかった。`column_lines` で全部の行に線を引けば見えるが、行が線で区切られて表が重くなる。見出しの行だけに線を出せば、行はすっきりしたまま、つかむ所と列の切れ目が見える(2026-12-04 に人が「列のどこをドラッグしたら幅が変わるのかが今のデザインだと分かりにくい」「ヘッダーだけ区切り線を付けられるようにとかでもいい」と言った)
+- Acceptance:
+  - Given: `[display] header_lines = true`(`column_lines` は書かない)、ノートの欄と status・due の列のある表
+  - When: 表を描く
+  - Then: 列の見出しの行の、ノートの欄と status の間・status と due の間に `│` が1つずつ出て、ノートの行・まとまりの見出しの行・集計の行には `│` が無い。
+- Acceptance:
+  - Given: 同じ表
+  - When: `header_lines` を書かないときの画面と比べる
+  - Then: どの列の始まる桁も同じ(線は列の間の空白1桁に出て、幅を足さない)。
+- Acceptance:
+  - Given: 同じ表
+  - When: 列の見出しの行の status と due の間の `│` を押して右へ3桁ドラッグ
+  - Then: status の列の幅が3桁広がる(線の桁が screen.h-scroll-drag-width の境界)。
+- Acceptance:
+  - Given: `[display] column_lines = true`、`header_lines` は true でも false でも
+  - When: 表を描く
+  - Then: `column_lines = true` だけのときと同じ画面(見出しの行にもノートの行にも `│`)。
+- Acceptance:
+  - Given: `[display] header_lines = "yes"`
+  - When: 表を開く
+  - Then: `display.header_lines` を言う警告を出し、既定(false)で描く。
+- Acceptance:
+  - Given: `header_lines` を書いていない表
+  - When: ビューの設定(`o`)の「表示」の区画で「見出しの区切り線」をオンにして反映
+  - Then: そのビューの列の見出しの行に `│` が出る(ほかの `[display]` の真偽の項目と同じく、ビューごとに上書きできる)。
+- Needs: utest・stest
+
 #### 表の見せ方の4つ(行番号・一行おきの色・列の区切り線・上の帯)は、ビューの設定(navigation.view-settings)の「表示」の区画(navigation.settings-layout)でビューごとに切り替えられ、mdgrid のビュー(base-view.own-views)に保存できるべき
 `req~screen.display-options-per-view~1` P1
 - Acceptance:
@@ -1689,8 +1790,29 @@
   - When: 一行おきの色を付ける設定で `--no-color`
   - Then: 偶数の行の背景も同じ。
 
+#### views.toml のビューの設定(`[table.view.settings]`)の display・look・dates・edit は、設定ファイルと同じ読み方で1項目ずつ確かめ、誤った項目だけを警告して無視し、ビューは残すべき
+`req~screen.view-settings-lenient~1` P1
+- Rationale: ビューの `display` の値が1つ誤っている(真偽の所に文字、など)と、そのビューが丸ごと消え、`--view` では「ビューが無い」としか出なかった。look・dates・edit の誤りは逆に何も言わずに無視され、効かない理由が分からなかった(2026-12-04 の調べ)。同じ項目は、どこに書いても同じ読み方と同じ警告にする。
+- Acceptance:
+  - Given: views.toml のビュー w の設定の `display` に `zebra = "yes"` と `header_lines = true`
+  - When: 読む
+  - Then: `table.view.settings.display.zebra` を名指しした警告が1つ出て、ビュー w は残る。`header_lines` は効き、`zebra` は書かなかったのと同じ。
+- Acceptance:
+  - Given: ビューの設定の `display` に誤った項目が2つ
+  - When: 読む
+  - Then: 警告は項目ごとに1つずつ(2つ)で、ビューは残る。
+- Acceptance:
+  - Given: ビューの設定の `look` の知らないテーマの名前・`look.style` の知らない値・`dates` の文字列でない値・`edit` の知らない項目
+  - When: 読む
+  - Then: それぞれの項目を名指しした警告が出て(黙って無視しない)、ビューは残る。
+- Acceptance:
+  - Given: 読めないビュー(設定の形がこわれている、など)しか無い対象で、`--view w --print`
+  - When: 走らせる
+  - Then: 「ビューが無い」の前に、読めなかった理由(views.toml の警告)を出す。
+- Needs: utest, stest
+
 #### screen.display-options の設定は、`[display]` の表に16の項目を持つべき
-`req~screen.display-config-keys~3` P1
+`req~screen.display-config-keys~5` P1
 - Acceptance:
   - Given: `[display] row_numbers = true`
   - When:
@@ -1698,7 +1820,7 @@
 - Acceptance:
   - Given: `[display] search_bar = false`
   - When:
-  - Then: 検索の欄が無い。`--print-config` の `[display]` に16項目: `row_numbers`(既定 false)・`zebra`(既定 false)・`column_lines`(既定 false。true で列の間に `│` を引く)・`group_gap`(既定 false。screen.group-gap)・`tabs`(既定 `"always"`。screen.tabs-setting)・`search_bar`(既定 true。navigation.search-box)・`chips`(既定 true)・`buttons`(既定 `"plain"`。navigation.search-box)・`bar_padding`(既定 1。navigation.search-box)・`top_padding`(既定 1。screen.layout)・`row_extra_lines`(既定 0。cell-view.row-lines)・`row_wrap`(既定 `[]`。cell-view.row-lines-columns)・`note_path`(既定 `"common"`。screen.note-column・screen.note-path)・`note_name`(既定なし。screen.note-name)・`tab_wrap`(既定 false。navigation.tab-wrap)・`tab_wrap_gap`(既定 false。navigation.tab-wrap)。
+  - Then: 検索の欄が無い。`--print-config` の `[display]` に19項目: `row_numbers`(既定 false)・`zebra`(既定 false)・`column_lines`(既定 false。true で列の間に `│` を引く)・`header_lines`(既定 false。screen.header-lines)・`tree_lines`(既定 true。navigation.parent-child-lines)・`group_gap`(既定 false。screen.group-gap)・`tabs`(既定 `"always"`。screen.tabs-setting)・`search_bar`(既定 true。navigation.search-box)・`chips`(既定 true)・`buttons`(既定 `"plain"`。navigation.search-box)・`bar_padding`(既定 1。navigation.search-box)・`top_padding`(既定 1。screen.layout)・`row_extra_lines`(既定 0。cell-view.row-lines)・`row_wrap`(既定 `[]`。cell-view.row-lines-columns)・`column_width`(既定 `{}`。cell-view.column-width-config)・`note_path`(既定 `"common"`。screen.note-column・screen.note-path)・`note_name`(既定なし。screen.note-name)・`tab_wrap`(既定 false。navigation.tab-wrap)・`tab_wrap_gap`(既定 false。navigation.tab-wrap)。
 
 #### ビューごとの表示の値は、ビューの設定(settings)の `display` に、設定と違う項目だけを持ってよい
 `req~screen.display-config-view-diff~1` P1
@@ -2083,12 +2205,21 @@
   - When:
   - Then: どの表も dracula。
 
-#### 組(`look.preset`)を書いた範囲より広い範囲(screen.profile-scopes-order・screen.profile-scopes-marker-look の順で先に重ねる範囲)の部品ごとの形(`[look.style]`)は、使わないべき
-`req~screen.profile-scopes-preset-cut~2` P1
+#### 組(`look.preset`)を書いた範囲より広い範囲(screen.profile-scopes-order・screen.profile-scopes-marker-look の順で先に重ねる範囲)の部品ごとの形(`[look.style]`)は、使わないべき(どの組も決めない部品のまとまりの区切り `groups` は除き、広い範囲の値を残す)
+`req~screen.profile-scopes-preset-cut~3` P1
+- Rationale: 組は札・枠・帯などの形をひとまとめに決めるので、広い範囲の部品と混ぜない。まとまりの区切り(navigation.group-separator)はどの組でも同じ既定(plain)で、組が決めるものではないので、狭い範囲で組を選んだだけで消えると理由が分からない(2026-12-04 の調べ)。
 - Acceptance:
   - Given: workspaces.toml のワークスペースに `[look] preset = "saas"`、config.toml に `[look.style] status = "chip"`
   - When:
   - Then: ワークスペースの表の status は saas の形。
+- Acceptance:
+  - Given: config.toml に `[look.style] groups = "rule"`、それより狭い範囲に `[look] preset = "saas"`
+  - When: 重ねる
+  - Then: まとまりの区切りは rule のまま(出どころも config.toml のまま)。status などは saas の形。
+- Acceptance:
+  - Given: 上と同じで、狭い範囲に `[look.style] groups = "band"` も書いてある
+  - When: 重ねる
+  - Then: まとまりの区切りは band(狭い範囲の値が勝つ)。
 
 #### テーマ(`look.theme`)を書いた範囲より広い範囲(screen.profile-scopes-order・screen.profile-scopes-marker-look の順で先に重ねる範囲)の役割の色(`[look.colors]` の役割。値の色 `[look.colors.values]` は除く)は、使わないべき
 `req~screen.profile-scopes-theme-cut~2` P1

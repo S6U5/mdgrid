@@ -100,7 +100,7 @@ fn test_cli_20_old_look_toml_is_read_and_moved() {
 
 #[test]
 fn test_sr_43_ui_layer_overrides_config() {
-    // [utest -> req~screen.look-section-preset~1, req~screen.profile-scopes-preset-cut~2] ui.toml の層は config.toml の上に重なる。組を書けば config.toml の部品ごとの形は使わない。
+    // [utest -> req~screen.look-section-preset~1, req~screen.profile-scopes-preset-cut~3] ui.toml の層は config.toml の上に重なる。組を書けば config.toml の部品ごとの形は使わない。
     let (c, _) =
         crate::config::parse("[look]\ntheme = \"sumi\"\n[look.style]\nstatus = \"text\"\n")
             .unwrap();

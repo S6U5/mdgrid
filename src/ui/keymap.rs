@@ -268,6 +268,11 @@ pub enum Action {
     Back,
     NextFile,
     PrevFile,
+    /// screen.settings-apply-key: ビューの設定の画面の「反映」をキーで。
+    ApplySettings,
+    /// navigation.detail-next-note: 詳細の表示のまま、次・前のノートへ移る。
+    NextNote,
+    PrevNote,
     Overwrite,
     DiscardRow,
     // 終了の確認(WB-11)
@@ -289,6 +294,11 @@ pub enum Action {
     NextView,
     Narrower,
     Wider,
+    /// screen.note-column-key-width: ノートの欄(ファイル名の所)の幅を1桁変える。
+    NarrowerNote,
+    WiderNote,
+    /// screen.auto-width: 手で決めた幅を捨てて、幅を自動に戻す。
+    AutoWidth,
     // 移動・検索・絞り込み・選択(NV-1・NV-2・NV-5・NV-7・NV-8・SR-18)
     HalfPageDown,
     HalfPageUp,
@@ -362,6 +372,8 @@ pub enum Action {
     RelationMap,
     /// NV-27: 親子で並べた表で、選んだ行の子孫を畳む・開く。
     ToggleTree,
+    /// navigation.fold-all: まとまりと子のある行を、全部畳む・全部開く。
+    FoldAll,
     /// WS-2: この表でワークスペースを作る・足す・外す・ワークスペースを開く。
     WsNew,
     WsAdd,
@@ -580,6 +592,9 @@ impl Action {
             Action::Back => "back",
             Action::NextFile => "next_file",
             Action::PrevFile => "prev_file",
+            Action::ApplySettings => "apply_settings",
+            Action::NextNote => "next_note",
+            Action::PrevNote => "prev_note",
             Action::Overwrite => "overwrite",
             Action::DiscardRow => "discard_row",
             Action::QuitSave => "quit_save",
@@ -595,6 +610,9 @@ impl Action {
             Action::NextView => "next_view",
             Action::Narrower => "narrow_column",
             Action::Wider => "widen_column",
+            Action::NarrowerNote => "narrow_note_column",
+            Action::WiderNote => "widen_note_column",
+            Action::AutoWidth => "auto_width",
             Action::HalfPageDown => "half_page_down",
             Action::HalfPageUp => "half_page_up",
             Action::Search => "search",
@@ -660,6 +678,7 @@ impl Action {
             Action::LinkedRows => "linked_rows",
             Action::RelationMap => "relation_map",
             Action::ToggleTree => "toggle_tree",
+            Action::FoldAll => "fold_all",
             Action::WsNew => "workspace_new",
             Action::WsAdd => "workspace_add",
             Action::WsRemove => "workspace_remove",
@@ -1092,6 +1111,11 @@ pub const BINDINGS: &[Binding] = &[
     b("]", Action::NextView, Msg::KeyNextView, SHAPE, 0),
     b("<", Action::Narrower, Msg::KeyNarrower, SHAPE, 0),
     b(">", Action::Wider, Msg::KeyWider, SHAPE, 0),
+    // screen.note-column-key-width: ノートの欄は選べないので、幅のキーを別に持つ(境界のドラッグと同じ結果)。
+    b("{", Action::NarrowerNote, Msg::KeyNarrowerNote, SHAPE, 0),
+    b("}", Action::WiderNote, Msg::KeyWiderNote, SHAPE, 0),
+    // screen.auto-width: 手で決めた幅(< > { } とドラッグ)を捨てる。
+    b("=", Action::AutoWidth, Msg::KeyAutoWidth, SHAPE, 0),
     b("s", Action::Sort, Msg::KeySort, SHAPE, 0),
     // NV-24: 並べ替えの窓(検索の欄の右の「並べ替え」と同じ)。
     b("S", Action::SortMenu, Msg::CmdSortMenu, SHAPE, 0),
@@ -1112,6 +1136,9 @@ pub const BINDINGS: &[Binding] = &[
     // CH-2: グラフの画面(画面の型のメニューとパレットからも。窓を開かずに切り替える)。
     b("P", Action::ChartView, Msg::KeyChartView, FIND, 0),
     b("Z", Action::ToggleTree, Msg::KeyToggleTree, SHAPE, 0),
+    // navigation.fold-all: 全部畳む・全部開く(1つずつ畳まなくてよいように)。
+    // `z` は、設定で前置きのキー(`z z` など)に使う人がいるので取らない。
+    b("_", Action::FoldAll, Msg::KeyFoldAll, SHAPE, 0),
     b("A", Action::AddColumn, Msg::KeyAddColumn, SHAPE, 0),
     b(
         "H",
@@ -1476,6 +1503,39 @@ pub const BINDINGS: &[Binding] = &[
     ),
     m(Mode::Detail, "k", Action::Up, Msg::KeyUp, IN_DETAIL, 4),
     m(Mode::Detail, "Up", Action::Up, Msg::KeyUp, IN_DETAIL, 4),
+    // navigation.detail-next-note: 閉じずに次・前のノートへ(長い説明を続けて読む)。
+    m(
+        Mode::Detail,
+        "l",
+        Action::NextNote,
+        Msg::KeyNextNote,
+        IN_DETAIL,
+        6,
+    ),
+    m(
+        Mode::Detail,
+        "Right",
+        Action::NextNote,
+        Msg::KeyNextNote,
+        IN_DETAIL,
+        6,
+    ),
+    m(
+        Mode::Detail,
+        "h",
+        Action::PrevNote,
+        Msg::KeyPrevNote,
+        IN_DETAIL,
+        7,
+    ),
+    m(
+        Mode::Detail,
+        "Left",
+        Action::PrevNote,
+        Msg::KeyPrevNote,
+        IN_DETAIL,
+        7,
+    ),
     m(
         Mode::Detail,
         "PageDown",
@@ -1510,6 +1570,15 @@ pub const BINDINGS: &[Binding] = &[
         Msg::KeyDecide,
         IN_SETTINGS,
         1,
+    ),
+    // screen.settings-apply-key: 「反映」のボタンまで動かなくても、どの区画からでも反映する(表の保存と同じキー)。
+    m(
+        Mode::Settings,
+        "Ctrl+s",
+        Action::ApplySettings,
+        Msg::BtnApply,
+        IN_SETTINGS,
+        2,
     ),
     m(
         Mode::Settings,

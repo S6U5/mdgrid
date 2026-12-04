@@ -479,6 +479,7 @@ impl App {
         let (sec, i, len) = (d.sec, d.at(d.sec), d.len(d.sec));
         match action {
             Action::Cancel => self.cancel_settings(),
+            Action::ApplySettings => self.apply_draft(),
             Action::NextSection | Action::PrevSection => {
                 let k = secs.iter().position(|s| *s == sec).unwrap_or(0);
                 let n = secs.len();

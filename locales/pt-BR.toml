@@ -607,7 +607,11 @@ CondNotEmpty = "não está vazio"
 DisplayRowNumbers = "Números de linha"
 DisplayZebra = "Listras zebradas"
 DisplayColumnLines = "Linhas entre colunas"
+DisplayHeaderLines = "Linhas do cabeçalho"
 DisplayGroupGap = "Espaço entre grupos"
+DisplayTreeLines = "Linhas de árvore"
+DisplayTabWrap = "Quebrar abas"
+DisplayTabWrapGap = "Espaço sobre abas"
 DisplayTabs = "Abas"
 DisplaySearchBar = "Barra de busca"
 DisplayChips = "Faixa de ajustes"
@@ -707,6 +711,9 @@ KeyPrevView = "Visão anterior"
 KeyNextView = "Próxima visão"
 KeyNarrower = "Estreitar coluna"
 KeyWider = "Alargar coluna"
+KeyNarrowerNote = "Estreitar coluna de notas"
+KeyWiderNote = "Alargar coluna de notas"
+KeyAutoWidth = "Redefinir larguras das colunas"
 KeySort = "Ordenar por esta coluna"
 KeySortsRun = "Inverter direção / adicionar"
 HintSortsRun = "Direção / adicionar"
@@ -826,6 +833,9 @@ KeyNextItem = "Próximo item"
 KeySaveAll = "Salvar tudo"
 KeyNextFile = "Próximo arquivo"
 KeyPrevFile = "Arquivo anterior"
+KeyNextNote = "Próxima nota"
+KeyPrevNote = "Nota anterior"
+DetailNoMore = "Não há mais notas nesta direção"
 KeyOverwrite = "Gravar este arquivo por cima da alteração externa"
 KeyDiscardRow = "Descartar alterações pendentes"
 ## 終了の確認で保存する。
@@ -1761,6 +1771,8 @@ TreeNoKids = "Esta linha não tem linhas filhas"
 TreeAwayFolded = "Linhas sob {0} recolhidas. Para abrir, clique em ▸ ou pressione {1} na linha de {0}"
 NewChildNoRow = "Selecione primeiro a linha (uma nota) onde criar a filha"
 KeyToggleTree = "Recolher linhas filhas"
+KeyFoldAll = "Recolher ou expandir tudo"
+FoldAllNothing = "Nada para recolher: sem grupos nem linhas com filhas"
 KeyRelOpen = "Abrir tabela"
 KeyRelBack = "Voltar à tabela"
 KeyRelNextTable = "Próxima tabela"
@@ -2311,7 +2323,7 @@ CfgLookMode = "A aparência quando as cores estão ligadas: \"modern\" (como o l
 ## 設定の項目 `look.cells` の説明(行の区切りは --print-config のコメントの行)。
 CfgLookCells = "Como as células da tabela aparecem quando as cores estão ligadas: \"rich\" (booleanos, listas,\nvalores curtos repetidos, links e marcas de tipo de coluna desenhados como partes nos formatos\nde [look.style]) ou \"plain\" (o texto como está). Sem cores, as células são sempre plain."
 ## 設定の項目 `look.style` の説明(行の区切りは --print-config のコメントの行)。
-CfgLookStyle = "Substitui formatos de partes individuais do preset: status (\"dot\", \"shape\", \"text\", \"pill\",\n\"tint\", \"solid\", \"soft\", \"chip\", \"plain\"), tags (\"dots\", \"hash\", \"brackets\", \"pill\", \"tint\",\n\"solid\", \"soft\", \"chip\", \"plain\"), check (\"box\", \"tick\", \"bracket\", \"text\"), select\n(\"bar\", \"cross\", \"tint\", \"outline\", \"fill\", \"reverse\"), rules (\"none\", \"header\",\n\"columns\", \"grid\"), tabs (\"underline\", \"pill\", \"segment\", \"brackets\", \"dim\"), frames\n(\"rounded\", \"square\", \"heavy\", \"ascii\", \"none\"), band (\"keys\", \"boxed\", \"quiet\"), links\n(\"accent\", \"plain\") e icons (true ou false). \"plain\" (\"text\" para check) mantém essa parte\ncomo texto. docs/catalog/index.html mostra todas as opções e escreve esta tabela para você."
+CfgLookStyle = "Substitui formatos de partes individuais do preset: status (\"dot\", \"shape\", \"text\", \"pill\",\n\"tint\", \"solid\", \"soft\", \"chip\", \"plain\"), tags (\"dots\", \"hash\", \"brackets\", \"pill\", \"tint\",\n\"solid\", \"soft\", \"chip\", \"plain\"), check (\"box\", \"tick\", \"bracket\", \"text\"), select\n(\"bar\", \"cross\", \"tint\", \"outline\", \"fill\", \"reverse\"), rules (\"none\", \"header\",\n\"columns\", \"grid\"), tabs (\"underline\", \"pill\", \"segment\", \"brackets\", \"dim\"), frames\n(\"rounded\", \"square\", \"heavy\", \"ascii\", \"none\"), band (\"keys\", \"boxed\", \"quiet\"), links\n(\"accent\", \"plain\") e icons (true ou false). \"plain\" (\"text\" para check) mantém essa parte\ncomo texto. docs/catalog/index.html mostra todas as opções e escreve esta tabela para você. groups (\"plain\", \"rule\", \"band\", \"fill\") separa os cabeçalhos de grupo: nada, uma linha acima,\numa faixa suave na linha do cabeçalho ou uma linha que preenche a linha do cabeçalho."
 ## 設定の項目 `look.columns` の説明(行の区切りは --print-config のコメントの行)。
 CfgLookColumns = "Como colunas individuais aparecem: \"rich\", \"plain\" ou \"chip\" (chips mesmo que a coluna não\nseja detectada como tal). O ajuste de uma coluna vence os formatos de partes."
 ## 設定の項目 `look.colors` の説明(行の区切りは --print-config のコメントの行)。
@@ -2322,8 +2334,12 @@ CfgDisplayRowNumbers = "Números 1, 2, 3... à esquerda de cada linha, na ordem 
 CfgDisplayZebra = "Sombreia linhas alternadas (não sem cores)."
 ## 設定の項目 `display.column_lines` の説明(行の区切りは --print-config のコメントの行)。
 CfgDisplayColumnLines = "Desenha │ entre as colunas."
+## 設定の項目 `display.header_lines` の説明(行の区切りは --print-config のコメントの行)。
+CfgDisplayHeaderLines = "Desenhar │ entre as colunas só na linha de cabeçalho (onde se arrasta para redimensionar uma coluna)."
 ## 設定の項目 `display.group_gap` の説明(行の区切りは --print-config のコメントの行)。
 CfgDisplayGroupGap = "Uma linha vazia acima de cada cabeçalho de grupo, exceto o primeiro."
+## 設定の項目 `display.tree_lines` の説明(行の区切りは --print-config のコメントの行)。
+CfgDisplayTreeLines = "Em uma tabela ordenada por pai e filho, desenhar linhas de árvore (├─, └─, │) antes dos nomes dos filhos para mostrar a qual pai pertencem. false deixa só o recuo."
 ## 設定の項目 `display.tabs` の説明(行の区切りは --print-config のコメントの行)。
 CfgDisplayTabs = "A linha de abas das visões: \"always\", \"auto\" (só com duas ou mais visões; com uma visão, a\ntabela fica com essa linha) ou \"never\". As teclas de aba funcionam de qualquer forma."
 ## 設定の項目 `display.search_bar` の説明(行の区切りは --print-config のコメントの行)。
@@ -2340,6 +2356,7 @@ CfgDisplayTopPadding = "Margem acima do cabeçalho, em linhas: 0, 0.5, 1, 1.5 ou
 CfgDisplayRowExtraLines = "Quantas linhas de texto a mais uma linha da tabela pode ocupar: uma linha com um valor longo ou\ncom quebras de linha o quebra na largura da coluna e cresce até 1 + esse número de linhas (cada\nlinha só fica tão alta quanto precisa). O que não cabe termina com …. 0 mantém cada linha da\ntabela numa só linha de texto, com as quebras mostradas como …⏎. Outros valores geram aviso e o\npadrão é usado."
 ## 設定の項目 `display.note_path` の説明(行の区切りは --print-config のコメントの行)。
 CfgDisplayRowWrap = "Quais colunas quebram linha quando as linhas crescem (row_extra_lines): só as colunas listadas quebram e\ndefinem a altura da linha; as outras ficam em uma linha, cortadas com …. file.name é a coluna de nota à\nesquerda. [] (padrão) quebra todas as colunas. Um valor que não é uma lista de textos gera aviso e é ignorado."
+CfgDisplayColumnWidth = "Largura padrão de cada coluna, em células do terminal (um caractere de largura inteira ocupa duas): uma coluna listada é desenhada com essa largura, sejam quais forem os valores, e valores mais longos são cortados com …. file.name é a coluna de notas à esquerda. Uma largura definida na tela (< > ou arrastando) tem prioridade, e uma largura que não cabe é reduzida ao que cabe. Colunas que a tabela não tem são ignoradas. Uma largura que não seja um inteiro de 1 ou mais gera um aviso e não é usada."
 CfgDisplayNotePath = "Como a coluna de nota à esquerda mostra cada nota: \"common\" tira a pasta comum a todas as\nlinhas, \"name\" mostra só o nome, \"full\" o caminho desde a raiz, e \"off\" nenhum nome (só as\nmarcas de linha). Outros valores geram aviso e o padrão é usado."
 ## 設定の項目 `display.tab_wrap` の説明(行の区切りは --print-config のコメントの行)。
 CfgDisplayTabWrap = "Quando as abas das visões não cabem na linha da barra de visões, move todas para linhas abaixo\nda caixa de busca e dos botões, quantas forem precisas, para que todas as abas fiquem visíveis\n(a tabela desce essas linhas). false mantém uma linha e deixa de fora outras abas quando a tela\né estreita."

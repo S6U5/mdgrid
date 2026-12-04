@@ -1257,6 +1257,61 @@ pub fn load_state_with_base(
     }
 }
 
+/// 状態のファイルの最上位の、畳んだ親の行の並びの名前(navigation.parent-child-fold-remember)。`ViewState` の外に持つ
+/// (前からある試験が `ViewState` を直に組み立てているので、項目を足さない)。
+const TREE_FOLDED: &str = "tree_folded";
+
+/// 畳んだ親の行(行の名前の並び)を読む(navigation.parent-child-fold-remember)。無い・読めない・別の対象のもの → 空。
+pub fn load_tree_folded(dir: &Path, target: &Path, view: &str) -> Vec<String> {
+    let key = target_key(target);
+    let path = dir.join(state_file_name(&key, view));
+    let Ok(text) = crate::textfile::read_text(&path) else {
+        return Vec::new();
+    };
+    let Ok(table) = toml::from_str::<toml::Table>(&text) else {
+        return Vec::new();
+    };
+    let same = table.get("target").and_then(toml::Value::as_str) == Some(key.as_str())
+        && table.get("view_name").and_then(toml::Value::as_str) == Some(view);
+    if !same {
+        return Vec::new();
+    }
+    table
+        .get(TREE_FOLDED)
+        .and_then(toml::Value::as_array)
+        .map(|a| {
+            a.iter()
+                .filter_map(|v| v.as_str().map(str::to_string))
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// 畳んだ親の行を、状態のファイルに書き足す(`save_state_with_base` のあとに呼ぶ。空なら項目を消す)。
+/// 状態のファイルが無いときは、空なら何もせず、あれば書かない(状態を書いたあとに呼ぶ決まり)。
+pub fn save_tree_folded(dir: &Path, target: &Path, view: &str, rows: &[String]) -> io::Result<()> {
+    let key = target_key(target);
+    let name = state_file_name(&key, view);
+    let Ok(text) = crate::textfile::read_text(dir.join(&name)) else {
+        return Ok(());
+    };
+    let Ok(mut table) = toml::from_str::<toml::Table>(&text) else {
+        return Ok(());
+    };
+    let had = table.remove(TREE_FOLDED).is_some();
+    if rows.is_empty() && !had {
+        return Ok(());
+    }
+    if !rows.is_empty() {
+        table.insert(
+            TREE_FOLDED.to_string(),
+            toml::Value::Array(rows.iter().cloned().map(toml::Value::String).collect()),
+        );
+    }
+    let text = toml::to_string(&table).map_err(|e| io::Error::other(squash_ws(&e.to_string())))?;
+    write_atomic(dir, &name, text.as_bytes())
+}
+
 /// 設定の表を読む。読めなければ既定(SR-11: 状態は消えても困らない)。
 fn read_settings(v: toml::Value) -> crate::settings::Settings {
     crate::settings::Settings::deserialize(v).unwrap_or_default()

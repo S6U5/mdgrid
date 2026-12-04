@@ -929,6 +929,8 @@ pub fn save_with(
             return Err(io::Error::other("injected fsync failure").into());
         }
         tmp.sync_all()?;
+        // write-back.keep-created: 作成日時を元のファイルから写す(更新時刻を読む前に。基準はこのあとの値で作る)。
+        keep_created(&tmp, &meta);
         // 新しい基準は、名前を変える前に一時ファイルの fd と書いたバイト列から作る。
         // 名前の変更のあとに読み直すと、その間の外の書き込みを基準に取り込んでしまう(WB-4・WB-12)。
         // 名前の変更は更新時刻を変えない。
@@ -1050,6 +1052,23 @@ fn copy_permissions(tmp: &File, meta: &fs::Metadata) -> io::Result<()> {
     }
     Ok(())
 }
+
+/// 元のファイルの作成日時を一時ファイルに写す(write-back.keep-created)。作成日時を書ける OS(macOS・Windows)だけ。
+/// 写せなくても保存は止めない(作成日時は中身でないので、保存を失敗にする理由にしない)。
+#[cfg(any(target_vendor = "apple", windows))]
+fn keep_created(tmp: &File, meta: &fs::Metadata) {
+    #[cfg(target_vendor = "apple")]
+    use std::os::darwin::fs::FileTimesExt;
+    #[cfg(windows)]
+    use std::os::windows::fs::FileTimesExt;
+    if let Ok(created) = meta.created() {
+        let _ = tmp.set_times(fs::FileTimes::new().set_created(created));
+    }
+}
+
+/// 作成日時を書く口の無い OS(Linux など)では何もしない。
+#[cfg(not(any(target_vendor = "apple", windows)))]
+fn keep_created(_tmp: &File, _meta: &fs::Metadata) {}
 
 // ---- SHA-256(FIPS 180-4。依存を足さないための最小の実装) ----
 

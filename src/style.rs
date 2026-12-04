@@ -54,6 +54,10 @@ named!(
     Links { Accent = "accent", Plain = "plain" }
 );
 named!(
+    /// まとまりの区切り(navigation.group-separator)。
+    Groups { Plain = "plain", Rule = "rule", Band = "band", Fill = "fill" }
+);
+named!(
     /// 組の名前。
     Preset { Sumi = "sumi", Slate = "slate", Saas = "saas", Paper = "paper", Grid = "grid", Classic = "classic", DozyPink = "dozy-pink" }
 );
@@ -71,6 +75,7 @@ pub struct Style {
     pub frames: Frames,
     pub band: Band,
     pub links: Links,
+    pub groups: Groups,
     pub icons: bool,
 }
 
@@ -175,6 +180,7 @@ impl Style {
             frames,
             band,
             links: Links::Accent,
+            groups: Groups::Plain,
             icons,
         }
     }
@@ -182,7 +188,8 @@ impl Style {
 
 /// 設定の項目の名前(`[look.style]` の中)。カタログと突き合わせる。
 pub const KEYS: &[&str] = &[
-    "status", "tags", "check", "select", "rules", "tabs", "frames", "band", "links", "icons",
+    "status", "tags", "check", "select", "rules", "tabs", "frames", "band", "links", "groups",
+    "icons",
 ];
 
 /// SR-36: `nerd_font = "auto"` の見分け。丸い端の字(U+E0B6・U+E0B4)を字体に頼らず自分で描く端末

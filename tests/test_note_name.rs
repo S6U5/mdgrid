@@ -121,7 +121,7 @@ fn test_sr_47_views_override_bad_regex_warns_view_kept() {
 
 #[test]
 fn test_sr_47_note_name_in_print_config() {
-    // [stest -> req~screen.note-name-regex~1, req~screen.note-name-invalid~1, req~screen.display-config-keys~3, req~cli.print-config-reads-back~1] --print-config の [display] に note_name = ""(既定なし)が出る。読み直しても警告なし。
+    // [stest -> req~screen.note-name-regex~1, req~screen.note-name-invalid~1, req~screen.display-config-keys~5, req~cli.print-config-reads-back~1] --print-config の [display] に note_name = ""(既定なし)が出る。読み直しても警告なし。
     let nowhere =
         std::env::temp_dir().join(format!("mdgrid-note-name-none-{}", std::process::id()));
     let out = Command::new(env!("CARGO_BIN_EXE_mdgrid"))
