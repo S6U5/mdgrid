@@ -474,6 +474,8 @@ cells = "plain"
 
 `"plain"`(`check` は `"text"`、`icons` は `false`)はその部品を文字のままにする。`"pill"` は丸い端を Nerd Font の字で描くので、丸い端を描けるとき(`terminal.nerd_font`)だけ使い、そうでなければ `"soft"` で描く。`docs/catalog/index.html` のカタログで全部の形を見比べ、この表を作れる。
 
+ほかの設定と重なる部品が2つある。`rules` の `"columns"`・`"grid"` は `display.column_lines`(と `display.header_lines`)と同じ列の線を引き、どちらか一方でも引くと決めていれば線が出る。`groups` の `"rule"` は、`display.group_gap` の空きの行の場所に横線を引くので、`group_gap` が false でもその行が入る。
+
 ```toml
 [look.style]
 status = "chip"
@@ -560,6 +562,8 @@ column_lines = true
 - 範囲: 全体・ワークスペース・表・ビュー
 
 列の見出しの行にだけ、列の間に `│` を引く。ノートの行はすっきりしたまま、列の切れ目が見える。この線が、列の幅をドラッグで変えるときにつかむ所(線を押して左右に動かすと、線の左の列の幅が変わる。左のノートの欄の右の線も同じ)。線は列の間の空白1桁に出るので、列の位置は変わらない。`column_lines = true` のときは、どの行にも線が出るので何も変わらない。ビューごとに、ビューの設定(`o`)の「表示」の区画で切り替えられる。
+
+`[look.style] rules = "columns"`・`"grid"`(と、それを選ぶ組の `paper`・`grid`)は、見出しの行も含めて全部の行に線を引くので、そのときはこの設定によらず見出しの行にも線が出る。
 
 ```toml
 [display]

@@ -6,6 +6,8 @@
 
 説明書・サイト・README の文は `docs/writing.md` の決まり(読む人の順に並べる、人が読んで温度のある文にする)で書き、書いたあとに読み直す。画面の型や見せ方を足したら、説明書の「見せ方の一覧」(`docs/manual/<言語>/views.md`)に、機能を足したら「できることの一覧」(`docs/manual/<言語>/features.md`)に、画面1枚と1項を足す。
 
+設定の項目(`[display]`・`[look.style]`)や表の飾りを足すときは、docs/design.md「設定を足すときの決まり」を先に読み、設定の台帳(`src/test_settings_ledger_unit.rs`)に1行書く(置き場・設定の画面から変えられるか・同じものを動かす別の設定を、足すときに決める。書かないと試験が落ちる)。既定は決めて進め、人に問うのは前からある既定を変えるときだけにする。
+
 ファイルを読む所は `mdgrid::textfile` の関数を通す(`std::fs::read`・`read_to_string` は `clippy.toml` で止まる)。名前だけ `.md`・`.csv`・`.toml` のほかのファイル(偽装した拡張子)を中身として使ったり上書きしたりしないため(docs/design.md「ファイルを読む口」)。
 
 本物の実行ファイルの画面を確かめる試験(e2e)は、疑似端末の道具 `tests/pty/mod.rs`(portable-pty と vt100。起動・キーを送る・画面を待つ・Drop で必ず止める)を `use crate::pty;` で使い(`mod pty;` は束ねる `tests/all.rs` に1回だけ書く)、`cargo test` の中で回す(例: `tests/test_e2e.rs`・`tests/test_pick.rs`)。Microsoft の tui-test は Node が要り `cargo test` で回せないので使わない(specs/_history/decidespec/_changes/2026-10-03-e2e.md)。どの操作もキーだけで終えられ、キーを覚えていなくても画面の案内で操作できることを、機能を足すたびに確かめる(`specs/requirements/keyboard.md`)。画面・モード・操作を足したら、疑似端末でキーだけを送って、開く → 主な操作 → 抜ける、を最後まで通す試験を足す。モードを足したら、表の画面からそこへ行くキーの並び(keyboard.reach-every-mode)と、大事な操作の印(keyboard.essential-keys-shown)を足す。マウスで押せる所を足したら、同じ結果になるキーの動作(keyboard.mouse-has-key)を足す。既定のキーを変えたら、台帳に1行書く(keyboard.changes-ledger)。結合の試験は `tests/all.rs` が `#[path]` で1つの実行ファイルに束ねる(`Cargo.toml` は `autotests = false`)。新しい試験のファイルを足したら `tests/all.rs` に `#[path]` の2行を足し、環境変数や今のフォルダを書き換える試験は別の `[[test]]` にする(理由は docs/design.md「試験の実行ファイル」)。試験の環境の言語は `.cargo/config.toml` の [env] で日本語に固定してある。英語の画面を確かめるときは子に `LANG=en_US.UTF-8` を明示し、`LC_ALL`・`LC_MESSAGES` を外す。

@@ -1025,3 +1025,7 @@ impl DisplayOverride {
         self.tabs = (m != base.tabs).then_some(m);
     }
 }
+
+#[cfg(test)]
+#[path = "test_settings_ledger_unit.rs"]
+mod test_settings_ledger_unit;

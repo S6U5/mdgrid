@@ -474,6 +474,8 @@ Override single part shapes of the preset:
 
 `"plain"` (`"text"` for `check`, `false` for `icons`) keeps that part as text. `"pill"` draws round ends with Nerd Font glyphs, so it needs round ends (`terminal.nerd_font`); otherwise it is drawn as `"soft"`. The catalog at `docs/catalog/index.html` shows every choice side by side and writes this table for you.
 
+Two parts overlap with other settings. `rules = "columns"` or `"grid"` draws the same column lines as `display.column_lines` (and `display.header_lines`): the lines show when either one asks for them. `groups = "rule"` draws its line in the row that `display.group_gap` would leave empty, so that row is there even when `group_gap` is false.
+
 ```toml
 [look.style]
 status = "chip"
@@ -560,6 +562,8 @@ column_lines = true
 - Scope: global, workspace, table, view
 
 Draw `│` between columns on the column heading row only. The note rows stay plain, and you can still see where each column ends. That line is also where you drag to resize a column: press it and move left or right to change the width of the column on its left (the line to the right of the note column works the same way). The line takes the one blank cell between columns, so no column moves. With `column_lines = true` every row already has the lines, so this changes nothing. Each view can override this in its view settings (`o`, the "Display" section).
+
+`[look.style] rules = "columns"` or `"grid"` (and the `paper` and `grid` presets, which choose them) draw the lines on every row including the header, so with those the header has its lines whatever this setting says.
 
 ```toml
 [display]
