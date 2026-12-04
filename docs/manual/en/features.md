@@ -42,6 +42,14 @@ Edits are held as pending changes until `Ctrl+S`, which shows a diff per file be
 
 [Edit values and save](tasks.md#edit-values-and-save), [Write-back safety](../../safety.md)
 
+## Undo a save
+
+![After undoing a save](images/save-undo.svg)
+
+Spotted a mistake right after saving? Press `u`. Every file that save wrote goes back to its bytes from before the save, and your edits stay in the table as unsaved changes, so you can fix one value and press `Ctrl+S` again, or keep pressing `u` to take the edits back too. `Ctrl+R` writes the saved content again. If your editor or a sync tool wrote one of those files after the save, mdgrid leaves every file as it is and tells you which one changed. Only saves made since you opened the table can be undone.
+
+[Edit values and save](tasks.md#edit-values-and-save)
+
 ## Edit many rows at once
 
 ![Set one value on many rows](images/bulk-set.svg)

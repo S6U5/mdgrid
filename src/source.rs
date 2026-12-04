@@ -154,6 +154,23 @@ pub trait Source {
             ))),
         }
     }
+    /// write-back.undo-save: 書く単位の今のディスクのバイト(読んだ内容は変えない)。既定は `locate` のパスを読む。
+    fn unit_bytes(&self, unit: &RowId) -> std::io::Result<Vec<u8>> {
+        crate::textfile::read_bytes(self.locate(unit).0)
+    }
+    /// write-back.undo-save・write-back.redo-save: 書く単位のファイルの中身のハッシュが `expect` のときだけ、`bytes` に
+    /// 置き換えて読み直し、新しい基準を返す(保存と同じ書き方)。違えば SaveError::Changed。書けない読み込み口は Err(既定)。
+    fn replace_unit(
+        &mut self,
+        unit: &RowId,
+        expect: &[u8; 32],
+        bytes: &[u8],
+    ) -> Result<Stamp, SaveError> {
+        let _ = (unit, expect, bytes);
+        Err(SaveError::Edit(EditError::NotEditable(
+            crate::i18n::Msg::RowNotLoaded.text().into(),
+        )))
+    }
     /// 保存の前の差分用: (今のディスクのバイト, それに edits を当てたバイト)。
     /// ファイルも読んだ内容も変えない(変えると changed が外の変更を見逃す)。
     fn preview(&self, row: &RowId, edits: &[Edit]) -> Result<(Vec<u8>, Vec<u8>), EditError>;
@@ -277,6 +294,17 @@ impl<S: Source + ?Sized> Source for Box<S> {
     }
     fn preview(&self, row: &RowId, edits: &[Edit]) -> Result<(Vec<u8>, Vec<u8>), EditError> {
         (**self).preview(row, edits)
+    }
+    fn unit_bytes(&self, unit: &RowId) -> std::io::Result<Vec<u8>> {
+        (**self).unit_bytes(unit)
+    }
+    fn replace_unit(
+        &mut self,
+        unit: &RowId,
+        expect: &[u8; 32],
+        bytes: &[u8],
+    ) -> Result<Stamp, SaveError> {
+        (**self).replace_unit(unit, expect, bytes)
     }
     fn save(&mut self, row: &RowId, base: &Stamp, edits: &[Edit]) -> Result<Stamp, SaveError> {
         (**self).save(row, base, edits)

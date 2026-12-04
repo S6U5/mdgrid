@@ -1156,6 +1156,10 @@ impl App {
                 if self.undo_note_op() {
                     return;
                 }
+                // write-back.undo-save: 一番新しい手が保存なら、書いたファイルを保存の前に戻す。
+                if self.undo_save(false) {
+                    return;
+                }
                 let rows = self.changes.rows();
                 if self.changes.undo() {
                     self.keep_in_place(rows);
@@ -1165,6 +1169,9 @@ impl App {
             }
             Action::Redo => {
                 if self.redo_note_op() {
+                    return;
+                }
+                if self.undo_save(true) {
                     return;
                 }
                 let rows = self.changes.rows();

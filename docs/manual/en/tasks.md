@@ -44,6 +44,7 @@
 3. The edited cell is marked and `Unsaved` in the bottom bar goes up. Nothing is written yet. `u` undoes, `Ctrl+R` redoes.
 4. `Ctrl+S` (or `:w`) opens the save review: a before/after diff for each file.
 5. `Enter` writes everything. `Esc` goes back to the table without writing; the pending changes stay.
+6. Even after writing, `u` undoes that save: the files go back to their bytes from before it, and your edits become unsaved changes again. `Ctrl+R` writes them again. If something else wrote one of those files after the save, nothing is restored and mdgrid tells you which file changed.
 
 ![Enter a date with the calendar](images/edit-date.svg)
 

@@ -1069,6 +1069,18 @@ NoteGuideField = "Feld {1}/{2} von {0} (leer schreibt nichts)"
 NothingToSave = "keine Änderungen zu speichern"
 NothingToUndo = "nichts rückgängig zu machen"
 NothingToRedo = "nichts zu wiederholen"
+## write-back.undo-save: {0} は戻したファイルの数、{1} はファイルを `, ` でつないだもの。
+UndoSaveDone = "Speichern rückgängig: {0} Dateien wiederhergestellt ({1})"
+## `UndoSaveDone` の英語の単数(数が 1 のとき。`Msg::fill` が選ぶ)。
+UndoSaveDoneOne = "Speichern rückgängig: {0} Datei wiederhergestellt ({1})"
+RedoSaveDone = "Speichern wiederholt: {0} Dateien neu geschrieben ({1})"
+## `RedoSaveDone` の英語の単数(数が 1 のとき。`Msg::fill` が選ぶ)。
+RedoSaveDoneOne = "Speichern wiederholt: {0} Datei neu geschrieben ({1})"
+## {0} は外で変わったファイルを `, ` でつないだもの。
+UndoSaveChanged = "Speichern nicht rückgängig gemacht: außerhalb geändert ({0})"
+RedoSaveChanged = "Speichern nicht wiederholt: außerhalb geändert ({0})"
+UndoSaveFailed = "Speichern konnte nicht rückgängig gemacht werden: {0}"
+RedoSaveFailed = "Speichern konnte nicht wiederholt werden: {0}"
 LoadAlreadyDone = "das Laden ist schon fertig"
 LoadStopped = "Laden gestoppt ({0} gelesen)"
 

@@ -945,6 +945,28 @@ impl Source for Markdown {
         })
     }
 
+    /// write-back.undo-save: ノートのファイルを、中身が `expect` のときだけ `bytes` に置き換え、読んだ内容にする。
+    fn replace_unit(
+        &mut self,
+        unit: &RowId,
+        expect: &[u8; 32],
+        bytes: &[u8],
+    ) -> Result<Stamp, SaveError> {
+        let path = self.note(unit).ok_or_else(not_loaded)?.path.clone();
+        let next = writeback::replace(&path, expect, bytes)?;
+        let stamp = vault::Stamp {
+            mtime: next.mtime,
+            len: next.len,
+        };
+        self.vault.replace(&path, bytes.to_vec(), stamp);
+        self.rebuild(std::slice::from_ref(&path));
+        Ok(Stamp {
+            mtime: next.mtime,
+            len: next.len,
+            hash: next.hash,
+        })
+    }
+
     fn changed(&mut self) -> Vec<RowId> {
         let poll = self.vault.poll();
         if poll.changed.is_empty() && poll.added.is_empty() && poll.removed.is_empty() {

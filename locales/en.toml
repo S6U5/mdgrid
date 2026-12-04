@@ -1069,6 +1069,18 @@ NoteGuideField = "field {1}/{2} of {0} (empty writes nothing)"
 NothingToSave = "no changes to save"
 NothingToUndo = "nothing to undo"
 NothingToRedo = "nothing to redo"
+## write-back.undo-save: {0} は戻したファイルの数、{1} はファイルを `, ` でつないだもの。
+UndoSaveDone = "undid the save: restored {0} files ({1})"
+## `UndoSaveDone` の英語の単数(数が 1 のとき。`Msg::fill` が選ぶ)。
+UndoSaveDoneOne = "undid the save: restored {0} file ({1})"
+RedoSaveDone = "redid the save: rewrote {0} files ({1})"
+## `RedoSaveDone` の英語の単数(数が 1 のとき。`Msg::fill` が選ぶ)。
+RedoSaveDoneOne = "redid the save: rewrote {0} file ({1})"
+## {0} は外で変わったファイルを `, ` でつないだもの。
+UndoSaveChanged = "did not undo the save: changed outside ({0})"
+RedoSaveChanged = "did not redo the save: changed outside ({0})"
+UndoSaveFailed = "could not undo the save: {0}"
+RedoSaveFailed = "could not redo the save: {0}"
 LoadAlreadyDone = "loading has already finished"
 LoadStopped = "stopped loading ({0} read)"
 

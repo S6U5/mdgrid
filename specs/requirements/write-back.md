@@ -800,7 +800,7 @@ mdgrid は、直した値をすぐには書かない。ためておき、保存�
   - Given: 保存を取り消したあと、ためる変更の値を別の値に直した
   - When: Ctrl+R
   - Then: やり直すものが無いと知らせ、ファイルは変わらない(新しい手でやり直しの積みは消える。write-back.redo-pending と同じ)。
-- Needs: utest
+- Needs: utest, stest
 
 #### 保存の取り消しとやり直しで書く前に、書く先のファイルが、mdgrid が最後に書いた内容から変わっていたら、どのファイルも書かずに断り、変わったファイルの名前を知らせなければならない
 `req~write-back.undo-save-external~1` P0
@@ -839,7 +839,7 @@ mdgrid は、直した値をすぐには書かない。ためておき、保存�
   - Given: `a.md` と `b.md` を保存した
   - When: `u`
   - Then: メッセージ行に、保存を取り消して2ファイルを戻したことと、`a.md`・`b.md` の名前が出る。
-- Needs: stest
+- Needs: utest, stest
 
 #### 保存の取り消しとやり直しで書いたノートも、保存で書いたノートと同じに `[git]` の設定(write-back.git-add など)で git に渡すべき
 `req~write-back.undo-save-git~1` P1
