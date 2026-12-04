@@ -824,6 +824,39 @@
   - When:
   - Then: 両方とも一番上の段。
 
+#### まとまりの区切りの形は、設定 `[look.style]` の `groups`("plain"・"rule"・"band"・"fill"。既定は "plain")で選べるべき
+`req~navigation.group-separator~1` P1
+- Rationale: まとまりの見出しは太字の1行だけで、行の多い表ではどこでまとまりが変わるのかを見落としやすい。区切り方は好みと表の中身で分かれる(線が合う表、帯が合うテーマ)ので、状態の札やタブの形と同じく、見た目の部品として選べるようにする(2026-12-04 に人が「それぞれ設定で選べたらいい。それも含めてデザイン」「私のスターターでは線で区切るのが良い」と言った)
+- Acceptance:
+  - Given: status でグループ分けした、まとまりが2つの表で、`groups` を書かない
+  - When: 表を描く
+  - Then: 今までと同じ画面(線も帯も無い)。
+- Acceptance:
+  - Given: 同じ表で `[look.style] groups = "rule"`(`display.group_gap` は書かない)
+  - When: 表を描く
+  - Then: 2つ目のまとまりの見出しのすぐ上の行に、表の幅いっぱいの横線 `─` が1本出る。1つ目の見出しの上には出ない。横線の行は選べない(`j` で飛ばす)。
+- Acceptance:
+  - Given: 同じ表で `groups = "band"`、色を使う表示
+  - When: 表を描く
+  - Then: 選んでいない見出しの行も、行の幅いっぱいに淡い地の色が付く(選んだ見出しは選びの色のまま)。
+- Acceptance:
+  - Given: 同じ表で `groups = "band"`、色を使わない表示(`--no-color`)
+  - When: 表を描く
+  - Then: 帯の代わりに "rule" と同じ横線が出る(色が無くても区切りが見える)。
+- Acceptance:
+  - Given: 同じ表で `groups = "fill"`
+  - When: 表を描く
+  - Then: 選んでいない見出しの行は、見出しの字のあとに空白1つを置いて、行の右の端まで `─` で埋まる。まとまりごとの小計(base-view.summaries-per-group)のある見出しは埋めない。
+- Acceptance:
+  - Given: `groups = "rule"` で、幅があいまいな字を全角として数える設定(cell-view.ambiguous-width)
+  - When: 表を描く
+  - Then: 横線は `-` で、行の幅を超えない。
+- Acceptance:
+  - Given: `[look.style] groups = "dots"`
+  - When: 表を開く
+  - Then: `look.style.groups` を言う警告を出し、既定("plain")で描く。
+- Needs: utest
+
 #### 親子で並べた表の行は、既定で、字下げの所に木の線を引いて、どの親の下かを見せるべき(設定 `display.tree_lines`。真偽。既定 true。false なら字下げだけ)
 `req~navigation.parent-child-lines~1` P1
 - Rationale: 字下げだけでは、子が多いときや孫があるときに、どの行がどの親の下で、どこで兄弟が終わるのかを目で追いにくい。`tree` コマンドのような線があると、親子のつながりが形で見える(2026-12-04 に人が「タスクをツリーコマンドみたいに表示できるとかも欲しい。視覚的に分かりやすい。デフォルトでオンにしといてほしい」と言った)

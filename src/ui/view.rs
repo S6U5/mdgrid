@@ -1180,6 +1180,14 @@ pub(crate) fn kind_mark(app: &App, kind: Kind, select: bool) -> Option<&'static 
     }
 }
 
+/// 区切りの線の字の色(モダンな見た目では薄い字、ほかは端末の字のまま)。
+fn faint_of(app: &App) -> Style {
+    super::look::look(app)
+        .as_ref()
+        .map(super::look::Look::faint)
+        .unwrap_or_default()
+}
+
 /// groupBy の見出しの行(BV-5・SR-2): `▾ 列: 値(件数)`、畳んだら `▸`。
 /// まとまり `g` の見出しの字(選んでいれば頭に `>`)。値をセルと同じ部品で描くまとまりは、部品の字
 /// (navigation.group-heading-parts)。まとまりが無ければ None。
@@ -1352,6 +1360,13 @@ fn heading_row(
         return Line::from(" ".repeat(w));
     };
     let mut st = Style::default().add_modifier(Modifier::BOLD);
+    // navigation.group-separator: 見出しの行の区切りの形。
+    let sep = super::look::groups(app);
+    if sep == mdgrid::style::Groups::Band {
+        if let Some(l) = super::look::look(app) {
+            st = st.bg(l.soft_bg);
+        }
+    }
     if selected {
         st = match super::look::look(app) {
             Some(l) => st.patch(l.selected()),
@@ -1402,6 +1417,16 @@ fn heading_row(
         .find(|(_, _, t)| t.is_some())
         .map(|(at, _, _)| *at)
     else {
+        // 見出しの字の右を線で埋める(小計のある見出しは、小計の列を空けるので埋めない)。選んだ見出しは選びの塗り。
+        if sep == mdgrid::style::Groups::Fill && !selected {
+            let tw = (width(&text) + 1).min(w);
+            let mut v = head(tw);
+            v.push(Span::styled(
+                super::look::rule_char(app).repeat(w - tw),
+                faint_of(app),
+            ));
+            return Line::from(v);
+        }
         return Line::from(head(w));
     };
     let mut spans = head(first.saturating_sub(1));
@@ -1609,6 +1634,10 @@ pub fn render(app: &App, w: usize, h: usize) -> Vec<Line<'static>> {
             // SR-30: 見出しの上の空き。navigation.parent-child-away-mark: 別のまとまりにある親を添えた薄い行。
             Slot::Gap => lines.push(match app.ghost_at(i) {
                 Some(g) => ghost_row(app, &lay, g, w),
+                // navigation.group-separator: 横線の区切り。
+                None if super::look::groups(app) == mdgrid::style::Groups::Rule => Line::from(
+                    Span::styled(super::look::rule_char(app).repeat(w), faint_of(app)),
+                ),
                 None => Line::from(" ".repeat(w)),
             }),
         }

@@ -403,7 +403,9 @@ impl App {
             self.slots.extend(shown.into_iter().map(Slot::Row));
             return;
         }
-        let gap = self.shows(Item::GroupGap);
+        // navigation.group-separator: 横線の区切りは、空きの行の所に引く(group_gap を書かなくても行を取る)。
+        let gap =
+            self.shows(Item::GroupGap) || super::look::groups(self) == mdgrid::style::Groups::Rule;
         let mut slots = Vec::new();
         let mut ghost_slots = HashMap::new();
         for (g, (h, range)) in self.groups.iter().enumerate() {

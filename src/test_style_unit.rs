@@ -81,7 +81,7 @@ fn test_sr_37_new_themes_and_sr_39_auto() {
 #[test]
 fn test_sr_38_names_are_listed() {
     // [utest -> req~screen.style-catalog-sync~1] カタログと突き合わせる名前の並び(設定の項目と、各部品の値)。
-    assert_eq!(KEYS.len(), 10);
+    assert_eq!(KEYS.len(), 11);
     assert!(Status::NAMES.contains(&"dot") && Tags::NAMES.contains(&"dots"));
     assert!(Preset::NAMES.contains(&"classic") && Links::NAMES.contains(&"accent"));
 }

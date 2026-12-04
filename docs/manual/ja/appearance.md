@@ -64,7 +64,7 @@ preset = "saas"
 select = "cross"      # 選んだ行と列を十字に淡く塗る
 ```
 
-部品は `status`・`tags`・`check`・`select`・`rules`・`tabs`・`frames`・`band`・`links`・`icons` です(全部の値は[設定](../../config.ja.md#lookstyle))。丸い札(`"pill"`)は Nerd Font の字で描きます。既定の `[terminal] nerd_font = "auto"` では、丸い端を自分で描く端末(Ghostty・WezTerm)で丸く、ほかでは角を落とした形にします。`true` ならいつも丸く、`false` ならいつも角を落とします。
+部品は `status`・`tags`・`check`・`select`・`rules`・`tabs`・`frames`・`band`・`links`・`groups`・`icons` です(全部の値は[設定](../../config.ja.md#lookstyle))。丸い札(`"pill"`)は Nerd Font の字で描きます。既定の `[terminal] nerd_font = "auto"` では、丸い端を自分で描く端末(Ghostty・WezTerm)で丸く、ほかでは角を落とした形にします。`true` ならいつも丸く、`false` ならいつも角を落とします。
 
 **カタログ**: [`docs/catalog/index.html`](../../catalog/index.html) をブラウザで開くと、テーマと部品の形を触れる見本で見比べられます。セルを選ぶ、値を選ぶ、検索、絞り込み、詳細、関係マップ、ヘルプを、クリックとキーで試せます。`config.toml` に貼る設定の文も作れます。
 

@@ -454,7 +454,7 @@ cells = "plain"
 
 ### `look.style`
 
-- Type: `table (status, tags, check, select, rules, tabs, frames, band, links and icons)`
+- Type: `table (status, tags, check, select, rules, tabs, frames, band, links, groups and icons)`
 - Default: none
 - Scope: global, workspace, table, view
 
@@ -469,6 +469,7 @@ Override single part shapes of the preset:
 - `frames` (windows): `"rounded"`, `"square"`, `"heavy"`, `"ascii"`, `"none"`
 - `band` (the keys at the bottom): `"keys"`, `"boxed"`, `"quiet"`
 - `links`: `"accent"` or `"plain"`
+- `groups` (how groups are set apart): `"plain"` (the default, nothing added), `"rule"` (a full-width line above every group heading but the first), `"band"` (a soft background on the heading rows; drawn as `"rule"` without colors), `"fill"` (a line from the heading text to the right edge)
 - `icons`: `true` or `false` (type marks in the column headings)
 
 `"plain"` (`"text"` for `check`, `false` for `icons`) keeps that part as text. `"pill"` draws round ends with Nerd Font glyphs, so it needs round ends (`terminal.nerd_font`); otherwise it is drawn as `"soft"`. The catalog at `docs/catalog/index.html` shows every choice side by side and writes this table for you.

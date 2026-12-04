@@ -13,7 +13,9 @@ use crate::numfmt::{self, FormatLayer, NumFormat};
 use crate::relations::{LinkFormat, LinkPath, RenameLinks};
 use crate::rules::{self, Rule, RuleLayer};
 use crate::schema;
-use crate::style::{Band, Check, Frames, Links, Preset, Rules, Select, Status, Style, Tabs, Tags};
+use crate::style::{
+    Band, Check, Frames, Groups, Links, Preset, Rules, Select, Status, Style, Tabs, Tags,
+};
 use crate::theme::Theme;
 use crate::types::{DateFormat, Kind, WeekStart};
 use std::collections::BTreeMap;
@@ -144,6 +146,7 @@ pub struct StyleLayer {
     pub frames: Option<Frames>,
     pub band: Option<Band>,
     pub links: Option<Links>,
+    pub groups: Option<Groups>,
     pub icons: Option<bool>,
 }
 
@@ -158,6 +161,7 @@ macro_rules! style_parts {
         $m!(frames, Frames);
         $m!(band, Band);
         $m!(links, Links);
+        $m!(groups, Groups);
     };
 }
 

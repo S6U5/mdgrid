@@ -454,7 +454,7 @@ cells = "plain"
 
 ### `look.style`
 
-- 型: `表(status・tags・check・select・rules・tabs・frames・band・links・icons)`
+- 型: `表(status・tags・check・select・rules・tabs・frames・band・links・groups・icons)`
 - 既定: なし
 - 範囲: 全体・ワークスペース・表・ビュー
 
@@ -469,6 +469,7 @@ cells = "plain"
 - `frames`(窓の枠): `"rounded"`・`"square"`・`"heavy"`・`"ascii"`・`"none"`
 - `band`(下の帯のキー): `"keys"`・`"boxed"`・`"quiet"`
 - `links`: `"accent"` か `"plain"`
+- `groups`(まとまりの区切り): `"plain"`(既定。何も足さない)・`"rule"`(2つ目からの見出しの上に、幅いっぱいの横線)・`"band"`(見出しの行に淡い地の色。色を使わない表示では `"rule"`)・`"fill"`(見出しの字のあとを右の端まで線で埋める)
 - `icons`: `true` か `false`(列の見出しの型の印)
 
 `"plain"`(`check` は `"text"`、`icons` は `false`)はその部品を文字のままにする。`"pill"` は丸い端を Nerd Font の字で描くので、丸い端を描けるとき(`terminal.nerd_font`)だけ使い、そうでなければ `"soft"` で描く。`docs/catalog/index.html` のカタログで全部の形を見比べ、この表を作れる。

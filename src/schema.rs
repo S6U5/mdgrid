@@ -313,8 +313,8 @@ pub const ITEMS: &[Item] = &[
     },
     Item {
         path: "look.style",
-        ty: "table (status, tags, check, select, rules, tabs, frames, band, links and icons)",
-        ty_ja: "表(status・tags・check・select・rules・tabs・frames・band・links・icons)",
+        ty: "table (status, tags, check, select, rules, tabs, frames, band, links, groups and icons)",
+        ty_ja: "表(status・tags・check・select・rules・tabs・frames・band・links・groups・icons)",
         default: None,
         example: "[look.style]\nstatus = \"chip\"\nselect = \"cross\"",
         scope: Scope::Profile,
