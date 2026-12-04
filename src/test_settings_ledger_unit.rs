@@ -186,7 +186,7 @@ fn test_settings_ledger_overlaps_are_mutual_and_documented() {
         .map(|f| {
             (
                 f,
-                textfile::read_text(&root.join(f)).expect("設定の文書を読める"),
+                textfile::read_text(root.join(f)).expect("設定の文書を読める"),
             )
         })
         .collect();
