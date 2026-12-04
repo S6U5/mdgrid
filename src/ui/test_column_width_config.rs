@@ -109,3 +109,65 @@ fn test_column_width_config_unknown_column_ignored() {
     assert_eq!(view::layout(&a).widths, view::layout(&plain).widths);
     assert_eq!(view::layout(&a).label_w, view::layout(&plain).label_w);
 }
+
+fn press(a: &mut App, keys: &str) {
+    for c in keys.chars() {
+        super::test_screen::ch(a, c);
+    }
+}
+
+#[test]
+fn test_note_column_key_widens() {
+    // [utest -> req~screen.note-column-key-width~1] `}` を3回押すと、ノートの欄の幅が3桁広がる。
+    let (_t, mut a, _) = open("nkw1", "", "short", 80);
+    let w0 = view::layout(&a).label_w;
+    press(&mut a, "}}}");
+    assert_eq!(view::layout(&a).label_w, w0 + 3);
+}
+
+#[test]
+fn test_note_column_key_narrow_stops_at_one() {
+    // [utest -> req~screen.note-column-key-width~1] `{` を欄の幅より多い回数押すと、幅は1桁で止まる。
+    let (_t, mut a, _) = open("nkw2", "", "short", 80);
+    let w0 = view::layout(&a).label_w;
+    press(&mut a, &"{".repeat(w0 + 3));
+    assert_eq!(view::layout(&a).label_w, 1);
+}
+
+#[test]
+fn test_note_column_key_ignored_without_names() {
+    // [utest -> req~screen.note-column-key-width~1] 名前を出さない表(note_path = "off")では `{` `}` を押しても何も変わらない。
+    let (_t, mut a, _) = open("nkw3", "[display]\nnote_path = \"off\"\n", "short", 80);
+    let before = view::layout(&a);
+    press(&mut a, "}}{");
+    let after = view::layout(&a);
+    assert_eq!(after.label_w, before.label_w);
+    assert_eq!(after.widths, before.widths);
+    assert!(a.widths.is_empty());
+}
+
+#[test]
+fn test_auto_width_resets_manual_widths() {
+    // [utest -> req~screen.auto-width~1] `>` と `}` で広げたあと `=` を押すと、値の列もノートの欄も手で変える前の幅に戻る。
+    let (_t, mut a, _) = open("aw1", "", "short", 80);
+    let before = view::layout(&a);
+    press(&mut a, ">>}}");
+    let wide = view::layout(&a);
+    assert_eq!(wide.label_w, before.label_w + 2);
+    assert_eq!(wide.widths[a.col], before.widths[a.col] + 2);
+    press(&mut a, "=");
+    let after = view::layout(&a);
+    assert_eq!(after.label_w, before.label_w);
+    assert_eq!(after.widths, before.widths);
+}
+
+#[test]
+fn test_auto_width_goes_back_to_config_width() {
+    // [utest -> req~screen.auto-width~1] column_width = { description = 50 } の表で `<` で狭めたあと `=` を押すと、50 桁に戻る。
+    let (_t, mut a, _) = open("aw2", CFG, "short", 120);
+    a.col = a.cols.iter().position(|c| c == "description").unwrap();
+    press(&mut a, "<<<");
+    assert_eq!(width_of(&a, "description"), 47);
+    press(&mut a, "=");
+    assert_eq!(width_of(&a, "description"), 50);
+}

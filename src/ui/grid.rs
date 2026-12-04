@@ -1142,6 +1142,21 @@ impl App {
         self.scroll_into_view();
     }
 
+    /// `{` `}`: ノートの欄の幅を1桁変える(screen.note-column-key-width)。名前を出さない表では何もしない。
+    pub(crate) fn resize_note(&mut self, delta: isize) {
+        if super::view::label_hidden(self) {
+            return;
+        }
+        let now = super::view::layout(self).label_w;
+        self.set_note_width((now as isize + delta).max(1) as usize);
+    }
+
+    /// `=`: このビューの手で決めた幅(値の列とノートの欄)を捨てて、自動の幅に戻す(screen.auto-width)。
+    pub(crate) fn auto_width(&mut self) {
+        self.widths.clear();
+        self.scroll_into_view();
+    }
+
     /// ドラッグの途中(SR-3): 境界がマウスの位置に来るよう幅を変える。
     pub fn drag(&mut self, x: u16) {
         let Some(d) = self.drag else {

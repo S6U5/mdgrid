@@ -132,6 +132,36 @@
   - Then: 値の列に1桁以上が残る。
 - Needs: utest
 
+#### ノートの欄の幅は、キー(既定 `{` で1桁狭く・`}` で1桁広く)でも変えられるべき
+`req~screen.note-column-key-width~1` P1
+- Rationale: ノートの欄はセルとして選べないので、選んだ列の幅を変える `<` `>` では届かず、幅を変える手がドラッグだけだった(keyboard.mouse-has-key: マウスでしかできない操作を作らない)。2026-12-04 に人が「既定を決めて進めてよい」と言ったので、表の画面で空いていた `{` `}` にした
+- Acceptance:
+  - Given: 幅 80 の端末で、ノートの欄に名前を出している表
+  - When: `}` を3回押す
+  - Then: ノートの欄の幅が3桁広がる。
+- Acceptance:
+  - Given: 同じ表
+  - When: `{` を、欄の幅より多い回数押す
+  - Then: ノートの欄の幅は1桁で止まる。
+- Acceptance:
+  - Given: ノートの欄に名前を出さない表(`note_path = "off"`)
+  - When: `{` か `}` を押す
+  - Then: 何も変わらない。
+- Needs: utest
+
+#### 手で決めた幅は、キー(既定 `=`)で捨てて、自動の幅に戻せるべき
+`req~screen.auto-width~1` P1
+- Rationale: `<` `>`・`{` `}`・ドラッグで決めた幅は見た目の状態に覚えるが、消す手が無く、一度さわった列は、値が変わっても設定 `display.column_width`(cell-view.column-width-config)を書いても、幅が変わらなかった(2026-12-04 の調べ)
+- Acceptance:
+  - Given: 値の列の幅を `>` で広げ、ノートの欄の幅を `}` で広げた表
+  - When: `=` を押す
+  - Then: 値の列もノートの欄も、手で変える前の幅に戻る。
+- Acceptance:
+  - Given: `[display] column_width = { description = 50 }` の表で、description の幅を `<` で狭めた
+  - When: `=` を押す
+  - Then: description の幅は 50 桁(設定の幅)に戻る。
+- Needs: utest
+
 #### 表の左のノートの欄は、末尾の `.md` を除いた名前(screen.note-name の `display.note_name` があればそれで抜き出すか削ったもの)を、設定 `display.note_path`(screen.note-path)に従ったフォルダとともに出すべき
 `req~screen.note-column-path~1` P1
 - Acceptance:
@@ -2496,9 +2526,3 @@
 - Decider: 人
 - Provisional: 前の版は、開いただけでも列の並びを状態に書いていて、人が動かした並びと区別できない。そこで、覚えたときの `order` の控えを持たない状態の並びは、印のビューに `order` があれば捨てて `order` に合わせる(隠した列・幅・畳んだまとまり・ビューの設定は残す)。前の版で人が動かした並びは一度だけ戻る。
 - Basis: 2026-11-25 の実地の操作で、印の `order` に足した列が右の端に回った(screen.state-store-follow-order)。人は細かい決めを任せると言った。
-
-### ノートの欄の幅をキーで変える手
-`tbd~screen.note-width-key`
-- Decider: 人
-- Provisional: キーは足していない(ドラッグだけ)。`<` `>` は選んだ値の列の幅を変えるキーで、ノートの欄はセルとして選べないので、そのままでは届かない。keyboard.mouse-has-key(マウスでしかできない操作を作らない)に照らすと、キーの手が要る。案 A: 既定のキーを2つ足す(`{` で1桁狭く・`}` で1桁広く。表の画面で空いている。台帳に1行)。案 B: キーは足さず、パレットの動作(「ノートの欄を狭く・広く」)だけにする(keyboard.mouse-has-key は既定のキーを求めるので、その要求の側を変える必要がある)。案 C: 設定 `display.column_width` の `"file.name"`(cell-view.column-width-config)で決められることを、キーの手の代わりとする。決まったら、この区切りを消して screen.note-column-drag-width に受け入れ基準を足す。
-- Basis: 2026-12-04 の話: ノートの欄(ファイル名の所)の幅がドラッグで変えられない。

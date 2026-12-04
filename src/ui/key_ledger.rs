@@ -129,6 +129,10 @@ pub const LEDGER: &[Change] = &[
     added(Version(0, 9), Mode::KeyChanges, "k", Action::Up),
     added(Version(0, 9), Mode::KeyChanges, "Up", Action::Up),
     added(Version(0, 9), Mode::KeyChanges, "?", Action::Help),
+    // screen.note-column-key-width・screen.auto-width: ノートの欄の幅と、幅を自動に戻すキー(空いていたキー)。
+    added(Version(0, 11), Mode::Table, "{", Action::NarrowerNote),
+    added(Version(0, 11), Mode::Table, "}", Action::WiderNote),
+    added(Version(0, 11), Mode::Table, "=", Action::AutoWidth),
 ];
 
 /// `base` の版の既定のキー。

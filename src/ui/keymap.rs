@@ -289,6 +289,11 @@ pub enum Action {
     NextView,
     Narrower,
     Wider,
+    /// screen.note-column-key-width: ノートの欄(ファイル名の所)の幅を1桁変える。
+    NarrowerNote,
+    WiderNote,
+    /// screen.auto-width: 手で決めた幅を捨てて、幅を自動に戻す。
+    AutoWidth,
     // 移動・検索・絞り込み・選択(NV-1・NV-2・NV-5・NV-7・NV-8・SR-18)
     HalfPageDown,
     HalfPageUp,
@@ -595,6 +600,9 @@ impl Action {
             Action::NextView => "next_view",
             Action::Narrower => "narrow_column",
             Action::Wider => "widen_column",
+            Action::NarrowerNote => "narrow_note_column",
+            Action::WiderNote => "widen_note_column",
+            Action::AutoWidth => "auto_width",
             Action::HalfPageDown => "half_page_down",
             Action::HalfPageUp => "half_page_up",
             Action::Search => "search",
@@ -1092,6 +1100,11 @@ pub const BINDINGS: &[Binding] = &[
     b("]", Action::NextView, Msg::KeyNextView, SHAPE, 0),
     b("<", Action::Narrower, Msg::KeyNarrower, SHAPE, 0),
     b(">", Action::Wider, Msg::KeyWider, SHAPE, 0),
+    // screen.note-column-key-width: ノートの欄は選べないので、幅のキーを別に持つ(境界のドラッグと同じ結果)。
+    b("{", Action::NarrowerNote, Msg::KeyNarrowerNote, SHAPE, 0),
+    b("}", Action::WiderNote, Msg::KeyWiderNote, SHAPE, 0),
+    // screen.auto-width: 手で決めた幅(< > { } とドラッグ)を捨てる。
+    b("=", Action::AutoWidth, Msg::KeyAutoWidth, SHAPE, 0),
     b("s", Action::Sort, Msg::KeySort, SHAPE, 0),
     // NV-24: 並べ替えの窓(検索の欄の右の「並べ替え」と同じ)。
     b("S", Action::SortMenu, Msg::CmdSortMenu, SHAPE, 0),

@@ -1196,6 +1196,9 @@ impl App {
             Action::NextView => self.switch_view(true),
             Action::Narrower => self.resize_column(-1),
             Action::Wider => self.resize_column(1),
+            Action::NarrowerNote => self.resize_note(-1),
+            Action::WiderNote => self.resize_note(1),
+            Action::AutoWidth => self.auto_width(),
             // ---- ヘルプとパレット(help.rs)・エディタとコピー(external.rs) ----
             Action::Help => self.open_help(),
             Action::Palette => self.open_palette(),

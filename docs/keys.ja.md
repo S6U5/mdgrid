@@ -80,6 +80,9 @@ mdgrid の既定のキーの割り当てを、モードごとに並べる。設�
 | `]` | `next_view` | 次のビューに切り替える |
 | `<` | `narrow_column` | 列を狭くする |
 | `>` | `widen_column` | 列を広くする |
+| `{` | `narrow_note_column` | 左のノートの欄(ファイル名の所)を1桁狭くする(見出しの境界のドラッグと同じ) |
+| `}` | `widen_note_column` | 左のノートの欄(ファイル名の所)を1桁広くする |
+| `=` | `auto_width` | このビューで手で決めた幅(値の列とノートの欄)を捨てて、自動の幅(設定 `display.column_width` があればその幅)に戻す |
 | `s` | `sort_column` | この列で並べ替える。押すたびに昇順・降順・解除。並べ替えはビューに覚える(`.base` は変えない) |
 | `S` | `sort_menu` | 並べ替えの窓を開く(ビューの帯の **並べ替え** と同じ) |
 | `\|` | `filter_menu` | 絞り込みの窓を開く(ビューの帯の **絞り込み** と同じ) |
@@ -854,6 +857,9 @@ vim モード(`[keys]` の `vim = true`)の入力の欄のノーマルのモー�
 - `next_view` — 次のビューに切り替える
 - `narrow_column` — 列を狭くする
 - `widen_column` — 列を広くする
+- `narrow_note_column` — ノートの欄を狭くする
+- `widen_note_column` — ノートの欄を広くする
+- `auto_width` — 列の幅を自動に戻す
 - `sort_column` — 列で並べ替える(ビューに覚える)
 - `hide_column` — 列を隠す
 - `show_column` — 最後に隠した列を戻す
