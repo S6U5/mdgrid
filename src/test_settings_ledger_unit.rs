@@ -52,16 +52,8 @@ const LEDGER: &[Row] = &[
     row("display.column_width", Screen::FileOnly(TYPED), &[]),
     row("display.note_path", Screen::Yes, &[]),
     row("display.note_name", Screen::FileOnly(TYPED), &[]),
-    row(
-        "display.tab_wrap",
-        Screen::Gap("真偽の設定なのに、表示の区画に行が無い"),
-        &[],
-    ),
-    row(
-        "display.tab_wrap_gap",
-        Screen::Gap("真偽の設定なのに、表示の区画に行が無い"),
-        &[],
-    ),
+    row("display.tab_wrap", Screen::Yes, &[]),
+    row("display.tab_wrap_gap", Screen::Yes, &[]),
     row("look.style.status", Screen::Gap(PARTS), &[]),
     row("look.style.tags", Screen::Gap(PARTS), &[]),
     row("look.style.check", Screen::Gap(PARTS), &[]),
@@ -84,7 +76,7 @@ const LEDGER: &[Row] = &[
 ];
 
 /// 抜け(`Screen::Gap`)の数の上限。抜けを埋めたら減らす。増やさない。
-const GAPS: usize = 13;
+const GAPS: usize = 11;
 
 /// 表示の区画の項目の、設定の名前。項目を足すと、ここがコンパイルで止まる。
 const fn key_of(item: Item) -> &'static str {
@@ -95,6 +87,8 @@ const fn key_of(item: Item) -> &'static str {
         Item::HeaderLines => "header_lines",
         Item::GroupGap => "group_gap",
         Item::TreeLines => "tree_lines",
+        Item::TabWrap => "tab_wrap",
+        Item::TabWrapGap => "tab_wrap_gap",
         Item::Tabs => "tabs",
         Item::SearchBar => "search_bar",
         Item::Buttons => "buttons",

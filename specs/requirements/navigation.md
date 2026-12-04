@@ -275,6 +275,19 @@
   - When:
   - Then: 検索の欄の行とタブの行の間に空き行が1つ、表はさらに1行下がる。
 
+#### タブの折り返し(`display.tab_wrap`)と、折り返したタブの上の空き(`display.tab_wrap_gap`)は、ビューの設定の画面の「表示」の区画からも切り替えられるべき
+`req~navigation.tab-wrap-in-settings~1` P1
+- Rationale: どちらも真偽の設定なのに「表示」の区画に行が無く、設定ファイルを手で書くしかなかった(設定の台帳 screen.settings-ledger の穴。2026-12-04 の調べ)。
+- Acceptance:
+  - Given: 既定の設定(どちらもオフ)の表
+  - When: 設定の画面の「表示」の区画で「タブを折り返す」と「タブの上の空き」をオンにして反映する
+  - Then: どちらも効く(ほかの表示の項目と同じく、このビューの設定として持つ)。
+- Acceptance:
+  - Given: 設定の画面の「表示」の区画
+  - When: 項目の並びを見る
+  - Then: 2つの項目は並びの最後にある(前からある項目の場所は変えない)。
+- Needs: utest
+
 #### 囲む帯(`buttons = "box"`)では、折り返したタブの行を囲みの下の線の行の下に置くべき
 `req~navigation.tab-wrap-box~1` P1
 - Rationale: 囲みを切らないため

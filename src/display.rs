@@ -580,6 +580,8 @@ impl Display {
             Item::ColumnLines => self.column_lines,
             Item::HeaderLines => self.header_lines,
             Item::TreeLines => self.tree_lines,
+            Item::TabWrap => self.tab_wrap,
+            Item::TabWrapGap => self.tab_wrap_gap,
             Item::GroupGap => self.group_gap,
             Item::Tabs => self.tabs != TabsMode::Never,
             Item::SearchBar => self.search_bar,
@@ -613,6 +615,10 @@ pub enum Item {
     HeaderLines,
     /// 親子の線(navigation.parent-child-lines。`tree_lines`)。
     TreeLines,
+    /// 入らないタブを下の行に並べる(`tab_wrap`)。
+    TabWrap,
+    /// 下に並べたタブの上の空き行(`tab_wrap_gap`)。
+    TabWrapGap,
     /// 行を伸ばす数(CV-8。`row_extra_lines`。0〜3 を順に切り替える)。
     RowExtraLines,
     /// ノートの欄のフォルダの出し方(SR-46。`note_path`。common・name・full・off を順に切り替える)。
@@ -628,6 +634,8 @@ impl Item {
             Item::ColumnLines => Msg::DisplayColumnLines,
             Item::HeaderLines => Msg::DisplayHeaderLines,
             Item::TreeLines => Msg::DisplayTreeLines,
+            Item::TabWrap => Msg::DisplayTabWrap,
+            Item::TabWrapGap => Msg::DisplayTabWrapGap,
             Item::GroupGap => Msg::DisplayGroupGap,
             Item::Tabs => Msg::DisplayTabs,
             Item::SearchBar => Msg::DisplaySearchBar,
@@ -647,7 +655,7 @@ impl Item {
 }
 
 /// 「表示」の節の項目と名前(この順で並べる)。名前は日本語の文。画面には今の言語の `Item::label` を出す(SR-23)。
-pub const ITEMS: [(Item, &str); 14] = [
+pub const ITEMS: [(Item, &str); 16] = [
     (Item::RowNumbers, Item::RowNumbers.msg().ja()),
     (Item::Zebra, Item::Zebra.msg().ja()),
     (Item::ColumnLines, Item::ColumnLines.msg().ja()),
@@ -662,6 +670,9 @@ pub const ITEMS: [(Item, &str); 14] = [
     (Item::RowExtraLines, Item::RowExtraLines.msg().ja()),
     (Item::NotePath, Item::NotePath.msg().ja()),
     (Item::Chips, Item::Chips.msg().ja()),
+    // 画面の高さに入る数を超えるので最後に置く(前からある項目の場所を動かさない)。
+    (Item::TabWrap, Item::TabWrap.msg().ja()),
+    (Item::TabWrapGap, Item::TabWrapGap.msg().ja()),
 ];
 
 /// 上書き(どの範囲でも `[display]`。ビューの設定の `display` も)。書いた項目だけ Some。
@@ -939,6 +950,8 @@ impl DisplayOverride {
             Item::ColumnLines => self.column_lines = (!same).then_some(on),
             Item::HeaderLines => self.header_lines = (!same).then_some(on),
             Item::TreeLines => self.tree_lines = (!same).then_some(on),
+            Item::TabWrap => self.tab_wrap = (!same).then_some(on),
+            Item::TabWrapGap => self.tab_wrap_gap = (!same).then_some(on),
             Item::GroupGap => self.group_gap = (!same).then_some(on),
             Item::SearchBar => self.search_bar = (!same).then_some(on),
             Item::Chips => self.chips = (!same).then_some(on),

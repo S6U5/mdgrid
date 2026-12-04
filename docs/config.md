@@ -710,7 +710,7 @@ tab_wrap = true
 - Default: `false`
 - Scope: global, workspace, table, view
 
-With `tab_wrap`, put one empty row between the bar's row (the search box and the buttons) and the rows of tabs below it. Nothing changes when the tabs fit. When a view's `tab_break` puts the tabs below, the same one empty row goes in.
+With `tab_wrap`, put one empty row between the bar's row (the search box and the buttons) and the rows of tabs below it. Nothing changes when the tabs fit. When a view's `tab_break` puts the tabs below, the same one empty row goes in. Both can also be switched in the Display section of the view settings screen ("Wrap tabs" and "Tab wrap gap").
 
 ```toml
 [display]

@@ -123,14 +123,17 @@ fn test_sr_20_display_section_scrolls_on_low_screen() {
         );
         press(&mut a, KeyCode::Down);
     }
-    // 最後の項目(設定の帯)を切り替えても見えたまま。
+    // 最後の項目(タブの上の空き。既定はオフ)を切り替えても見えたまま。
+    // [utest -> req~navigation.tab-wrap-in-settings~1] 並びの最後は「タブの上の空き」。
+    assert_eq!(mdgrid::display::ITEMS.last().unwrap().1, "タブの上の空き");
+    let last = format!(">{}", mdgrid::display::ITEMS.last().unwrap().1);
+    let s = screen(&a);
+    let line = s.lines().find(|l| l.contains(&last)).unwrap_or_default();
+    assert!(line.contains("○ オフ"), "{s}");
     ch(&mut a, ' ');
     let s = screen(&a);
-    let line = s
-        .lines()
-        .find(|l| l.contains(">設定の帯"))
-        .unwrap_or_default();
-    assert!(line.contains("○ オフ"), "{s}");
+    let line = s.lines().find(|l| l.contains(&last)).unwrap_or_default();
+    assert!(line.contains("● オン"), "{s}");
 }
 
 // ---- 中5: 帯を隠したままの f は選んだ条件をメッセージ行に出す ----

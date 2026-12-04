@@ -798,3 +798,31 @@ fn test_header_lines_from_settings_screen() {
     let row = s.lines().nth(view::data_y(&a)).unwrap();
     assert!(!row.contains('│'), "{s}");
 }
+
+// ---- navigation.tab-wrap-in-settings: タブの折り返しを設定の画面から ----
+
+#[test]
+fn test_tab_wrap_from_settings_screen() {
+    // [utest -> req~navigation.tab-wrap-in-settings~1] 設定の画面の「表示」で「タブを折り返す」と「タブの上の空き」をオンにして反映 → どちらも効く(既定はオフ)。
+    use mdgrid::display::Item;
+    let (_t, mut a) = folder_with("tabwrapscreen", "", ColorMode::None);
+    assert!(!a.shows(Item::TabWrap) && !a.shows(Item::TabWrapGap));
+    open(&mut a);
+    display_section(&mut a);
+    // 並びの最後の2つ(画面の高さを超える分は流れる)まで ↓ で動いて、Space で切り替える。
+    for item in [Item::TabWrap, Item::TabWrapGap] {
+        let at = mdgrid::display::ITEMS
+            .iter()
+            .position(|(i, _)| *i == item)
+            .unwrap();
+        while a.draft.as_ref().unwrap().at(super::settings::Sec::Display) < at {
+            press(&mut a, KeyCode::Down);
+        }
+        ch(&mut a, ' ');
+    }
+    assert!(display_checked(&a, "タブを折り返す"));
+    assert!(display_checked(&a, "タブの上の空き"));
+    apply_btn(&mut a);
+    settle(&mut a);
+    assert!(a.shows(Item::TabWrap) && a.shows(Item::TabWrapGap));
+}
