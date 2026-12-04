@@ -217,12 +217,32 @@ fn label_width(app: &App, visible: &[&RowId], max: usize) -> usize {
         .min(max)
 }
 
+/// 手で決めたノートの欄の幅を覚える鍵(screen.note-column-drag-width)。ノートの欄は、表の列に file.name が
+/// あるときは名前を出さない(`label_hidden`)ので、列の幅の鍵と重ならない。
+pub(crate) const NOTE_WIDTH_KEY: &str = "file.name";
+
+/// 手で決めるノートの欄の幅の上限(値の列に1桁を残す)。
+pub(crate) fn max_note_width(app: &App) -> usize {
+    let area_w = app.size.0.saturating_sub(1) as usize;
+    area_w.saturating_sub(num_width(app) + 3).max(1)
+}
+
+/// 手で決めたノートの欄の幅(screen.note-column-drag-width)。決めていないか、名前を出さない表では None。
+fn manual_label_width(app: &App) -> Option<usize> {
+    if label_hidden(app) {
+        return None;
+    }
+    let w = *app.widths.get(NOTE_WIDTH_KEY)?;
+    Some(w.clamp(1, max_note_width(app)))
+}
+
 /// 手で決める列の幅の上限(値の列に使える幅。SR-3・NV-4)。
 pub(crate) fn max_column_width(app: &App) -> usize {
     set_ambiguous_wide(app.ambiguous_wide);
     let area_w = app.size.0.saturating_sub(1) as usize;
     let visible = visible_rows(app);
-    let label_w = label_width(app, &visible, cap(area_w));
+    let label_w =
+        manual_label_width(app).unwrap_or_else(|| label_width(app, &visible, cap(area_w)));
     area_w.saturating_sub(num_width(app) + label_w + 2)
 }
 
@@ -232,7 +252,8 @@ pub(crate) fn layout(app: &App) -> Layout {
     let area_w = app.size.0.saturating_sub(1) as usize;
     let max = cap(area_w);
     let visible = visible_rows(app);
-    let label_w = label_width(app, &visible, max);
+    let manual = manual_label_width(app);
+    let label_w = manual.unwrap_or_else(|| label_width(app, &visible, max));
     let num_w = num_width(app);
     let room = area_w.saturating_sub(num_w + label_w + 2).max(1);
     let widths = app
@@ -257,7 +278,11 @@ pub(crate) fn layout(app: &App) -> Layout {
                 .clamp(1, max)
         })
         .collect::<Vec<usize>>();
-    let label_w = heading_room(app, label_w, &widths, num_w, max);
+    // 手で決めた幅は、まとまりの見出しのためにも広げない(決めた幅のまま)。
+    let label_w = match manual {
+        Some(w) => w,
+        None => heading_room(app, label_w, &widths, num_w, max),
+    };
     let mut lay = Layout {
         width: area_w,
         num_w,
@@ -375,13 +400,30 @@ pub(crate) fn label_in(app: &App, row: &RowId, lift: usize) -> String {
 
 /// 名前 `name` に、親子の字下げと ▾・▸、WBS の番号と進み具合、子の数、`~` と `!` の印を付ける。
 fn label_around(app: &App, row: &RowId, lift: usize, name: String) -> String {
-    let (head, name, tail) = label_parts(app, row, lift, name);
+    let (head, name, tail) = label_parts(app, row, lift, name, true);
     format!("{head}{name}{tail}")
+}
+
+/// navigation.group-rows-indent: まとまりに分けた表で、行の名前の欄の頭に入れる字下げ(見出しの ▾/▸ の2桁ぶん)。
+/// まとまりの無い表では空。
+fn group_indent(app: &App) -> &'static str {
+    if app.groups.is_empty() {
+        ""
+    } else {
+        "  "
+    }
 }
 
 /// 名前の欄の字を、名前の前(`!`・`~` の印・字下げ・▾/▸・WBS の番号)・名前・名前の後(子の数・WBS の進み具合)に
 /// 分けたもの。
-fn label_parts(app: &App, row: &RowId, lift: usize, name: String) -> (String, String, String) {
+/// `grouped` は、まとまりの見出しを出す画面(表)か。見出しを出さないガントは false。
+fn label_parts(
+    app: &App,
+    row: &RowId,
+    lift: usize,
+    name: String,
+    grouped: bool,
+) -> (String, String, String) {
     let flag = app.changes.external(row) || app.src.mark(row).is_some();
     let mut head = String::new();
     if flag {
@@ -389,6 +431,9 @@ fn label_parts(app: &App, row: &RowId, lift: usize, name: String) -> (String, St
     }
     if app.held.contains(row) {
         head.push(HELD_MARK);
+    }
+    if grouped {
+        head.push_str(group_indent(app));
     }
     let mut tail = String::new();
     // NV-27: 親子で並べていれば、深さ1つごとに2桁字下げし、子を持つ行に ▾(開いている)か ▸(畳んでいる)。
@@ -445,7 +490,8 @@ pub(crate) fn label_fit(app: &App, row: &RowId, lift: usize, named: bool, w: usi
     } else {
         note_name(app, row)
     };
-    let (head, name, tail) = label_parts(app, row, lift, name);
+    // ガント(`named`)はまとまりの見出しを出さないので、まとまりの字下げをしない。
+    let (head, name, tail) = label_parts(app, row, lift, name, !named);
     let full = format!("{head}{name}{tail}");
     if width(&full) <= w || tail.is_empty() {
         return fit(&full, w, Align::Left);
@@ -470,7 +516,7 @@ pub(crate) fn label_lines(app: &App, row: &RowId, w: usize, max: usize) -> Vec<S
     if max <= 1 || label_hidden(app) || !super::rows::wraps(app, "file.name") {
         return one();
     }
-    let (head, name, tail) = label_parts(app, row, 0, note_name(app, row));
+    let (head, name, tail) = label_parts(app, row, 0, note_name(app, row), true);
     let hw = width(&head);
     let room = w.saturating_sub(hw);
     if hw + width(&name) + width(&tail) <= w || room < 2 {
@@ -530,7 +576,7 @@ pub(crate) fn ghost_mark_at(app: &App, x: u16, y: u16) -> Option<RowId> {
         return None;
     }
     let g = app.ghost_at(super::rows::slot_at(app, y - dy)?)?;
-    let x0 = layout(app).label_x() + g.depth * 2;
+    let x0 = layout(app).label_x() + width(group_indent(app)) + g.depth * 2;
     (x0..x0 + 2).contains(&x).then(|| g.row.clone())
 }
 
@@ -566,12 +612,19 @@ pub(crate) fn pad(spans: Vec<Span<'static>>, w: usize, style: Style) -> Line<'st
 }
 
 /// (x, y) が列の見出しの行の、列の右の境界(区切りの空白)なら、その列のドラッグ(SR-3)。
+/// ノートの欄の右の境界なら、ノートの欄のドラッグ(screen.note-column-drag-width)。
 pub fn boundary_at(app: &App, x: u16, y: u16) -> Option<Drag> {
     if y as usize != data_y(app) - 1 {
         return None;
     }
     let (lay, cols) = visible_layout(app);
     let x = x as usize;
+    if !label_hidden(app) && x == lay.label_x() + lay.label_w {
+        return Some(Drag {
+            col: super::grid::NOTE_COL,
+            x0: lay.label_x(),
+        });
+    }
     let mut cx = lay.data_x();
     for &(j, w) in &cols {
         if x == cx + w {
@@ -1182,7 +1235,8 @@ fn ghost_parts(app: &App, g: &super::grid::Ghost) -> (String, String, String) {
     } else {
         note_name(app, &g.row)
     };
-    let mut head = format!("{}{mark}", "  ".repeat(g.depth));
+    // navigation.group-rows-indent: 添えた行も、まとまりの下の行と同じだけ字下げする(添えた行はまとまりのある表だけ)。
+    let mut head = format!("{}{}{mark}", group_indent(app), "  ".repeat(g.depth));
     if let Some(num) = &g.num {
         head.push_str(&format!("{num} "));
     }

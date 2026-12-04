@@ -60,7 +60,10 @@ enum SlotKey {
     Row(RowId),
 }
 
-/// 列のドラッグ(SR-3): 動かしている列と、その列の左端の桁。
+/// `Drag::col` で、表の列でなくノートの欄(名前の欄)を指す値(表の列の添字と重ならない)。
+pub(crate) const NOTE_COL: usize = usize::MAX;
+
+/// 列のドラッグ(SR-3): 動かしている列(ノートの欄は `NOTE_COL`)と、その列の左端の桁。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct Drag {
     pub col: usize,
@@ -1129,11 +1132,23 @@ impl App {
         self.scroll_into_view();
     }
 
+    /// ノートの欄の幅を決める(screen.note-column-drag-width)。最小は1、最大は値の列に1桁を残す幅。
+    pub(crate) fn set_note_width(&mut self, w: usize) {
+        let max = super::view::max_note_width(self);
+        self.widths
+            .insert(super::view::NOTE_WIDTH_KEY.to_string(), w.clamp(1, max));
+        self.scroll_into_view();
+    }
+
     /// ドラッグの途中(SR-3): 境界がマウスの位置に来るよう幅を変える。
     pub fn drag(&mut self, x: u16) {
         let Some(d) = self.drag else {
             return;
         };
+        if d.col == NOTE_COL {
+            let w = (x as usize).saturating_sub(d.x0);
+            return self.set_note_width(w);
+        }
         let Some(col) = self.cols.get(d.col).cloned() else {
             return;
         };

@@ -499,3 +499,68 @@ fn test_cv_formula_empty_cell_has_no_mark() {
 fn mid(a: &App) -> usize {
     super::bands::mid_row(a)
 }
+
+/// 列の見出しの行で、ノートの欄の右の境界の桁。
+fn note_boundary(app: &App) -> (u16, u16) {
+    let hy = view::data_y(app) as u16 - 1;
+    let x = (0..80u16)
+        .find(|&x| view::boundary_at(app, x, hy).is_some_and(|d| d.col == super::grid::NOTE_COL))
+        .expect("ノートの欄の右の境界");
+    (x, hy)
+}
+
+fn note_app(name: &str) -> (Tmp, App) {
+    let tmp = vault(name);
+    let src = Markdown::open(&[tmp.notes()]).unwrap();
+    let mut app = App::new(Box::new(src), ColorMode::None);
+    load(&mut app);
+    (tmp, app)
+}
+
+#[test]
+fn test_note_column_drag_wider() {
+    // [utest -> req~screen.note-column-drag-width~1] ノートの欄の右の境界を右へ5桁ドラッグすると、欄が5桁広がり、最初の値の列が5桁右から始まる。
+    let (_tmp, mut app) = note_app("notew1");
+    let lay = view::layout(&app);
+    let (w0, x0) = (lay.label_w, lay.data_x());
+    let (x, hy) = note_boundary(&app);
+    app.click(x, hy);
+    app.drag(x + 5);
+    app.release();
+    let lay = view::layout(&app);
+    assert_eq!(lay.label_w, w0 + 5);
+    assert_eq!(lay.data_x(), x0 + 5);
+    assert_eq!(app.drag, None);
+    assert_fits(&screen(&app));
+}
+
+#[test]
+fn test_note_column_drag_min() {
+    // [utest -> req~screen.note-column-drag-width~1] 画面の左の端までドラッグすると、幅は1桁で止まる。
+    let (_tmp, mut app) = note_app("notew2");
+    let (x, hy) = note_boundary(&app);
+    app.click(x, hy);
+    app.drag(0);
+    app.release();
+    assert_eq!(view::layout(&app).label_w, 1);
+    assert_fits(&screen(&app));
+}
+
+#[test]
+fn test_note_column_drag_max() {
+    // [utest -> req~screen.note-column-drag-width~1] 画面の右の端までドラッグしても、値の列に1桁以上が残る。
+    let (_tmp, mut app) = note_app("notew3");
+    let (x, hy) = note_boundary(&app);
+    app.click(x, hy);
+    app.drag(79);
+    app.release();
+    let lay = view::layout(&app);
+    assert!(lay.data_x() < lay.width, "{} < {}", lay.data_x(), lay.width);
+    assert_fits(&screen(&app));
+    // 広げたあとも境界をつかみ直せる。
+    let (x, hy) = note_boundary(&app);
+    app.click(x, hy);
+    app.drag(x - 10);
+    app.release();
+    assert_eq!(view::layout(&app).label_w, lay.label_w - 10);
+}

@@ -138,7 +138,7 @@ Press `u` right after creating a note by mistake and it moves to the trash; `Ctr
 
 `o` sets the columns, filters, sorting, grouping and display; save it under a name and it becomes a tab. The sections are numbered, so `3` takes you straight to sorting. Choose "Set as default view" and the folder opens on that view next time.
 
-Group by status and the groups come in the order of the column's allowed values (todo, doing, waiting, done), not the alphabet. Give those values a glyph and a name (`icons`, `labels`) and the headings, the kanban lanes, the cells and the detail view all read "○ To do". When you edit, each choice shows the value after its name ("○ To do todo"), so you see what gets written. The notes and `--print` keep `todo`.
+Group by status and the groups come in the order of the column's allowed values (todo, doing, waiting, done), not the alphabet. Give those values a glyph and a name (`icons`, `labels`) and the headings, the kanban lanes, the cells and the detail view all read "○ To do". When you edit, each choice shows the value after its name ("○ To do todo"), so you see what gets written. The notes and `--print` keep `todo`. In a grouped table the rows sit one step in from the group heading, so headings and rows are easy to tell apart; with parent and child rows on, children go one step further in.
 
 [Shape a view and save it](tasks.md#shape-a-view-and-save-it), [Column rules](../../config.md#rules)
 

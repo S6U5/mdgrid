@@ -359,7 +359,7 @@ fn on(a: &App, name: &str) -> bool {
         .is_some_and(|r| std::path::Path::new(&r.0).file_stem() == Some(name.as_ref()))
 }
 
-// [utest -> req~navigation.parent-child-away-mark~3]
+// [utest -> req~navigation.parent-child-away-mark~4]
 /// 親が別のまとまりにある子は、子のまとまりの中で、`^` の付いた薄い親の行(子の数つき)の下に、名前を親の名前より
 /// 2桁右にして並ぶ。
 /// 親のまとまりの「設計」はそのまま。
@@ -376,14 +376,18 @@ fn test_away_parent_shown_as_context_row() {
         .position(|(l, n)| *l == "#" && n.contains("todo"))
         .unwrap_or_else(|| panic!("{got:?}"));
     let doing: Vec<&(&str, &str)> = names[..todo_at].iter().filter(|(l, _)| *l != "#").collect();
-    assert_eq!(doing, [&("", "  設計")], "{got:?}");
+    assert_eq!(doing, [&("", "    設計")], "{got:?}");
     let mut todo: Vec<(&str, &str)> = names[todo_at + 1..].to_vec();
-    assert_eq!(todo[0], ("^", "▾ 設計 (2)"), "{got:?}");
+    assert_eq!(todo[0], ("^", "  ▾ 設計 (2)"), "{got:?}");
     todo[1..].sort_unstable();
-    assert_eq!(todo[1..], [("", "    API"), ("", "    画面")], "{got:?}");
+    assert_eq!(
+        todo[1..],
+        [("", "      API"), ("", "      画面")],
+        "{got:?}"
+    );
 }
 
-// [utest -> req~navigation.parent-child-away-mark~3]
+// [utest -> req~navigation.parent-child-away-mark~4]
 /// 薄い親の行は、まとまりの見出しの数に入らず、status などのセルは空。名前は薄い字。
 #[test]
 fn test_away_context_row_not_counted_and_blank() {
@@ -423,7 +427,7 @@ fn test_away_context_row_not_counted_and_blank() {
     );
 }
 
-// [utest -> req~navigation.parent-child-away-mark~3]
+// [utest -> req~navigation.parent-child-away-mark~4]
 /// 見出しから j で薄い行を飛ばして画面を選び、k で薄い行を飛ばして見出しへ戻る。薄い行のクリックでは選びは変わらない。
 #[test]
 fn test_away_context_row_is_skipped_and_not_clickable() {
@@ -454,7 +458,8 @@ fn test_away_context_row_is_skipped_and_not_clickable() {
     let k = k.expect("薄い行が無い");
     let y = (super::view::data_y(&a) + k) as u16;
     let lay = super::view::layout(&a);
-    a.click(lay.label_x() as u16 + 3, y);
+    // 名前の字の上(まとまりの字下げ2桁と印2桁の右)。
+    a.click(lay.label_x() as u16 + 5, y);
     assert_eq!(a.row, before);
     assert!(on(&a, &first_name));
 }
@@ -465,7 +470,7 @@ fn line_of_slot_is_ghost(a: &App, k: usize) -> bool {
     lines[super::view::data_y(a) + k].starts_with('^')
 }
 
-// [utest -> req~navigation.parent-child-away-mark~3]
+// [utest -> req~navigation.parent-child-away-mark~4]
 /// 親と祖父が別のまとまりなら、薄い祖父・その下に薄い親・その下に子(名前の前は6桁)。
 #[test]
 fn test_away_context_rows_for_grandparents() {
@@ -491,15 +496,15 @@ fn test_away_context_rows_for_grandparents() {
     assert_eq!(
         todo,
         [
-            ("^", "▾ 計画 (1)"),
-            ("^", "  ▾ 設計 (1)"),
-            ("", "      画面")
+            ("^", "  ▾ 計画 (1)"),
+            ("^", "    ▾ 設計 (1)"),
+            ("", "        画面")
         ],
         "{got:?}"
     );
 }
 
-// [utest -> req~navigation.parent-child-away-mark~3]
+// [utest -> req~navigation.parent-child-away-mark~4]
 /// 薄い親の下の子の孫は、同じまとまりなら子の下にもう1段字下げ(薄い行は親だけ)。
 #[test]
 fn test_away_child_keeps_own_kids_indented() {
@@ -525,15 +530,15 @@ fn test_away_child_keeps_own_kids_indented() {
     assert_eq!(
         todo,
         [
-            ("^", "▾ 設計 (1)"),
-            ("", "  ▾ 画面 (1)"),
-            ("", "      部品")
+            ("^", "  ▾ 設計 (1)"),
+            ("", "    ▾ 画面 (1)"),
+            ("", "        部品")
         ],
         "{got:?}"
     );
 }
 
-// [utest -> req~navigation.parent-child-away-mark~3]
+// [utest -> req~navigation.parent-child-away-mark~4]
 /// グループ分けをしなければ薄い行は無く、画面は設計の下で、名前を設計の名前より2桁右に。
 #[test]
 fn test_no_group_no_context_row() {
@@ -548,7 +553,7 @@ fn test_no_group_no_context_row() {
     assert!(got.iter().any(|(_, n)| n == "    画面"), "{got:?}");
 }
 
-// [utest -> req~navigation.parent-child-away-mark~3]
+// [utest -> req~navigation.parent-child-away-mark~4]
 /// 親を絞り込みで外すと、薄い行は無く、子は一番上の段。
 #[test]
 fn test_filtered_out_parent_no_context_row() {
@@ -567,10 +572,10 @@ fn test_filtered_out_parent_no_context_row() {
         .collect();
     let mut rows = rows;
     rows.sort_unstable();
-    assert_eq!(rows, [("", "  API"), ("", "  画面")], "{got:?}");
+    assert_eq!(rows, [("", "    API"), ("", "    画面")], "{got:?}");
 }
 
-// [utest -> req~navigation.parent-child-away-mark~3]
+// [utest -> req~navigation.parent-child-away-mark~4]
 /// ガントの画面には薄い行を出さず、画面と API は一番上の段と同じ形(▾ の2桁の空きだけ)で並ぶ。
 #[test]
 fn test_away_context_not_in_gantt() {
@@ -601,7 +606,7 @@ fn test_away_context_not_in_gantt() {
     assert_eq!(g.rows.len(), 3);
 }
 
-// [utest -> req~navigation.parent-child-away-mark~3]
+// [utest -> req~navigation.parent-child-away-mark~4]
 /// ヘルプの印の一覧の「行の左」に `^` と、別のまとまりにある親を添えた行である旨。
 #[test]
 fn test_help_lists_context_row_mark() {
@@ -650,11 +655,11 @@ fn test_same_group_children_under_parent() {
     let n = names(&a);
     let at = n
         .iter()
-        .position(|x| x == "▾ 設計 (2)")
+        .position(|x| x == "  ▾ 設計 (2)")
         .unwrap_or_else(|| panic!("{n:?}"));
     let mut kids = n[at + 1..at + 3].to_vec();
     kids.sort();
-    assert_eq!(kids, vec!["    API", "    画面"], "{n:?}");
+    assert_eq!(kids, vec!["      API", "      画面"], "{n:?}");
 }
 
 // [utest -> req~navigation.parent-child-groups~1]
@@ -668,9 +673,9 @@ fn test_same_group_sort_keeps_children_under_parent() {
     let n = names(&a);
     let at = n
         .iter()
-        .position(|x| x == "▾ 設計 (2)")
+        .position(|x| x == "  ▾ 設計 (2)")
         .unwrap_or_else(|| panic!("{n:?}"));
-    assert_eq!(n[at + 1..at + 3], ["    画面", "    API"], "{n:?}");
+    assert_eq!(n[at + 1..at + 3], ["      画面", "      API"], "{n:?}");
 }
 
 #[test]
@@ -727,7 +732,8 @@ fn ghost_mark_xy(a: &App) -> (u16, u16) {
         .find(|&k| line_of_slot_is_ghost(a, k))
         .expect("薄い行が無い");
     let y = (super::view::data_y(a) + k) as u16;
-    (super::view::layout(a).label_x() as u16, y)
+    // まとまりの下の行は2桁字下げする(navigation.group-rows-indent)ので、印はその右。
+    (super::view::layout(a).label_x() as u16 + 2, y)
 }
 
 /// 名前が `name` の行を選ぶ。
@@ -752,18 +758,18 @@ fn test_away_click_mark_folds_and_unfolds() {
     a.click(x, y);
     assert_eq!(
         todo_lines(&a),
-        [("^".to_string(), "▸ 設計 (2)".to_string())]
+        [("^".to_string(), "  ▸ 設計 (2)".to_string())]
     );
     let (x, y) = ghost_mark_xy(&a);
     a.click(x + 1, y);
     let mut todo = todo_lines(&a);
-    assert_eq!(todo[0], ("^".to_string(), "▾ 設計 (2)".to_string()));
+    assert_eq!(todo[0], ("^".to_string(), "  ▾ 設計 (2)".to_string()));
     todo[1..].sort_unstable();
     assert_eq!(
         todo[1..],
         [
-            (String::new(), "    API".to_string()),
-            (String::new(), "    画面".to_string())
+            (String::new(), "      API".to_string()),
+            (String::new(), "      画面".to_string())
         ]
     );
 }
@@ -779,7 +785,7 @@ fn test_away_shift_z_on_child_folds_the_context_parent() {
     ch(&mut a, 'Z');
     assert_eq!(
         todo_lines(&a),
-        [("^".to_string(), "▸ 設計 (2)".to_string())]
+        [("^".to_string(), "  ▸ 設計 (2)".to_string())]
     );
     let head = (0..a.slots.len())
         .rev()
@@ -799,7 +805,7 @@ fn test_away_shift_z_on_the_real_parent_folds_and_unfolds() {
     ch(&mut a, 'Z');
     assert_eq!(
         todo_lines(&a),
-        [("^".to_string(), "▸ 設計 (2)".to_string())]
+        [("^".to_string(), "  ▸ 設計 (2)".to_string())]
     );
     assert!(on(&a, "設計"));
     ch(&mut a, 'Z');
@@ -817,4 +823,76 @@ fn test_away_click_on_the_name_does_not_fold() {
     let (x, y) = ghost_mark_xy(&a);
     a.click(x + 3, y);
     assert_eq!(todo_lines(&a).len(), 3);
+}
+
+/// 画面の行 `line` の中の字 `needle` の桁(字の幅で数える)。
+fn col_of(line: &str, needle: &str) -> usize {
+    let at = line
+        .find(needle)
+        .unwrap_or_else(|| panic!("{needle} が無い: {line}"));
+    super::width::width(&line[..at])
+}
+
+/// 画面の行のうち `needle` のある最初の行。
+fn line_of<'a>(s: &'a str, needle: &str) -> &'a str {
+    s.lines()
+        .find(|l| l.contains(needle))
+        .unwrap_or_else(|| panic!("{needle} の行が無い:\n{s}"))
+}
+
+// [utest -> req~navigation.group-rows-indent~1]
+/// グループ分けをした表(親子はオフ)では、行の名前が見出しの ▾ より2桁右から始まる。
+#[test]
+fn test_group_rows_indent_plain() {
+    let (_t, mut a) = make(
+        "grpindent1",
+        &[
+            ("会議.md", "---\nstatus: todo\n---\n"),
+            ("読書.md", "---\nstatus: todo\n---\n"),
+        ],
+    );
+    group_by_status(&mut a);
+    let s = screen(&a);
+    let head = col_of(line_of(&s, "▾ status"), "▾");
+    assert_eq!(col_of(line_of(&s, "会議"), "会議"), head + 2, "{s}");
+    assert_eq!(col_of(line_of(&s, "読書"), "読書"), head + 2, "{s}");
+}
+
+// [utest -> req~navigation.group-rows-indent~1]
+/// 親子をオンにすると、親の ▾ は見出しの ▾ より2桁右、子の名前は親の名前より2桁右。
+#[test]
+fn test_group_rows_indent_with_tree() {
+    let (_t, mut a) = make(
+        "grpindent2",
+        &[
+            ("設計.md", "---\nstatus: todo\n---\n"),
+            ("画面.md", "---\nparent: \"[[設計]]\"\nstatus: todo\n---\n"),
+        ],
+    );
+    tree_on(&mut a);
+    group_by_status(&mut a);
+    let s = screen(&a);
+    let head = col_of(line_of(&s, "▾ status"), "▾");
+    let parent = line_of(&s, "設計");
+    assert_eq!(col_of(parent, "▾"), head + 2, "{s}");
+    assert_eq!(
+        col_of(line_of(&s, "画面"), "画面"),
+        col_of(parent, "設計") + 2,
+        "{s}"
+    );
+}
+
+// [utest -> req~navigation.group-rows-indent~1]
+/// グループ分けをしていない表では、字下げは足されない。
+#[test]
+fn test_group_rows_indent_off_without_groups() {
+    let (_t, mut a) = make(
+        "grpindent3",
+        &[
+            ("設計.md", "---\nstatus: todo\n---\n"),
+            ("画面.md", "---\nparent: \"[[設計]]\"\nstatus: todo\n---\n"),
+        ],
+    );
+    tree_on(&mut a);
+    assert_eq!(names(&a), ["▾ 設計 (1)", "    画面"]);
 }
