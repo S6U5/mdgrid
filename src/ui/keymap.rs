@@ -268,6 +268,9 @@ pub enum Action {
     Back,
     NextFile,
     PrevFile,
+    /// navigation.detail-next-note: 詳細の表示のまま、次・前のノートへ移る。
+    NextNote,
+    PrevNote,
     Overwrite,
     DiscardRow,
     // 終了の確認(WB-11)
@@ -587,6 +590,8 @@ impl Action {
             Action::Back => "back",
             Action::NextFile => "next_file",
             Action::PrevFile => "prev_file",
+            Action::NextNote => "next_note",
+            Action::PrevNote => "prev_note",
             Action::Overwrite => "overwrite",
             Action::DiscardRow => "discard_row",
             Action::QuitSave => "quit_save",
@@ -1495,6 +1500,39 @@ pub const BINDINGS: &[Binding] = &[
     ),
     m(Mode::Detail, "k", Action::Up, Msg::KeyUp, IN_DETAIL, 4),
     m(Mode::Detail, "Up", Action::Up, Msg::KeyUp, IN_DETAIL, 4),
+    // navigation.detail-next-note: 閉じずに次・前のノートへ(長い説明を続けて読む)。
+    m(
+        Mode::Detail,
+        "l",
+        Action::NextNote,
+        Msg::KeyNextNote,
+        IN_DETAIL,
+        6,
+    ),
+    m(
+        Mode::Detail,
+        "Right",
+        Action::NextNote,
+        Msg::KeyNextNote,
+        IN_DETAIL,
+        6,
+    ),
+    m(
+        Mode::Detail,
+        "h",
+        Action::PrevNote,
+        Msg::KeyPrevNote,
+        IN_DETAIL,
+        7,
+    ),
+    m(
+        Mode::Detail,
+        "Left",
+        Action::PrevNote,
+        Msg::KeyPrevNote,
+        IN_DETAIL,
+        7,
+    ),
     m(
         Mode::Detail,
         "PageDown",

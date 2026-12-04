@@ -135,6 +135,11 @@ pub const LEDGER: &[Change] = &[
     added(Version(0, 11), Mode::Table, "=", Action::AutoWidth),
     // navigation.fold-all: 全部畳む・全部開く(空いていたキー)。
     added(Version(0, 11), Mode::Table, "_", Action::FoldAll),
+    // navigation.detail-next-note: 詳細の表示のまま次・前のノートへ(空いていたキー)。
+    added(Version(0, 11), Mode::Detail, "l", Action::NextNote),
+    added(Version(0, 11), Mode::Detail, "Right", Action::NextNote),
+    added(Version(0, 11), Mode::Detail, "h", Action::PrevNote),
+    added(Version(0, 11), Mode::Detail, "Left", Action::PrevNote),
 ];
 
 /// `base` の版の既定のキー。

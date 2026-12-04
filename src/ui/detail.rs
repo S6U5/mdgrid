@@ -231,6 +231,41 @@ impl App {
         }
     }
 
+    /// navigation.detail-next-note: 詳細の表示のまま、表の次(`next`)か前のノートの行へ移る。見出しの行と空きは
+    /// 飛ばす。選んでいた項目(同じ名前の列)はそのまま。端では動かず、そのことを言う。
+    fn detail_step(&mut self, next: bool) {
+        let Some(d) = &self.detail else {
+            return;
+        };
+        let (row, sel) = (d.row.clone(), d.sel);
+        let prop = self.detail_props(&row).get(sel).cloned();
+        let at = (0..self.slots.len())
+            .find(|&i| self.slot_key(i) == Some(super::grid::SlotKey::Row(row.clone())))
+            .unwrap_or(self.row);
+        let is_row = |i: &usize| matches!(self.slots.get(*i), Some(super::grid::Slot::Row(_)));
+        let to = if next {
+            (at + 1..self.slots.len()).find(is_row)
+        } else {
+            (0..at).rev().find(is_row)
+        };
+        let Some(to) = to else {
+            self.message = Some(Msg::DetailNoMore.into());
+            return;
+        };
+        self.row = to;
+        self.message = None;
+        self.scroll_into_view();
+        let Some(row) = self.cur_row() else {
+            return;
+        };
+        let props = self.detail_props(&row);
+        let sel = prop
+            .and_then(|p| props.iter().position(|x| *x == p))
+            .unwrap_or(0);
+        self.detail = Some(Detail { row, sel, top: 0 });
+        self.detail_scroll();
+    }
+
     /// 詳細の表示の動作(SR-16)。
     pub(crate) fn detail_action(&mut self, action: Action) {
         let Some(d) = &self.detail else {
@@ -263,6 +298,9 @@ impl App {
                 if let Some(col) = self.detail_props(&row).get(sel).cloned() {
                     self.open_edit_at(row, col);
                 }
+            }
+            Action::NextNote | Action::PrevNote => {
+                return self.detail_step(action == Action::NextNote);
             }
             Action::Help => self.open_help(),
             // navigation.detail-url-open: 選んでいる項目の値が URL ならその URL、無ければ行の URL(表の `O` と同じ道)。

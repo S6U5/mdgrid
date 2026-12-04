@@ -229,6 +229,10 @@ The detail view, which lists every property of one note and, under a `Body` head
 | `Down` | `down` | Move down |
 | `k` | `up` | Move up |
 | `Up` | `up` | Move up |
+| `l` | `next_note` | Move to the next note of the table without closing the detail view (the selected field stays) |
+| `Right` | `next_note` | Move to the next note of the table without closing the detail view (the selected field stays) |
+| `h` | `prev_note` | Move to the previous note of the table without closing the detail view |
+| `Left` | `prev_note` | Move to the previous note of the table without closing the detail view |
 | `PageDown` | `page_down` | Scroll down one screen |
 | `PageUp` | `page_up` | Scroll up one screen |
 | `g g` | `top` | Go to the top |
@@ -992,6 +996,8 @@ Every action name you can write in the keys section of the config file. Each one
 - `save_all` — save all the changes
 - `back` — go back without doing anything
 - `next_file` — next file in the save review
+- `next_note` — next note in the detail view
+- `prev_note` — previous note in the detail view
 - `prev_file` — previous file in the save review
 - `overwrite` — write the file over changes made outside mdgrid
 - `discard_row` — discard the pending changes to the file

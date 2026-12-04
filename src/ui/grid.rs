@@ -55,7 +55,7 @@ pub(crate) struct Ghost {
 
 /// 組み立て直しの前後で同じ行を探す鍵(BV-10)。
 #[derive(PartialEq, Eq)]
-enum SlotKey {
+pub(crate) enum SlotKey {
     Head(String),
     Row(RowId),
 }
@@ -348,7 +348,7 @@ impl App {
         }
     }
 
-    fn slot_key(&self, i: usize) -> Option<SlotKey> {
+    pub(crate) fn slot_key(&self, i: usize) -> Option<SlotKey> {
         Some(match self.slots.get(i)? {
             Slot::Head(g) => SlotKey::Head(self.groups.get(*g)?.0.clone()),
             Slot::Row(r) => SlotKey::Row(self.rows.get(*r)?.clone()),

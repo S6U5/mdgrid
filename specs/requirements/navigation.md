@@ -1359,6 +1359,27 @@
   - When: 行で `K`
   - Then: その行の全プロパティが縦に並ぶ。
 
+#### 詳細の表示は、閉じずに、表の次・前のノートへ移れるべき(既定 `l`・`→` で次、`h`・`←` で前)
+`req~navigation.detail-next-note~1` P1
+- Rationale: 表では1行に切って見せる長い値(説明など)を全部読める所は詳細の表示だけなのに、次のノートを読むには、閉じて・動いて・開き直す、を1件ごとにくり返すしかなかった(2026-12-04 の調べ)
+- Acceptance:
+  - Given: ノートが a・b・c の順に並ぶ表で、a の行の詳細を開き、項目 status を選んでいる
+  - When: `l` を押す
+  - Then: 詳細は開いたまま b の値になり、選んでいる項目は status のまま。表で選ぶ行も b。
+- Acceptance:
+  - Given: 上の続き
+  - When: `h` を押す
+  - Then: a の詳細に戻る。
+- Acceptance:
+  - Given: 最後のノート c の詳細
+  - When: `l` を押す
+  - Then: c のまま動かず、この先にノートが無いことをメッセージ行に出す。
+- Acceptance:
+  - Given: まとまりに分けた表で、まとまりの最後のノートの詳細
+  - When: `l` を押す
+  - Then: 次のまとまりの見出しと空きの行を飛ばして、次のまとまりの最初のノートの詳細になる。
+- Needs: utest
+
 #### 詳細の表示からも編集できるべき
 `req~navigation.detail-edit~1` P1
 - Acceptance:
