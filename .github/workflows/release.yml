@@ -32,7 +32,7 @@ jobs:
           - { targets: x86_64-pc-windows-msvc, os: windows-latest }
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4.4.0
+      - uses: actions/checkout@v7.0.1
       - uses: dtolnay/rust-toolchain@v1
         with:
           toolchain: stable
@@ -74,7 +74,7 @@ jobs:
               fi
             )
           done
-      - uses: actions/upload-artifact@v4.6.2
+      - uses: actions/upload-artifact@v7.0.2
         with:
           # Unique per job and kept across reruns; the release job takes every artifact of the run.
           name: build-${{ strategy.job-index }}
@@ -87,7 +87,7 @@ jobs:
     # Third-party code runs here, with read-only permissions; the publishing job only uses GitHub's own tools.
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4.4.0
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
       - uses: orhun/git-cliff-action@v4.9.1
@@ -96,7 +96,7 @@ jobs:
           args: --latest --strip header
         env:
           OUTPUT: NOTES.md
-      - uses: actions/upload-artifact@v4.6.2
+      - uses: actions/upload-artifact@v7.0.2
         with:
           name: notes
           path: NOTES.md
@@ -117,7 +117,7 @@ jobs:
       id-token: write
       attestations: write
     steps:
-      - uses: actions/download-artifact@v4.3.0
+      - uses: actions/download-artifact@v8.0.2
         with:
           path: dist
           merge-multiple: true
@@ -162,7 +162,7 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v4.4.0
+      - uses: actions/checkout@v7.0.1
       - name: Skip if this version is already on crates.io
         id: check
         run: |
