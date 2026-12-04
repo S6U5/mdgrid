@@ -521,8 +521,6 @@ mod test_time_picker;
 #[cfg(test)]
 mod test_trust_notices;
 #[cfg(test)]
-mod test_undo_save;
-#[cfg(test)]
 mod test_url_click;
 #[cfg(test)]
 mod test_url_links;

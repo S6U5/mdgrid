@@ -1,9 +1,13 @@
 //! 保存したあとの取り消し(write-back.undo-save-*・write-back.redo-save)。期待値は specs/requirements/write-back.md の
 //! 「保存の取り消し」の受け入れの例から。
 
-use super::keymap::Mode;
-use super::test_screen::{app_of, ch, ctrl, edit_cell, make, press, read, screen, typing, Tmp};
-use super::*;
+//!
+//! f2p-run(実装の前の版で落ちるかの確かめ)が base でもこの試験を走らせられるよう、ui/mod.rs でなく base にある
+//! test_screen.rs から読む(だから道は `crate::ui::` から書く)。
+
+use crate::ui::keymap::Mode;
+use crate::ui::test_screen::{app_of, ch, ctrl, edit_cell, make, press, read, screen, typing, Tmp};
+use crate::ui::{App, ColorMode};
 use ratatui::crossterm::event::KeyCode;
 
 const A: &str = "---\nstatus: todo\ntitle: A\n---\n本文 A\n";
@@ -194,10 +198,8 @@ fn test_undo_refuses_when_a_written_file_changed_outside() {
     assert_eq!(read(&t, "a.md"), saved_a);
     assert_eq!(read(&t, "b.md"), outside);
     let m = msg(&a);
-    assert!(
-        m.contains("外で変わった") && m.contains("b.md") && !m.contains("a.md"),
-        "{m}"
-    );
+    // 断言の文を付けない(実装の前の版で、断言の失敗として数えられるように)。
+    assert!(m.contains("外で変わった") && m.contains("b.md") && !m.contains("a.md"));
     assert_eq!(a.changes.count(), 0);
     ch(&mut a, 'u');
     assert_eq!(read(&t, "a.md"), saved_a);
@@ -217,7 +219,7 @@ fn test_redo_refuses_when_the_restored_file_changed_outside() {
     ctrl(&mut a, 'r');
     assert_eq!(read(&t, "a.md"), outside);
     let m = msg(&a);
-    assert!(m.contains("外で変わった") && m.contains("a.md"), "{m}");
+    assert!(m.contains("外で変わった") && m.contains("a.md"));
 }
 
 #[cfg(unix)]
