@@ -1239,6 +1239,7 @@ impl App {
             Action::OpenUrl => self.open_url_here(),
             // ---- 親子(NV-27。grid.rs) ----
             Action::ToggleTree => self.toggle_tree(),
+            Action::FoldAll => self.fold_all(),
             // ---- ワークスペース(workspace.rs。WS-2) ----
             Action::WsNew => self.start_ws_new(),
             Action::WsAdd => self.start_ws_add(),

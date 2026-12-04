@@ -101,6 +101,7 @@ When you start mdgrid with `--pick`, `Enter` on a note row prints the marked row
 | `B` | `kanban_view` | Open the kanban screen (when the workspace marker has a kanban setting, or a status column can be inferred) |
 | `P` | `chart_view` | Open the chart screen (on a table with columns) |
 | `Z` | `toggle_tree` | Fold or unfold the child rows (when the view arranges rows by parent) |
+| `_` | `fold_all` | Fold or unfold everything: if anything is folded, unfold it all; otherwise fold every group, or every row with children when the table has no groups |
 | `A` | `add_column` | Add a column for a key no note has yet (type its name); saving writes the key only to the notes you fill in |
 | `H` | `move_column_left` | Move the column to the left |
 | `L` | `move_column_right` | Move the column to the right |
@@ -868,6 +869,7 @@ Every action name you can write in the keys section of the config file. Each one
 - `relation_map` — switch between the table and the relation map
 - `screen_menu` — open the screen type menu (the button at the right of the header)
 - `toggle_tree` — fold or unfold the child rows of the selected row
+- `fold_all` — fold or unfold every group and every row with children
 - `tree_view` — switch between the table and the tree view
 - `gantt_view` — switch between the table and the gantt screen
 - `zoom_in` — finer unit of the gantt time axis (month → week → day)

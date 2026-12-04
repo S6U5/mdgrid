@@ -1023,6 +1023,54 @@ impl App {
         self.scroll_into_view();
     }
 
+    /// `_`(navigation.fold-all): 畳んだ所が1つでもあれば全部開く。無ければ、まとまりのある表はまとまりを全部、
+    /// 無い表は子のある行を全部畳む。選んでいた行が隠れたら、その行を隠した見出しか親へ移る。
+    pub(crate) fn fold_all(&mut self) {
+        let old_key = self.slot_key(self.row);
+        let old_group = match self.slots.get(self.row) {
+            Some(Slot::Row(r)) => self.groups.iter().position(|(_, range)| range.contains(r)),
+            Some(Slot::Head(g)) => Some(*g),
+            _ => None,
+        };
+        let cur = self.cur_row();
+        if !self.folded.is_empty() || !self.tree_folded.is_empty() {
+            self.folded.clear();
+            self.tree_folded.clear();
+        } else if !self.groups.is_empty() {
+            self.folded = self.groups.iter().map(|(h, _)| h.clone()).collect();
+        } else {
+            self.tree_folded = self
+                .tree
+                .iter()
+                .filter(|(_, n)| n.has_kids)
+                .map(|(r, _)| r.clone())
+                .collect();
+            if self.tree_folded.is_empty() {
+                self.message = Some(Msg::FoldAllNothing.into());
+                return;
+            }
+        }
+        self.build_slots();
+        let find = |app: &Self, k: &SlotKey| {
+            (0..app.slots.len()).find(|&i| app.slot_key(i).as_ref() == Some(k))
+        };
+        let kept = old_key.as_ref().and_then(|k| find(self, k));
+        // 隠れた行は、一番上の祖先(畳んだ親)か、まとまりの見出しへ。
+        let top = cur.map(|mut r| {
+            while let Some(p) = self.tree.get(&r).and_then(|n| n.parent.clone()) {
+                r = p;
+            }
+            SlotKey::Row(r)
+        });
+        let head = old_group.and_then(|g| self.slots.iter().position(|s| *s == Slot::Head(g)));
+        self.row = kept
+            .or_else(|| top.as_ref().and_then(|k| find(self, k)))
+            .or(head)
+            .unwrap_or(0)
+            .min(self.slots.len().saturating_sub(1));
+        self.scroll_into_view();
+    }
+
     /// navigation.parent-child-away-fold: 行 `r` の親が、`r` のまとまりに薄い行として添えた親(今の表の別の
     /// まとまりの行)なら、その親。
     fn away_parent(&self, r: &RowId) -> Option<RowId> {

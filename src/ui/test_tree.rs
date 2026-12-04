@@ -1159,3 +1159,83 @@ fn test_click_on_tree_lines_does_not_open_editor() {
     a.click(x0 + 4, y);
     assert!(a.wants_editor(), "名前の字の上のクリックで開かない");
 }
+
+// [utest -> req~navigation.fold-all~1]
+/// まとまりのある表で `_`: 全部畳んで見出しだけになり、選ぶ所は選んでいた行のまとまりの見出し。もう一度で全部開く。
+#[test]
+fn test_fold_all_groups_and_back() {
+    let (_t, mut a) = notes("foldall1");
+    group_by_status(&mut a);
+    let groups = a.groups.len();
+    assert!(groups >= 2);
+    let before = a.slots.clone();
+    // 2つ目のまとまりの最初の行を選ぶ。
+    let head1 = a
+        .slots
+        .iter()
+        .position(|s| *s == super::grid::Slot::Head(1))
+        .unwrap();
+    a.row = head1 + 1;
+    ch(&mut a, '_');
+    assert_eq!(a.slots.len(), groups, "{:?}", a.slots);
+    assert!(a
+        .slots
+        .iter()
+        .all(|s| matches!(s, super::grid::Slot::Head(_))));
+    assert_eq!(a.slots[a.row], super::grid::Slot::Head(1));
+    ch(&mut a, '_');
+    assert_eq!(a.slots, before);
+    assert!(a.folded.is_empty());
+}
+
+// [utest -> req~navigation.fold-all~1]
+/// まとまりの無い表で `_`: 子のある行を全部畳み、選ぶ所は一番上の祖先。
+#[test]
+fn test_fold_all_parents_moves_to_top_ancestor() {
+    let (_t, mut a) = notes("foldall2");
+    tree_on(&mut a);
+    let at = (0..a.slots.len())
+        .find(|&i| row_at(&a, i).is_some_and(|r| a.src.label(&r).contains("部品")))
+        .unwrap();
+    a.row = at;
+    ch(&mut a, '_');
+    let shown: Vec<String> = (0..a.slots.len())
+        .filter_map(|i| row_at(&a, i))
+        .map(|r| a.src.label(&r))
+        .collect();
+    assert_eq!(shown.len(), 2, "{shown:?}");
+    assert!(a.src.label(&a.cur_row().unwrap()).contains("設計"));
+}
+
+// [utest -> req~navigation.fold-all~1]
+/// まとまりを1つだけ畳んだ表で `_`: 全部開く。
+#[test]
+fn test_fold_all_unfolds_when_anything_is_folded() {
+    let (_t, mut a) = notes("foldall3");
+    group_by_status(&mut a);
+    let before = a.slots.clone();
+    a.toggle_group(0);
+    assert_ne!(a.slots, before);
+    ch(&mut a, '_');
+    assert_eq!(a.slots, before);
+}
+
+// [utest -> req~navigation.fold-all~1]
+/// グループ分けも親子も無い表で `_`: 何も変わらず、畳むものが無いと言う。
+#[test]
+fn test_fold_all_nothing_to_fold() {
+    let (_t, mut a) = notes("foldall4");
+    let before = a.slots.clone();
+    ch(&mut a, '_');
+    assert_eq!(a.slots, before);
+    assert!(a.message.is_some());
+    assert!(a.folded.is_empty() && a.tree_folded.is_empty());
+}
+
+/// slot `i` のノートの行(見出しと空きは None)。
+fn row_at(a: &App, i: usize) -> Option<mdgrid::source::RowId> {
+    match a.slots.get(i) {
+        Some(super::grid::Slot::Row(r)) => a.rows.get(*r).cloned(),
+        _ => None,
+    }
+}

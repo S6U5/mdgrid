@@ -367,6 +367,8 @@ pub enum Action {
     RelationMap,
     /// NV-27: 親子で並べた表で、選んだ行の子孫を畳む・開く。
     ToggleTree,
+    /// navigation.fold-all: まとまりと子のある行を、全部畳む・全部開く。
+    FoldAll,
     /// WS-2: この表でワークスペースを作る・足す・外す・ワークスペースを開く。
     WsNew,
     WsAdd,
@@ -668,6 +670,7 @@ impl Action {
             Action::LinkedRows => "linked_rows",
             Action::RelationMap => "relation_map",
             Action::ToggleTree => "toggle_tree",
+            Action::FoldAll => "fold_all",
             Action::WsNew => "workspace_new",
             Action::WsAdd => "workspace_add",
             Action::WsRemove => "workspace_remove",
@@ -1125,6 +1128,9 @@ pub const BINDINGS: &[Binding] = &[
     // CH-2: グラフの画面(画面の型のメニューとパレットからも。窓を開かずに切り替える)。
     b("P", Action::ChartView, Msg::KeyChartView, FIND, 0),
     b("Z", Action::ToggleTree, Msg::KeyToggleTree, SHAPE, 0),
+    // navigation.fold-all: 全部畳む・全部開く(1つずつ畳まなくてよいように)。
+    // `z` は、設定で前置きのキー(`z z` など)に使う人がいるので取らない。
+    b("_", Action::FoldAll, Msg::KeyFoldAll, SHAPE, 0),
     b("A", Action::AddColumn, Msg::KeyAddColumn, SHAPE, 0),
     b(
         "H",

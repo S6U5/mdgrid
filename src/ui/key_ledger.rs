@@ -133,6 +133,8 @@ pub const LEDGER: &[Change] = &[
     added(Version(0, 11), Mode::Table, "{", Action::NarrowerNote),
     added(Version(0, 11), Mode::Table, "}", Action::WiderNote),
     added(Version(0, 11), Mode::Table, "=", Action::AutoWidth),
+    // navigation.fold-all: 全部畳む・全部開く(空いていたキー)。
+    added(Version(0, 11), Mode::Table, "_", Action::FoldAll),
 ];
 
 /// `base` の版の既定のキー。
