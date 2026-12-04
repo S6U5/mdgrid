@@ -499,6 +499,17 @@ pub const ITEMS: &[Item] = &[
         msg: Msg::CfgDisplayRowWrap,
     },
     Item {
+        path: "display.column_width",
+        ty: "table (column = integer of 1 or more)",
+        ty_ja: "表(列 = 1 以上の整数)",
+        default: Some("{}"),
+        example: "[display]\ncolumn_width = { description = 50 }",
+        scope: Scope::Profile,
+        en: Msg::CfgDisplayColumnWidth.en(),
+        ja: Msg::CfgDisplayColumnWidth.ja(),
+        msg: Msg::CfgDisplayColumnWidth,
+    },
+    Item {
         path: "display.note_path",
         ty: "string (\"common\", \"name\", \"full\" or \"off\")",
         ty_ja: "文字列(\"common\"・\"name\"・\"full\"・\"off\")",

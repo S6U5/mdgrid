@@ -297,6 +297,8 @@ mod test_column_types;
 #[cfg(test)]
 mod test_column_types_more;
 #[cfg(test)]
+mod test_column_width_config;
+#[cfg(test)]
 mod test_date_words;
 #[cfg(test)]
 mod test_datetime_offsets;

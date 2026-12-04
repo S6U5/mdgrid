@@ -227,12 +227,26 @@ pub(crate) fn max_note_width(app: &App) -> usize {
     area_w.saturating_sub(num_width(app) + 3).max(1)
 }
 
-/// 手で決めたノートの欄の幅(screen.note-column-drag-width)。決めていないか、名前を出さない表では None。
+/// 設定 `display.column_width` に書いた列の幅(cell-view.column-width-config)。
+fn config_width(app: &App, col: &str) -> Option<usize> {
+    app.settings
+        .display
+        .over(&app.display)
+        .column_width?
+        .get(col)
+}
+
+/// 手で決めたか、設定に書いたノートの欄の幅(screen.note-column-drag-width・cell-view.column-width-config)。
+/// 手で決めた幅が先。決めていないか、名前を出さない表では None。
 fn manual_label_width(app: &App) -> Option<usize> {
     if label_hidden(app) {
         return None;
     }
-    let w = *app.widths.get(NOTE_WIDTH_KEY)?;
+    let w = app
+        .widths
+        .get(NOTE_WIDTH_KEY)
+        .copied()
+        .or_else(|| config_width(app, NOTE_WIDTH_KEY))?;
     Some(w.clamp(1, max_note_width(app)))
 }
 
@@ -260,7 +274,8 @@ pub(crate) fn layout(app: &App) -> Layout {
         .cols
         .iter()
         .map(|c| {
-            if let Some(&w) = app.widths.get(c) {
+            // 手で決めた幅が先、次が設定の幅(cell-view.column-width-config)。
+            if let Some(w) = app.widths.get(c).copied().or_else(|| config_width(app, c)) {
                 return w.clamp(1, room);
             }
             visible

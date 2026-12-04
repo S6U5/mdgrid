@@ -737,6 +737,19 @@ row_extra_lines = 2
 row_wrap = ["file.name", "description"]
 ```
 
+### `display.column_width`
+
+- Type: `table (column = integer of 1 or more)`
+- Default: `{}`
+- Scope: global, workspace, table, view
+
+Default width per column, in terminal cells (a full-width character takes two). A listed column is drawn at that width whatever its values, and longer values are cut with `…`. `file.name` is the note column on the left. A width you set on screen (`<` `>` or dragging) wins, and a width that does not fit is cut down to what fits. Columns the table does not have are ignored. A width that is not an integer of 1 or more gets a warning and is not used.
+
+```toml
+[display]
+column_width = { description = 50 }
+```
+
 ### `display.note_path`
 
 - Type: `string ("common", "name", "full" or "off")`

@@ -1210,6 +1210,19 @@ fn read_display(
             }
             continue;
         }
+        // cell-view.column-width-config: 列ごとの幅。1 以上の整数でない幅は、その列を言って警告し、使わない。
+        if k == "column_width" {
+            match crate::display::ColumnWidth::from_toml(v) {
+                Some((n, bad)) => {
+                    d.column_width = n;
+                    for c in bad {
+                        warn(w, file, &format!("{p}.{c}"), not(Msg::WantIntAtLeast1));
+                    }
+                }
+                None => warn(w, file, &p, not(Msg::WantTable)),
+            }
+            continue;
+        }
         // SR-47: ノートの欄の名前の正規表現。空の文字列は書かないのと同じ。読めなければ警告して使わない。
         if k == "note_name" {
             match v.as_str().map(crate::display::NoteName::new) {

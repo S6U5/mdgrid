@@ -291,6 +291,96 @@ impl RowWrap {
     }
 }
 
+/// 列ごとの幅の既定(cell-view.column-width-config)。`Display` を Copy のまま持つため、読んだ表は
+/// 表に置き、番号で指す。ノートの欄(名前)は `file.name`。
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ColumnWidth(u32);
+
+type Widths = Vec<(String, u16)>;
+
+fn column_widths() -> &'static std::sync::Mutex<Vec<Widths>> {
+    static TABLES: std::sync::OnceLock<std::sync::Mutex<Vec<Widths>>> = std::sync::OnceLock::new();
+    TABLES.get_or_init(Default::default)
+}
+
+impl ColumnWidth {
+    /// 列と幅の組を覚える。空の表は書かないのと同じ(None)。
+    pub fn new(widths: &[(String, u16)]) -> Option<ColumnWidth> {
+        if widths.is_empty() {
+            return None;
+        }
+        let mut tables = column_widths()
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if let Some(i) = tables.iter().position(|t| t == widths) {
+            return Some(ColumnWidth(i as u32));
+        }
+        tables.push(widths.to_vec());
+        Some(ColumnWidth((tables.len() - 1) as u32))
+    }
+
+    /// 書いた列と幅の組。
+    pub fn widths(self) -> Vec<(String, u16)> {
+        let tables = column_widths()
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        tables.get(self.0 as usize).cloned().unwrap_or_default()
+    }
+
+    /// `over` を上に重ねた表(同じ列は `over` の幅、ほかの列は残る)。
+    #[must_use]
+    pub fn merged(self, over: ColumnWidth) -> ColumnWidth {
+        let mut all = self.widths();
+        for (k, w) in over.widths() {
+            match all.iter_mut().find(|(c, _)| *c == k) {
+                Some(e) => e.1 = w,
+                None => all.push((k, w)),
+            }
+        }
+        ColumnWidth::new(&all).unwrap_or(over)
+    }
+
+    /// 列 `col` の幅。`note.` の頭は、書いた側と列の側のどちらにあっても同じ列。
+    pub fn get(self, col: &str) -> Option<usize> {
+        let bare = |c: &str| c.strip_prefix("note.").unwrap_or(c).to_string();
+        let want = bare(col);
+        self.widths()
+            .iter()
+            .find(|(c, _)| bare(c) == want)
+            .map(|(_, w)| usize::from(*w))
+    }
+
+    /// 設定の値(列 = 桁の数 の表)から。表でなければ None。1 以上の整数でない幅の列は使わず、その名前を
+    /// 2つ目に返す(読む側が警告する)。
+    pub fn from_toml(v: &toml::Value) -> Option<(Option<ColumnWidth>, Vec<String>)> {
+        let t = v.as_table()?;
+        let mut ok = Vec::new();
+        let mut bad = Vec::new();
+        for (k, w) in t {
+            match w
+                .as_integer()
+                .filter(|n| (1..=i64::from(u16::MAX)).contains(n))
+            {
+                Some(n) => ok.push((k.clone(), n as u16)),
+                None => bad.push(k.clone()),
+            }
+        }
+        Some((ColumnWidth::new(&ok), bad))
+    }
+}
+
+impl Serialize for ColumnWidth {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        use serde::ser::SerializeMap;
+        let widths = self.widths();
+        let mut m = s.serialize_map(Some(widths.len()))?;
+        for (k, w) in &widths {
+            m.serialize_entry(k, w)?;
+        }
+        m.end()
+    }
+}
+
 impl Serialize for RowWrap {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         self.cols().serialize(s)
@@ -429,6 +519,8 @@ pub struct Display {
     pub row_extra_lines: u8,
     /// 行を伸ばすときに折り返す列(cell-view.row-lines-columns。既定なし = 全部の列)。
     pub row_wrap: Option<RowWrap>,
+    /// 列ごとの幅の既定(cell-view.column-width-config。既定なし)。
+    pub column_width: Option<ColumnWidth>,
     /// ノートの欄のフォルダの出し方(SR-29・SR-46。既定 common)。
     pub note_path: NotePath,
     /// ノートの欄の名前の正規表現(SR-47。既定なし)。
@@ -456,6 +548,7 @@ impl Default for Display {
             top_padding: Pad::DEFAULT,
             row_extra_lines: 0,
             row_wrap: None,
+            column_width: None,
             note_path: NotePath::Common,
             note_name: None,
             tab_wrap: false,
@@ -610,6 +703,13 @@ pub struct DisplayOverride {
         deserialize_with = "row_wrap_ok"
     )]
     pub row_wrap: Option<RowWrap>,
+    /// 表でない値は持たない。1 以上の整数でない幅の列は使わない(警告は読む側。views.rs・profile.rs)。
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "column_width_ok"
+    )]
+    pub column_width: Option<ColumnWidth>,
     /// 知らない値は持たない(既定にする。警告は読む側。views.rs・profile.rs)。
     #[serde(
         skip_serializing_if = "Option::is_none",
@@ -640,6 +740,14 @@ fn note_name_ok<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<NoteNam
         Raw::S(s) => NoteName::new(&s).ok().flatten(),
         Raw::Other(_) => None,
     })
+}
+
+/// ビューの上書きの `column_width` を読む(cell-view.column-width-config)。表でない値は None。
+fn column_width_ok<'de, D: serde::Deserializer<'de>>(
+    d: D,
+) -> Result<Option<ColumnWidth>, D::Error> {
+    let v = toml::Value::deserialize(d)?;
+    Ok(ColumnWidth::from_toml(&v).and_then(|(w, _)| w))
 }
 
 /// ビューの上書きの `row_wrap` を読む(cell-view.row-lines-columns)。文字列の並びでない値と空の並びは None。
@@ -709,6 +817,7 @@ pub const OVERRIDE_KEYS: &[&str] = &[
     "top_padding",
     "row_extra_lines",
     "row_wrap",
+    "column_width",
     "note_path",
     "note_name",
     "tab_wrap",
@@ -737,6 +846,7 @@ impl DisplayOverride {
             top_padding: Some(d.top_padding),
             row_extra_lines: Some(d.row_extra_lines),
             row_wrap: d.row_wrap,
+            column_width: d.column_width,
             note_path: Some(d.note_path),
             note_name: d.note_name,
             tab_wrap: Some(d.tab_wrap),
@@ -795,6 +905,14 @@ impl DisplayOverride {
         if let Some(v) = self.row_wrap {
             d.row_wrap = Some(v);
             out.push("row_wrap");
+        }
+        // 列ごとに重ねる(狭い範囲に書いた列だけが変わり、広い範囲のほかの列は残る)。
+        if let Some(v) = self.column_width {
+            d.column_width = Some(match d.column_width {
+                Some(base) => base.merged(v),
+                None => v,
+            });
+            out.push("column_width");
         }
         out
     }

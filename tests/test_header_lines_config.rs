@@ -27,7 +27,7 @@ fn test_header_lines_config_bad_value_warns() {
 
 #[test]
 fn test_header_lines_in_print_config() {
-    // [stest -> req~screen.header-lines~1, req~screen.display-config-keys~4] --print-config の [display] に header_lines = false が出る。
+    // [stest -> req~screen.header-lines~1, req~screen.display-config-keys~5] --print-config の [display] に header_lines = false が出る。
     let nowhere =
         std::env::temp_dir().join(format!("mdgrid-header-lines-none-{}", std::process::id()));
     let out = Command::new(env!("CARGO_BIN_EXE_mdgrid"))

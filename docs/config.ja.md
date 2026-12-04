@@ -737,6 +737,19 @@ row_extra_lines = 2
 row_wrap = ["file.name", "description"]
 ```
 
+### `display.column_width`
+
+- 型: `表(列 = 1 以上の整数)`
+- 既定: `{}`
+- 範囲: 全体・ワークスペース・表・ビュー
+
+列ごとの幅の既定(桁の数。全角の字は2桁)。書いた列は、値の長さによらずその幅で描き、長い値は `…` で切る。`file.name` は左のノートの欄。画面で手で変えた幅(`<` `>` とドラッグ)があればそちらが先で、画面に入らない幅は入る幅までに収める。表に無い列は何もしない。1 以上の整数でない幅は警告して、その列は使わない。
+
+```toml
+[display]
+column_width = { description = 50 }
+```
+
 ### `display.note_path`
 
 - 型: `文字列("common"・"name"・"full"・"off")`

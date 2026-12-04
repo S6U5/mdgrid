@@ -192,6 +192,27 @@ fn check_view(v: &toml::Table, warns: &mut Vec<String>) {
                 );
             }
         }
+        // cell-view.column-width-config: 列ごとの幅。表でない値と、1 以上の整数でない幅は警告して使わない。
+        if let Some(v) = d.get("column_width") {
+            match crate::display::ColumnWidth::from_toml(v) {
+                Some((_, bad)) => {
+                    for c in bad {
+                        crate::profile::warn(
+                            warns,
+                            FILE_NAME,
+                            &format!("table.view.settings.display.column_width.{c}"),
+                            crate::profile::not(Msg::WantIntAtLeast1),
+                        );
+                    }
+                }
+                None => crate::profile::warn(
+                    warns,
+                    FILE_NAME,
+                    "table.view.settings.display.column_width",
+                    crate::profile::not(Msg::WantTable),
+                ),
+            }
+        }
         // SR-47: ノートの欄の名前の正規表現。読めない値は警告して使わない(読むときは持たない)。
         if let Some(v) = d.get("note_name") {
             let bad = match v.as_str() {

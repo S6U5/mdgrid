@@ -51,6 +51,8 @@ mod test_cli_polish;
 mod test_cliff;
 #[path = "test_column_types_config.rs"]
 mod test_column_types_config;
+#[path = "test_column_width_config.rs"]
+mod test_column_width_config;
 #[path = "test_completions.rs"]
 mod test_completions;
 #[path = "test_condition_e2e.rs"]
