@@ -1146,6 +1146,8 @@ impl App {
         self.cols.clear();
         self.widths.clear();
         self.folded.clear();
+        // navigation.parent-child-fold-remember: 畳んだ親もビューごと。
+        self.tree_folded.clear();
         // 列と行の一時的な状態もビューごと(NV-3・NV-4・NV-5・NV-8・NV-12)。簡易の絞り込みの語は残す。
         self.hidden.clear();
         self.frozen = 0;

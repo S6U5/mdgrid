@@ -241,6 +241,12 @@ impl App {
                 self.widths.insert(c.clone(), (*w).max(1) as usize);
             }
             self.folded.extend(self.saved.folded.iter().cloned());
+            // navigation.parent-child-fold-remember: 畳んだ親の行も。今は無い行の名前は、当たらないだけ。
+            self.tree_folded.extend(
+                config::load_tree_folded(&dir, &st.target, &view)
+                    .into_iter()
+                    .map(mdgrid::source::RowId),
+            );
         } else {
             self.saved = ViewState::default();
             self.settings = Default::default();
@@ -371,6 +377,19 @@ impl App {
         if let Err(e) =
             config::save_state_with_base(&dir, &st.target, &view, &state, base.as_deref())
         {
+            self.message = Some(Msg::StateUnwritable.fill(&[&e]));
+            return;
+        }
+        // navigation.parent-child-fold-remember: 畳んだ親の行(今の表にある行だけ。消えた行の名前は捨てる)。
+        let mut rows: Vec<String> = self
+            .tree_folded
+            .iter()
+            // 親子で並べていない間(木が空)は、覚えた分をそのまま残す。
+            .filter(|r| self.tree.is_empty() || self.tree.contains_key(*r))
+            .map(|r| r.0.clone())
+            .collect();
+        rows.sort();
+        if let Err(e) = config::save_tree_folded(&dir, &st.target, &view, &rows) {
             self.message = Some(Msg::StateUnwritable.fill(&[&e]));
         }
     }

@@ -558,7 +558,7 @@ With `--readonly`, view settings are not remembered.
 
 ## Give a folder its own command
 
-mdgrid remembers each folder (or `.base`) you open: the columns you show and their order and widths, the filters, sorting and grouping set with `o`, the folded groups, and the views you saved as tabs. The next time you open the same folder, all of it comes back. So a shell alias is enough to turn a folder into a command of your own.
+mdgrid remembers each folder (or `.base`) you open: the columns you show and their order and widths, the filters, sorting and grouping set with `o`, the folded parent rows, the folded groups, and the views you saved as tabs. The next time you open the same folder, all of it comes back. So a shell alias is enough to turn a folder into a command of your own.
 
 Add one line per folder to `~/.zshrc` or `~/.bashrc`:
 
