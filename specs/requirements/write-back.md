@@ -10,7 +10,8 @@ mdgrid は、直した値をすぐには書かない。ためておき、保存�
 
 - 採らない: ネストした map・ブロックスカラーの値の書き換え(読むだけ)。
 - 採らない: 表からの本文の編集(エディタに渡す。screen の screen.editor)。
-- 次の段: 保存したあとの取り消し(ファイルを元に戻す)。
+- 採らない: 閉じて開き直したあとの保存の取り消し(取り消せるのは、開いているあいだの保存だけ。write-back.undo-save-session)。
+- 採らない: 画面を出さないコマンド(`--apply --yes` など)と AI の口(ai)で書いた内容の取り消し。
 
 ## 前提(旧い仕様で AI が置いた仮定)
 
@@ -747,6 +748,117 @@ mdgrid は、直した値をすぐには書かない。ためておき、保存�
   - When:
   - Then: 警告1行で使わない。
 
+### 保存の取り消し
+
+#### 画面での保存(write-back.pending-save)は取り消しの1手にし、取り消すと、その保存で書いた全部のファイルを、書く直前のバイトに戻すべき
+`req~write-back.undo-save~1` P1
+- Rationale: 保存したあとで間違いに気づいても、ファイルを手で直さずに、保存の前へ戻せるようにするため。差分を見て確かめても、見落としは残る
+- Acceptance:
+  - Given: `a.md` の `status: todo` を done に、`b.md` の `due: "2026-09-30"` を 2026-10-01 に直して保存した
+  - When: `u`
+  - Then: `a.md` と `b.md` が保存の前と1バイトも違わない。
+- Acceptance:
+  - Given: CSV の台帳の1行目の status を done に直して保存した
+  - When: `u`
+  - Then: 台帳のファイルが保存の前と1バイトも違わない。
+- Needs: utest, stest
+
+#### 取り消した保存で書いた変更は、ためる変更に戻すべき
+`req~write-back.undo-save-pending~1` P1
+- Rationale: 保存を取り消すのは、多くは書く前にもう少し直したいとき。値まで捨てると、直した値を打ち直すことになる
+- Acceptance:
+  - Given: `status: todo` を done に直して保存した
+  - When: `u`
+  - Then: ファイルの status は todo で、表のセルは done のためる変更(`*` の印)、下の帯に「未保存 1」。続けて保存すると、もう一度差分を見せてから書く。
+- Needs: utest
+
+#### 保存の手は、ほかの取り消しの手(ためる変更・ノートの作成と削除)と、した順のとおりに戻すべき
+`req~write-back.undo-save-order~1` P1
+- Rationale: `u` を押すたびに、一番新しくしたことから1つずつ戻ると読めるようにするため
+- Acceptance:
+  - Given: 「メモ」を作り、status を done に直して保存し、続けて title を直した
+  - When: `u` を1回
+  - Then: title の直しだけが戻り、`メモ.md` の status は done のまま。
+- Acceptance:
+  - Given: 上の続き
+  - When: さらに `u` を1回
+  - Then: 保存が取り消され、`メモ.md` の status は作ったときの値で、表は done のためる変更。
+- Acceptance:
+  - Given: 上の続き
+  - When: さらに `u` を2回
+  - Then: status のためる変更が戻り、次に `メモ.md` がごみ箱へ動く(cell-edit.new-note-undo)。
+- Needs: utest
+
+#### 取り消した保存は、やり直しで、保存したときのバイトに書き直すべき
+`req~write-back.redo-save~1` P1
+- Rationale: 取り消しが間違いだったときに、差分を見直さずに保存したときの状態へ戻すため
+- Acceptance:
+  - Given: `status: todo` を done に直して保存し、`u` で取り消した
+  - When: Ctrl+R
+  - Then: ファイルが保存したときと1バイトも違わず、下の帯に「未保存 0」。
+- Acceptance:
+  - Given: 保存を取り消したあと、ためる変更の値を別の値に直した
+  - When: Ctrl+R
+  - Then: やり直すものが無いと知らせ、ファイルは変わらない(新しい手でやり直しの積みは消える。write-back.redo-pending と同じ)。
+- Needs: utest
+
+#### 保存の取り消しとやり直しで書く前に、書く先のファイルが、mdgrid が最後に書いた内容から変わっていたら、どのファイルも書かずに断り、変わったファイルの名前を知らせなければならない
+`req~write-back.undo-save-external~1` P0
+- Rationale: 保存のあとに外やエディタ・同期の道具が書いた内容を、取り消しで黙って消さないため(write-back.conflict-stop と同じ考え)
+- Acceptance:
+  - Given: `a.md` と `b.md` を保存したあと、外で `b.md` の title を直した
+  - When: `u`
+  - Then: `a.md` も `b.md` も書かず(`b.md` は外で直した内容のまま)、`b.md` が外で変わったので取り消せないと知らせる。
+- Acceptance:
+  - Given: 上の続き
+  - When: もう一度 `u`
+  - Then: 断った保存の手は積みから外れていて、その前の手(無ければ「取り消すものが無い」)になる。`a.md`・`b.md` は書かない。
+- Acceptance:
+  - Given: 保存を取り消したあと、外で `a.md` を直した
+  - When: Ctrl+R
+  - Then: `a.md` を書かずに断り、`a.md` が外で変わったと知らせる。
+- Needs: utest
+
+#### 保存の取り消しとやり直しで書くときも、保存と同じ書き方(write-back.atomic-replace-temp・write-back.atomic-replace-symlink・write-back.atomic-replace-mode・write-back.keep-created)と、書く直前の再検査を守らなければならない
+`req~write-back.undo-save-safe-write~1` P0
+- Rationale: 取り消しで書くのも人のノートへの書き込みなので、途中で止まってもファイルを壊さず、リンクと権限を変えないため
+- Acceptance:
+  - Given: シンボリックリンク `link.md`(先は `real.md`。権限は 640)の status を直して保存した
+  - When: `u`
+  - Then: `link.md` はリンクのまま、`real.md` が保存の前と同じバイトで、権限は 640 のまま。
+- Acceptance:
+  - Given: 書き込みの権限を外した(`chmod 444`)ノートの保存
+  - When: `u`
+  - Then: 書かずに断って理由を知らせ、ファイルはそのまま。
+- Needs: utest
+
+#### 保存を取り消したとき・やり直したときは、戻した(書き直した)ファイルの数と名前を知らせるべき
+`req~write-back.undo-save-message~1` P1
+- Rationale: `u` が保存の取り消しになったことと、ファイルが書き換わったことを、人が見て分かるようにするため
+- Acceptance:
+  - Given: `a.md` と `b.md` を保存した
+  - When: `u`
+  - Then: メッセージ行に、保存を取り消して2ファイルを戻したことと、`a.md`・`b.md` の名前が出る。
+- Needs: stest
+
+#### 保存の取り消しとやり直しで書いたノートも、保存で書いたノートと同じに `[git]` の設定(write-back.git-add など)で git に渡すべき
+`req~write-back.undo-save-git~1` P1
+- Rationale: 保存を git に渡す設定では、取り消しで戻した内容も記録に残らないと、リポとノートがずれるため
+- Acceptance:
+  - Given: `[git] auto = "commit"` で `a.md` を保存した(コミットが1つできた)
+  - When: `u`
+  - Then: 戻した `a.md` だけのコミットがもう1つでき、作業ツリーの `a.md` は保存の前の内容。
+- Needs: utest
+
+#### 保存の取り消しは、開いているあいだにした保存だけでよい(閉じると積みは消える)
+`req~write-back.undo-save-session~1` P1
+- Rationale: 閉じたあとのファイルは、ほかの道具や人が直しているかもしれず、戻す元の内容を持ち続ける置き場も要るため。閉じたあとに戻すのは git や同期の道具の役目にする
+- Acceptance:
+  - Given: 保存して閉じ、同じ表を開き直した
+  - When: `u`
+  - Then: 「取り消すものが無い」と知らせ、ファイルは変わらない。
+- Needs: utest
+
 ## 未確定事項
 
 ### 画面を出さないコマンド(`--new-note`・`--apply --yes`)で書いたノートも、`[git]` の設定で git に渡すか
@@ -763,3 +875,8 @@ mdgrid は、直した値をすぐには書かない。ためておき、保存�
 `tbd~write-back.git-push-at-quit`
 - Decider: 人
 - Provisional: 今は無い(`when` は add・commit・push の全部に同じに効く)
+
+### 保存の取り消しで書く前に、戻す差分を見せて確かめるか
+`tbd~write-back.undo-save-confirm`
+- Decider: 人
+- Provisional: 確かめずにすぐ戻す(ノートの作成の取り消しと同じ。やり直しで書き直せ、外の変更があれば断る)
