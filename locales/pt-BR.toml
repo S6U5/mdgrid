@@ -1069,6 +1069,18 @@ NoteGuideField = "campo {1}/{2} de {0} (vazio não grava nada)"
 NothingToSave = "nenhuma alteração para salvar"
 NothingToUndo = "nada para desfazer"
 NothingToRedo = "nada para refazer"
+## write-back.undo-save: {0} は戻したファイルの数、{1} はファイルを `, ` でつないだもの。
+UndoSaveDone = "salvamento desfeito: {0} arquivos restaurados ({1})"
+## `UndoSaveDone` の英語の単数(数が 1 のとき。`Msg::fill` が選ぶ)。
+UndoSaveDoneOne = "salvamento desfeito: {0} arquivo restaurado ({1})"
+RedoSaveDone = "salvamento refeito: {0} arquivos reescritos ({1})"
+## `RedoSaveDone` の英語の単数(数が 1 のとき。`Msg::fill` が選ぶ)。
+RedoSaveDoneOne = "salvamento refeito: {0} arquivo reescrito ({1})"
+## {0} は外で変わったファイルを `, ` でつないだもの。
+UndoSaveChanged = "salvamento não desfeito: alterado fora ({0})"
+RedoSaveChanged = "salvamento não refeito: alterado fora ({0})"
+UndoSaveFailed = "não foi possível desfazer o salvamento: {0}"
+RedoSaveFailed = "não foi possível refazer o salvamento: {0}"
 LoadAlreadyDone = "o carregamento já terminou"
 LoadStopped = "carregamento interrompido ({0} lidas)"
 
@@ -1907,6 +1919,21 @@ TreeNotSet = "esta tabela não tem configuração de árvore (escreva tree = { p
 TreeNoUrl = "esta linha não tem URL http ou https"
 TreeShowInTable = "Mostrar esta linha na tabela"
 TreeRowHidden = "a linha não aparece na tabela (num grupo recolhido ou fora do filtro)"
+KeyTreeMoveRow = "Mover a linha para outra pasta"
+TreeMoveTo = "Mover para"
+## {0} is the note name.
+TreeMovePick = "Escolha a pasta para onde mover {0} e pressione Enter (Esc cancela)"
+## {0} is the note name, {1} the folder path.
+TreeMoved = "{0} movida para {1} (gravado ao salvar)"
+TreeMoveSame = "a linha já está nesta pasta"
+TreeMoveToNone = "não é possível mover para (nenhuma) (esvazie a coluna de hierarquia na tabela)"
+TreeMoveCancelled = "movimento cancelado"
+TreeNoOrder = "para reordenar, adicione order = \"<coluna>\" a tree no marcador do espaço de trabalho"
+TreeReorderEdge = "não é possível mover mais nesta direção"
+## {0} is the note name, {1} the order column.
+TreeReordered = "{0} movida e {1} desta pasta renumerada de 10 em 10 (gravado ao salvar)"
+## {0} is the column.
+TreeListColumn = "{0} é uma coluna de lista, então a tela de árvore não a grava"
 ## {0} is the URL.
 UrlOpening = "abrindo {0}"
 ## {0} is the URL, {1} the reason.

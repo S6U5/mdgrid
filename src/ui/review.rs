@@ -5,7 +5,7 @@ use super::diff::{diff, DiffLine};
 use super::keymap::{Action, Mode};
 use super::view::{footer, message};
 use super::width::{fit, sanitize, Align};
-use mdgrid::changes::Outcome;
+use mdgrid::changes::{Outcome, SaveUndo};
 use mdgrid::i18n::Msg;
 use mdgrid::source::{content_hash, RowId, Source};
 use ratatui::style::{Color, Modifier, Style};
@@ -343,6 +343,85 @@ impl App {
                 self.report(results, true);
             }
         }
+    }
+}
+
+impl App {
+    /// write-back.undo-save・write-back.redo-save: 一番新しい手(`redo` なら次にやり直す手)が保存の手なら、それを
+    /// 取り消す(やり直す)。保存の手でなければ false(呼び手がほかの手を戻す)。
+    pub(crate) fn undo_save(&mut self, redo: bool) -> bool {
+        if !self.changes.save_on_top(redo) {
+            return false;
+        }
+        let res = {
+            let (changes, mut src) = self.save_parts();
+            if redo {
+                changes.redo_save(&mut src)
+            } else {
+                changes.undo_save(&mut src)
+            }
+        };
+        let Some(res) = res else {
+            return false;
+        };
+        let label = |app: &mut App, units: &[RowId]| -> Vec<(String, std::path::PathBuf)> {
+            let (_, src) = app.save_parts();
+            units
+                .iter()
+                .map(|u| (src.label(u), src.locate(u).0))
+                .collect()
+        };
+        match res {
+            SaveUndo::Done(units, rows) => {
+                let places = label(self, &units);
+                let names: Vec<&str> = places.iter().map(|(l, _)| l.as_str()).collect();
+                let msg = if redo {
+                    Msg::RedoSaveDone
+                } else {
+                    Msg::UndoSaveDone
+                }
+                .fill(&[&places.len(), &names.join(", ")]);
+                // 保存と同じ後始末(REL-1・notice.refresh・notify.while-open・write-back.undo-save-git)。
+                self.links.invalidate();
+                self.notice.dirty = true;
+                self.notify.want = true;
+                for (_, file) in places {
+                    self.git_note(file);
+                }
+                let before = self.changes.rows();
+                self.keep_in_place(before);
+                self.refresh();
+                self.message = Some(msg);
+                self.git_after_write();
+                self.stack_after_save(&rows);
+            }
+            SaveUndo::Changed(units) => {
+                let places = label(self, &units);
+                let names: Vec<&str> = places.iter().map(|(l, _)| l.as_str()).collect();
+                self.message = Some(
+                    if redo {
+                        Msg::RedoSaveChanged
+                    } else {
+                        Msg::UndoSaveChanged
+                    }
+                    .fill(&[&names.join(", ")]),
+                );
+            }
+            SaveUndo::Failed(unit, e) => {
+                let place = label(self, std::slice::from_ref(&unit));
+                let name = place.first().map(|(l, _)| l.clone()).unwrap_or_default();
+                let why = format!("{name}: {}", save_error_text(&e));
+                self.message = Some(
+                    if redo {
+                        Msg::RedoSaveFailed
+                    } else {
+                        Msg::UndoSaveFailed
+                    }
+                    .fill(&[&why]),
+                );
+            }
+        }
+        true
     }
 }
 

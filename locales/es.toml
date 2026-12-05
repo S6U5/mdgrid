@@ -1069,6 +1069,18 @@ NoteGuideField = "campo {1}/{2} de {0} (vacío no escribe nada)"
 NothingToSave = "no hay cambios que guardar"
 NothingToUndo = "nada que deshacer"
 NothingToRedo = "nada que rehacer"
+## write-back.undo-save: {0} は戻したファイルの数、{1} はファイルを `, ` でつないだもの。
+UndoSaveDone = "guardado deshecho: {0} archivos restaurados ({1})"
+## `UndoSaveDone` の英語の単数(数が 1 のとき。`Msg::fill` が選ぶ)。
+UndoSaveDoneOne = "guardado deshecho: {0} archivo restaurado ({1})"
+RedoSaveDone = "guardado rehecho: {0} archivos reescritos ({1})"
+## `RedoSaveDone` の英語の単数(数が 1 のとき。`Msg::fill` が選ぶ)。
+RedoSaveDoneOne = "guardado rehecho: {0} archivo reescrito ({1})"
+## {0} は外で変わったファイルを `, ` でつないだもの。
+UndoSaveChanged = "no se deshizo el guardado: cambiado fuera ({0})"
+RedoSaveChanged = "no se rehízo el guardado: cambiado fuera ({0})"
+UndoSaveFailed = "no se pudo deshacer el guardado: {0}"
+RedoSaveFailed = "no se pudo rehacer el guardado: {0}"
 LoadAlreadyDone = "la carga ya terminó"
 LoadStopped = "carga detenida ({0} leídas)"
 
@@ -1907,6 +1919,21 @@ TreeNotSet = "esta tabla no tiene ajuste de árbol (escriba tree = { path = \"<c
 TreeNoUrl = "esta fila no tiene una URL http o https"
 TreeShowInTable = "Mostrar esta fila en la tabla"
 TreeRowHidden = "la fila no se muestra en la tabla (está en un grupo plegado o filtrada)"
+KeyTreeMoveRow = "Mover la fila a otra carpeta"
+TreeMoveTo = "Mover a"
+## {0} is the note name.
+TreeMovePick = "Elige la carpeta a la que mover {0} y pulsa Enter (Esc para cancelar)"
+## {0} is the note name, {1} the folder path.
+TreeMoved = "{0} movida a {1} (se escribe al guardar)"
+TreeMoveSame = "la fila ya está en esta carpeta"
+TreeMoveToNone = "no se puede mover a (ninguna) (vacía la columna de jerarquía en la tabla)"
+TreeMoveCancelled = "movimiento cancelado"
+TreeNoOrder = "para reordenar, añade order = \"<columna>\" a tree en la marca del espacio de trabajo"
+TreeReorderEdge = "no se puede mover más en esta dirección"
+## {0} is the note name, {1} the order column.
+TreeReordered = "{0} movida y {1} de esta carpeta renumerada de 10 en 10 (se escribe al guardar)"
+## {0} is the column.
+TreeListColumn = "{0} es una columna de lista, así que la vista de árbol no la escribe"
 ## {0} is the URL.
 UrlOpening = "abriendo {0}"
 ## {0} is the URL, {1} the reason.

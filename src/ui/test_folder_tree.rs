@@ -4,7 +4,7 @@ use super::app::{App, ColorMode};
 use super::external::OpenLog;
 use super::keymap::{Action, Mode};
 use super::startup::Startup;
-use super::test_screen::{ch, press, text, Tmp};
+use super::test_screen::{ch, ctrl, press, read, text, Tmp};
 use super::width::width;
 use mdgrid::config::Config;
 use mdgrid::source::markdown::Markdown;
@@ -590,5 +590,224 @@ fn test_tr_5_open_url_refuses_disguised() {
             "https://web.archive.org/web/2026/https://example.com".to_string(),
             "https://example.run".to_string(),
         ]
+    );
+}
+
+// ---- 行を別のフォルダへ移す・並べ替える(tree.move-row-*・tree.reorder-*) ----
+
+/// フォルダの欄で ↑ を押して `name` のフォルダを選ぶ。
+fn goto_folder_up(a: &mut App, name: &str) {
+    for _ in 0..20 {
+        if sel_folder(a) == name {
+            return;
+        }
+        press(a, KeyCode::Up);
+    }
+    panic!("フォルダ {name} が選べない");
+}
+
+/// 右の欄で選んでいる行のノートの名前。
+fn sel_row(a: &App) -> String {
+    let ft = a.folder_tree.as_ref().unwrap();
+    lab(a, ft.row().unwrap())
+}
+
+/// 木の画面を開いて、フォルダ `folder` の右の欄の行 `row` を選ぶ。
+fn open_at(a: &mut App, folder: &str, row: &str) {
+    ch(a, 'T');
+    assert_eq!(a.mode, Mode::Tree, "{:?}", a.message);
+    a.folder_tree.as_mut().unwrap().focus = super::folder_tree::Pane::Folders;
+    goto_folder(a, folder);
+    press(a, KeyCode::Tab);
+    for _ in 0..10 {
+        if sel_row(a) == row {
+            return;
+        }
+        press(a, KeyCode::Down);
+    }
+    panic!("行 {row} が選べない");
+}
+
+#[test]
+fn test_tree_move_row_to_picked_folder() {
+    // [utest -> req~tree.move-row-pick~1] folder が other の行(delta)で m → 左で Web を選んで Enter → delta が Web の行として出て、選んだまま。
+    // [utest -> req~tree.move-row-pending~1] その行の folder を `bar > 開発 > Web` に書き換える変更が1つたまり、ノートはまだ書かない。
+    let (t, mut a) = boot("trmove");
+    open_at(&mut a, "other", "delta");
+    ch(&mut a, 'm');
+    assert_eq!(a.mode, Mode::Tree);
+    let s = screen(&a);
+    assert!(
+        s.contains("移す先: delta"),
+        "左の欄の題で移す行を示す:\n{s}"
+    );
+    assert!(
+        a.message.as_deref().unwrap_or("").contains("Enter"),
+        "移す先を選ぶ案内: {:?}",
+        a.message
+    );
+    goto_folder_up(&mut a, "Web");
+    // 移す先を選んでいる間も案内を出し直す。
+    assert!(
+        a.message.as_deref().unwrap_or("").contains("delta"),
+        "{:?}",
+        a.message
+    );
+    press(&mut a, KeyCode::Enter);
+    assert_eq!(a.mode, Mode::Tree, "{:?}", a.message);
+    assert_eq!(sel_folder(&a), "Web", "{:?}", a.message);
+    let names = right_names(&a);
+    assert!(names.contains(&"delta".to_string()), "{names:?}");
+    assert!(names.contains(&"gamma".to_string()), "{names:?}");
+    assert_eq!(sel_row(&a), "delta");
+    assert_eq!(a.changes.count(), 1);
+    assert_eq!(
+        a.plain(
+            &a.rows[a.rows.iter().position(|r| lab(&a, r) == "delta").unwrap()],
+            "folder"
+        ),
+        "bar > 開発 > Web"
+    );
+    assert_eq!(read(&t, "delta.md"), NOTES[3].1, "ノートはまだ書かない");
+    // other は行が無くなって消え、Web の数は 2、bar は 4。
+    let s = screen(&a);
+    assert!(!s.contains("other"), "{s}");
+    assert!(
+        a.message
+            .as_deref()
+            .unwrap_or("")
+            .contains("bar > 開発 > Web"),
+        "{:?}",
+        a.message
+    );
+}
+
+#[test]
+fn test_tree_move_row_save_shows_diff_then_writes() {
+    // [utest -> req~tree.move-row-pending~1] 移したあと Ctrl+s → 表に戻って保存の確かめ(差分)。確定で folder を書く。u で取り消せる。
+    let (t, mut a) = boot("trmovesave");
+    open_at(&mut a, "other", "delta");
+    ch(&mut a, 'm');
+    goto_folder_up(&mut a, "Web");
+    press(&mut a, KeyCode::Enter);
+    assert_eq!(a.changes.count(), 1);
+    // 取り消しとやり直し(木の画面のまま)。
+    ch(&mut a, 'u');
+    assert_eq!(a.mode, Mode::Tree);
+    assert_eq!(a.changes.count(), 0);
+    ch(&mut a, 'U');
+    assert_eq!(a.changes.count(), 1);
+    ctrl(&mut a, 's');
+    assert_eq!(a.mode, Mode::Confirm, "{:?}", a.message);
+    let s = screen(&a);
+    assert!(s.contains("-folder: other"), "{s}");
+    assert!(s.contains("+folder: bar > 開発 > Web"), "{s}");
+    assert_eq!(read(&t, "delta.md"), NOTES[3].1, "確定までは書かない");
+    press(&mut a, KeyCode::Enter);
+    assert!(
+        read(&t, "delta.md").contains("folder: bar > 開発 > Web\n"),
+        "{}",
+        read(&t, "delta.md")
+    );
+    assert_eq!(a.changes.count(), 0);
+}
+
+#[test]
+fn test_tree_move_row_cancel_same_and_none() {
+    // [utest -> req~tree.move-row-pick~1] Esc で移すのをやめる(木の画面のまま、変更なし)。同じフォルダと (なし) へは移さず理由を出す(tbd~tree.move-to-none)。
+    let (_t, mut a) = boot("trmovecancel");
+    open_at(&mut a, "開発", "alpha");
+    ch(&mut a, 'm');
+    press(&mut a, KeyCode::Esc);
+    assert_eq!(a.mode, Mode::Tree, "Esc は木を閉じずに移すのをやめる");
+    assert!(a.folder_tree.as_ref().unwrap().moving.is_none());
+    assert_eq!(a.changes.count(), 0);
+    assert!(!screen(&a).contains("移す先"));
+    // 同じフォルダ。
+    press(&mut a, KeyCode::Tab);
+    ch(&mut a, 'm');
+    press(&mut a, KeyCode::Enter);
+    assert_eq!(a.changes.count(), 0);
+    assert!(
+        a.message.as_deref().unwrap_or("").contains("同じフォルダ"),
+        "{:?}",
+        a.message
+    );
+    // (なし)。
+    press(&mut a, KeyCode::Tab);
+    ch(&mut a, 'm');
+    goto_folder(&mut a, "(なし)");
+    press(&mut a, KeyCode::Enter);
+    assert_eq!(a.changes.count(), 0);
+    assert!(
+        a.message.as_deref().unwrap_or("").contains("(なし)"),
+        "{:?}",
+        a.message
+    );
+}
+
+/// 並べ替えの例: フォルダ x の直下に a(10)・b(20)・c(30)。
+const ORDERED: &[(&str, &str)] = &[
+    ("a.md", "---\nfolder: x\norder: 10\n---\n"),
+    ("b.md", "---\nfolder: x\norder: 20\n---\n"),
+    ("c.md", "---\nfolder: x\norder: 30\n---\n"),
+];
+
+#[test]
+fn test_tree_reorder_moves_and_renumbers() {
+    // [utest -> req~tree.reorder-move~1] x の右で3行目(c)を K で上へ → 2行目(b)と入れ替わって a・c・b。
+    // [utest -> req~tree.reorder-renumber~1] もう一度 K で c・a・b。order を 10・20・30 に振り直す変更がたまり、保存では差分を見せてから書く。
+    let (t, mut a) = boot_with("trreorder", ORDERED, TREE);
+    open_at(&mut a, "x", "c");
+    ch(&mut a, 'K');
+    assert_eq!(right_names(&a), ["a", "c", "b"], "{:?}", a.message);
+    assert_eq!(sel_row(&a), "c", "動かした行を選んだまま");
+    ch(&mut a, 'K');
+    assert_eq!(right_names(&a), ["c", "a", "b"], "{:?}", a.message);
+    let order_of = |a: &App, n: &str| {
+        let r = a.rows.iter().find(|r| lab(a, r) == n).unwrap().clone();
+        a.plain(&r, "order")
+    };
+    assert_eq!(["c", "a", "b"].map(|n| order_of(&a, n)), ["10", "20", "30"]);
+    assert_eq!(read(&t, "c.md"), ORDERED[2].1, "ノートはまだ書かない");
+    // 一番上でもう一度 K は動かさず理由を出す。
+    ch(&mut a, 'K');
+    assert_eq!(right_names(&a), ["c", "a", "b"]);
+    assert!(a.message.is_some());
+    ctrl(&mut a, 's');
+    assert_eq!(a.mode, Mode::Confirm, "{:?}", a.message);
+    let s = screen(&a);
+    assert!(s.contains("-order: 30") && s.contains("+order: 10"), "{s}");
+    press(&mut a, KeyCode::Enter);
+    assert_eq!(read(&t, "c.md"), "---\nfolder: x\norder: 10\n---\n");
+    assert_eq!(read(&t, "a.md"), "---\nfolder: x\norder: 20\n---\n");
+    assert_eq!(read(&t, "b.md"), "---\nfolder: x\norder: 30\n---\n");
+}
+
+#[test]
+fn test_tree_reorder_undo_and_down() {
+    // [utest -> req~tree.reorder-move~1] J で下へ動かし、u で1手ずつ戻る(木の画面のまま)。
+    let (_t, mut a) = boot_with("trreorderundo", ORDERED, TREE);
+    open_at(&mut a, "x", "a");
+    ch(&mut a, 'J');
+    assert_eq!(right_names(&a), ["b", "a", "c"], "{:?}", a.message);
+    assert_eq!(sel_row(&a), "a");
+    ch(&mut a, 'u');
+    assert_eq!(a.mode, Mode::Tree);
+    assert_eq!(right_names(&a), ["a", "b", "c"]);
+    assert_eq!(a.changes.count(), 0);
+}
+
+#[test]
+fn test_tree_reorder_needs_order_column() {
+    // [utest -> req~tree.reorder-renumber~1] tree に order が無ければ並べ替えず、order の書き方を出す。
+    let (_t, mut a) = boot_with("trreordernone", ORDERED, "tree = { path = \"folder\" }");
+    open_at(&mut a, "x", "b");
+    ch(&mut a, 'K');
+    assert_eq!(a.changes.count(), 0);
+    assert!(
+        a.message.as_deref().unwrap_or("").contains("order"),
+        "{:?}",
+        a.message
     );
 }

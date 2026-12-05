@@ -201,6 +201,8 @@ impl Msg {
             Msg::PickTitleBulk => Some((1, Msg::PickTitleBulkOne)),
             Msg::HighlightSame => Some((2, Msg::HighlightSameOne)),
             Msg::ReviewSaved => Some((0, Msg::ReviewSavedOne)),
+            Msg::UndoSaveDone => Some((0, Msg::UndoSaveDoneOne)),
+            Msg::RedoSaveDone => Some((0, Msg::RedoSaveDoneOne)),
             Msg::ApplyDryRun => Some((0, Msg::ApplyDryRunOne)),
             Msg::ApplyIgnored => Some((0, Msg::ApplyIgnoredOne)),
             Msg::ReviewStopped => Some((0, Msg::ReviewStoppedOne)),

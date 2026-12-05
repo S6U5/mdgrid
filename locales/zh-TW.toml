@@ -1069,6 +1069,18 @@ NoteGuideField = "{0} 的欄位 {1}/{2}（留空則不寫入）"
 NothingToSave = "沒有要儲存的變更"
 NothingToUndo = "沒有可復原的動作"
 NothingToRedo = "沒有可重做的動作"
+## write-back.undo-save: {0} は戻したファイルの数、{1} はファイルを `, ` でつないだもの。
+UndoSaveDone = "已復原儲存:還原了 {0} 個檔案({1})"
+## `UndoSaveDone` の英語の単数(数が 1 のとき。`Msg::fill` が選ぶ)。
+UndoSaveDoneOne = "已復原儲存:還原了 {0} 個檔案({1})"
+RedoSaveDone = "已重做儲存:重寫了 {0} 個檔案({1})"
+## `RedoSaveDone` の英語の単数(数が 1 のとき。`Msg::fill` が選ぶ)。
+RedoSaveDoneOne = "已重做儲存:重寫了 {0} 個檔案({1})"
+## {0} は外で変わったファイルを `, ` でつないだもの。
+UndoSaveChanged = "外部已變更,未復原儲存({0})"
+RedoSaveChanged = "外部已變更,未重做儲存({0})"
+UndoSaveFailed = "無法復原儲存:{0}"
+RedoSaveFailed = "無法重做儲存:{0}"
 LoadAlreadyDone = "已經載入完成"
 LoadStopped = "已停止載入（已讀取 {0} 筆）"
 
@@ -1907,6 +1919,21 @@ TreeNotSet = "此表格沒有樹狀設定（請在工作區標記檔的 [[table]
 TreeNoUrl = "此列沒有 http 或 https 的 URL"
 TreeShowInTable = "在表格中顯示此列"
 TreeRowHidden = "該列未顯示在表格中（在收合的群組中，或被篩選掉）"
+KeyTreeMoveRow = "將列移到另一個資料夾"
+TreeMoveTo = "移到"
+## {0} is the note name.
+TreeMovePick = "選擇要將 {0} 移到的資料夾並按 Enter（Esc 取消）"
+## {0} is the note name, {1} the folder path.
+TreeMoved = "已將 {0} 移到 {1}（儲存時寫入）"
+TreeMoveSame = "該列已在此資料夾中"
+TreeMoveToNone = "不能移到（無）（要清空層級欄，請在表格中刪除）"
+TreeMoveCancelled = "已取消移動"
+TreeNoOrder = "要重新排序，請在工作區標記的 tree 中寫 order = \"<欄>\""
+TreeReorderEdge = "不能再往這個方向移動"
+## {0} is the note name, {1} the order column.
+TreeReordered = "已移動 {0}，並將此資料夾的 {1} 以 10 的間隔重新編號（儲存時寫入）"
+## {0} is the column.
+TreeListColumn = "{0} 是清單欄，樹狀畫面不寫入它"
 ## {0} is the URL.
 UrlOpening = "正在開啟 {0}"
 ## {0} is the URL, {1} the reason.

@@ -8,6 +8,11 @@ use ratatui::style::Color;
 use ratatui::Terminal;
 use std::path::{Path, PathBuf};
 
+// write-back.undo-save-*: 保存したあとの取り消しの試験。新しい P0 の試験を実装の前の版でも走らせる(f2p-run)ため、
+// 前からあるこのファイルから読む。
+#[path = "test_undo_save.rs"]
+mod undo_save;
+
 // ---- 材料 ----
 
 /// 一時フォルダ。ノートは `<一時>/notes` に置く(ヘッダーのフォルダの名前を固定にする)。

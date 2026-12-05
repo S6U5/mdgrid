@@ -2,7 +2,9 @@
 //! 核なので `Source` だけを通す(SC-14)。形は docs/design.md。
 
 use crate::i18n::Msg;
-use crate::source::{Edit, EditError, NewValue, RowId, SaveError, Source, Stamp, Value};
+use crate::source::{
+    content_hash, Edit, EditError, NewValue, RowId, SaveError, Source, Stamp, Value,
+};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// 直せなかった行と理由(表示用の短い日本語)。
@@ -38,6 +40,9 @@ pub enum Outcome {
 /// 書く単位の中の行ごとの直し。
 type UnitEdits = Vec<(RowId, Vec<Edit>)>;
 
+/// 外の変更と合わせて書いた結果: (書いた直し, 書く直前のバイト, 新しい基準)。
+type Merged = (UnitEdits, Option<Vec<u8>>, Stamp);
+
 /// 行の状態(基準と「外で変更」の印)。ためる変更が無い行は (None, false)。
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct RowState {
@@ -70,22 +75,55 @@ struct RowChange {
     after: RowState,
 }
 
+/// 保存で書いた行の、書く直前のためた変更(write-back.undo-save-pending: 保存を取り消すと、ためる変更に戻す)。
+#[derive(Debug, Clone)]
+struct Kept {
+    row: RowId,
+    cells: BTreeMap<String, NewValue>,
+    /// 直し始めたときに読んでいた値(write-back.merge-other-keys)。
+    orig: Vec<(String, Option<Value>)>,
+}
+
+/// 保存で書いた1つの書く単位(write-back.undo-save)。`before` は書く直前のバイト、`after` は書いたバイト。
+/// どちらかが分からなければ(読めなかった・書いた直後に外で変わった)、その保存は取り消せない(断る)。
+#[derive(Debug, Clone)]
+struct Written {
+    unit: RowId,
+    rows: Vec<Kept>,
+    before: Option<Vec<u8>>,
+    after: Option<Vec<u8>>,
+}
+
 /// 取り消し・やり直しの1手(WB-10)。set・set_many・discard を同じに扱う。
+/// `saved` が空でなければ、画面での保存の1手(write-back.undo-save。cells と rows は空)。
 #[derive(Debug, Clone, Default)]
 struct Step {
     cells: Vec<CellChange>,
     rows: Vec<RowChange>,
+    saved: Vec<Written>,
 }
 
 impl Step {
     fn is_empty(&self) -> bool {
-        self.cells.is_empty() && self.rows.is_empty()
+        self.cells.is_empty() && self.rows.is_empty() && self.saved.is_empty()
     }
 
     fn drop_row(&mut self, row: &RowId) {
         self.cells.retain(|c| &c.row != row);
         self.rows.retain(|r| &r.row != row);
+        self.saved.retain(|w| !w.rows.iter().any(|k| &k.row == row));
     }
+}
+
+/// 保存の取り消し・やり直しの結果(write-back.undo-save・write-back.redo-save)。単位は書く単位。
+#[derive(Debug)]
+pub enum SaveUndo {
+    /// 全部の単位を書いた(書いた単位, その中の行)。
+    Done(Vec<RowId>, Vec<RowId>),
+    /// 外で変わった単位があったので、どれも書かずに断った(手は積みから外した。write-back.undo-save-external)。
+    Changed(Vec<RowId>),
+    /// 書けなかった(権限など)。書いた単位は元に戻してあり、手は積みに残す。戻せなかったときは手を外す。
+    Failed(RowId, SaveError),
 }
 
 /// 一緒に入れる値(cell-edit.then): 直した値の文字 → 同じ行にためる値の並び。
@@ -315,8 +353,12 @@ impl Changes {
         skips
     }
 
+    /// ためる変更の1手を取り消す。一番新しい手が保存の手なら何もせず false(`undo_save` を使う)。
     pub fn undo(&mut self) -> bool {
         self.gen += 1;
+        if self.save_on_top(false) {
+            return false;
+        }
         let Some(mut step) = self.undo.pop() else {
             return false;
         };
@@ -325,8 +367,12 @@ impl Changes {
         true
     }
 
+    /// ためる変更の1手をやり直す。次にやり直す手が保存の手なら何もせず false(`redo_save` を使う)。
     pub fn redo(&mut self) -> bool {
         self.gen += 1;
+        if self.save_on_top(true) {
+            return false;
+        }
         let Some(mut step) = self.redo.pop() else {
             return false;
         };
@@ -511,6 +557,7 @@ impl Changes {
         let units = self.units(src);
         let mut out = Vec::new();
         let mut seen = BTreeSet::new();
+        let mut written: Vec<Written> = Vec::new();
         for row in rows {
             if !self.cells.contains_key(row) && !units.iter().any(|(u, _)| u == row) {
                 continue;
@@ -548,15 +595,17 @@ impl Changes {
             if edits.is_empty() {
                 continue;
             }
+            // write-back.undo-save: 書く直前のバイト(基準と同じ中身のときだけ。違えば書かずに止まる)。
+            let before = read_unit(src, &unit, &base.hash);
             match src.save_unit(&base, &edits) {
-                Ok(_) => {
-                    self.forget_written(&edits);
+                Ok(next) => {
+                    written.push(self.forget_written(src, &unit, &edits, before, &next));
                     out.push((unit, Outcome::Saved));
                 }
                 // write-back.merge-other-keys: ためたキーに外で触れていなければ、今の内容を基準にして書き直す。
                 Err(SaveError::Changed) => match self.merge(src, unit_rows) {
-                    Some(Ok(edits)) => {
-                        self.forget_written(&edits);
+                    Some(Ok((edits, before, next))) => {
+                        written.push(self.forget_written(src, &unit, &edits, before, &next));
                         out.push((unit, Outcome::Merged));
                     }
                     None | Some(Err(SaveError::Changed)) => {
@@ -568,15 +617,56 @@ impl Changes {
                 Err(e) => out.push((unit, Outcome::Failed(e))),
             }
         }
+        // write-back.undo-save: 書いた単位を、まとめて取り消しの1手にする(新しい手なので、やり直しの積みは消える)。
+        if !written.is_empty() {
+            self.undo.push(Step {
+                saved: written,
+                ..Step::default()
+            });
+            self.clear_redo();
+        }
         out
     }
 
-    /// 書いた行の変更を消し、積みからも除く(書いたものは取り消せない)。
-    fn forget_written(&mut self, edits: &[(RowId, Vec<Edit>)]) {
+    /// 書いた行の変更を消し(積みの手には残す。保存の手を取り消すと、その前の手から戻せる)、保存の手の1単位を返す。
+    fn forget_written(
+        &mut self,
+        src: &dyn Source,
+        unit: &RowId,
+        edits: &[(RowId, Vec<Edit>)],
+        before: Option<Vec<u8>>,
+        next: &Stamp,
+    ) -> Written {
+        let mut rows = Vec::new();
         for (r, _) in edits {
-            self.cells.remove(r);
+            let cells = self.cells.remove(r).unwrap_or_default();
             self.states.remove(r);
+            let orig = cells
+                .keys()
+                .filter_map(|c| {
+                    self.orig
+                        .remove(&(r.clone(), c.clone()))
+                        .map(|v| (c.clone(), v))
+                })
+                .collect();
             self.orig.retain(|(row, _), _| row != r);
+            rows.push(Kept {
+                row: r.clone(),
+                cells,
+                orig,
+            });
+        }
+        Written {
+            unit: unit.clone(),
+            rows,
+            before,
+            after: read_unit(src, unit, &next.hash),
+        }
+    }
+
+    /// 書いた行を、積みの全部の手から除く(保存の手を取り消せなくなったとき。前の手はもう当てられない)。
+    fn drop_rows_everywhere(&mut self, rows: &[RowId]) {
+        for r in rows {
             for s in self.undo.iter_mut().chain(self.redo.iter_mut()) {
                 s.drop_row(r);
             }
@@ -585,14 +675,160 @@ impl Changes {
         self.redo.retain(|s| !s.is_empty());
     }
 
+    /// 一番新しい手(`redo` なら次にやり直す手)が保存の手か(write-back.undo-save-order)。
+    pub fn save_on_top(&self, redo: bool) -> bool {
+        let stack = if redo { &self.redo } else { &self.undo };
+        stack.last().is_some_and(|s| !s.saved.is_empty())
+    }
+
+    /// write-back.undo-save: 一番新しい保存の手を取り消す。書いた単位を全部、書く直前のバイトに戻し、書いた変更を
+    /// ためる変更に戻す(write-back.undo-save-pending)。どれかの単位が書いたあとに変わっていれば、どれも書かずに
+    /// 断り、手を外す(write-back.undo-save-external)。保存の手でなければ None。
+    pub fn undo_save(&mut self, src: &mut dyn Source) -> Option<SaveUndo> {
+        self.gen += 1;
+        if !self.save_on_top(false) {
+            return None;
+        }
+        let step = self.undo.pop()?;
+        Some(self.swap_save(src, step, false))
+    }
+
+    /// write-back.redo-save: 取り消した保存の手をやり直す。書いた単位を全部、保存したときのバイトに書き直し、
+    /// その変更をためる変更から外す。保存の手でなければ None。
+    pub fn redo_save(&mut self, src: &mut dyn Source) -> Option<SaveUndo> {
+        self.gen += 1;
+        if !self.save_on_top(true) {
+            return None;
+        }
+        let step = self.redo.pop()?;
+        Some(self.swap_save(src, step, true))
+    }
+
+    /// 保存の手を当てる(`forward` = やり直し: before → after。取り消し: after → before)。
+    fn swap_save(&mut self, src: &mut dyn Source, step: Step, forward: bool) -> SaveUndo {
+        let rows: Vec<RowId> = step
+            .saved
+            .iter()
+            .flat_map(|w| w.rows.iter().map(|k| k.row.clone()))
+            .collect();
+        let pick = |w| pick_bytes(w, forward);
+        // 外で変わった単位(と、戻す元が分からない単位)。今のディスクが、最後に書いた内容のときだけ書く。
+        let changed: Vec<RowId> = step
+            .saved
+            .iter()
+            .filter(|w| match pick(w) {
+                Some((from, _)) => read_unit(src, &w.unit, &content_hash(from)).is_none(),
+                None => true,
+            })
+            .map(|w| w.unit.clone())
+            .collect();
+        // 書いた行のためる変更が、思っている形でなければ(ふつうは無い)、上書きしないよう断る。取り消しでは
+        // ためる変更が無いはずで、やり直しでは取り消したときに戻したままのはず。
+        let busy = step.saved.iter().flat_map(|w| &w.rows).any(|k| {
+            let now = self.cells.get(&k.row);
+            if forward {
+                now != Some(&k.cells) && !(k.cells.is_empty() && now.is_none())
+            } else {
+                now.is_some()
+            }
+        });
+        if !changed.is_empty() || busy {
+            // やり直しで断ったときは、取り消したあとのためる変更をそのまま残す(やり直しの手だけ外す)。
+            if !forward {
+                self.drop_rows_everywhere(&rows);
+            }
+            let changed = if changed.is_empty() {
+                step.saved.iter().map(|w| w.unit.clone()).collect()
+            } else {
+                changed
+            };
+            return SaveUndo::Changed(changed);
+        }
+        let mut done: Vec<(&Written, Stamp)> = Vec::new();
+        for w in &step.saved {
+            let Some((from, to)) = pick(w) else { continue };
+            match src.replace_unit(&w.unit, &content_hash(from), to) {
+                Ok(st) => done.push((w, st)),
+                Err(e) => {
+                    // 書いた単位を元に戻す。戻せなければ手を外す(どこまで書いたかが分からない)。
+                    let mut back = true;
+                    for (d, _) in done.iter().rev() {
+                        if let Some((from, to)) = pick(d) {
+                            back &= src.replace_unit(&d.unit, &content_hash(to), from).is_ok();
+                        }
+                    }
+                    if back {
+                        if forward {
+                            self.redo.push(step.clone());
+                        } else {
+                            self.undo.push(step.clone());
+                        }
+                    } else if !forward {
+                        self.drop_rows_everywhere(&rows);
+                    }
+                    return SaveUndo::Failed(w.unit.clone(), e);
+                }
+            }
+        }
+        for (w, st) in &done {
+            for k in &w.rows {
+                if forward {
+                    self.cells.remove(&k.row);
+                    self.states.remove(&k.row);
+                    self.orig.retain(|(row, _), _| row != &k.row);
+                } else {
+                    if !k.cells.is_empty() {
+                        self.cells.insert(k.row.clone(), k.cells.clone());
+                        let base = src.stamp(&k.row).unwrap_or(*st);
+                        self.states.insert(
+                            k.row.clone(),
+                            RowState {
+                                base: Some(base),
+                                external: false,
+                            },
+                        );
+                    }
+                    for (c, v) in &k.orig {
+                        self.orig.insert((k.row.clone(), c.clone()), v.clone());
+                    }
+                }
+            }
+            self.restamp(&w.rows, st);
+        }
+        let units = done.iter().map(|(w, _)| w.unit.clone()).collect();
+        if forward {
+            self.undo.push(step);
+        } else {
+            self.redo.push(step);
+        }
+        SaveUndo::Done(units, rows)
+    }
+
+    /// 書いたあと、積みの手の記録の基準のうち、書いた中身と同じハッシュのものを新しい基準にする
+    /// (同じ中身を書き直すと更新時刻だけが変わり、外の変更と誤らないように。write-back.new-baseline-after-write)。
+    fn restamp(&mut self, rows: &[Kept], st: &Stamp) {
+        let fix = |b: &mut Option<Stamp>| {
+            if b.is_some_and(|b| b.hash == st.hash) {
+                *b = Some(*st);
+            }
+        };
+        for k in rows {
+            if let Some(s) = self.states.get_mut(&k.row) {
+                fix(&mut s.base);
+            }
+            for step in self.undo.iter_mut().chain(self.redo.iter_mut()) {
+                for r in step.rows.iter_mut().filter(|r| r.row == k.row) {
+                    fix(&mut r.before.base);
+                    fix(&mut r.after.base);
+                }
+            }
+        }
+    }
+
     /// write-back.merge-other-keys: 外で変わった書く単位を読み直し、どの行もまだあり、ためたどのセルも今の値が直し始めたときの
     /// 値と同じ(外の変更が別のキーだけ)なら、今の内容を基準にして書く。書いたら Some(Ok(書いた直し))。合わせられなければ None
     /// (基準と印は呼ぶ側が止まったときと同じに扱う)。読み直したあとに書く前にまた変われば Some(Err(Changed))。
-    fn merge(
-        &mut self,
-        src: &mut dyn Source,
-        rows: &[RowId],
-    ) -> Option<Result<UnitEdits, SaveError>> {
+    fn merge(&mut self, src: &mut dyn Source, rows: &[RowId]) -> Option<Result<Merged, SaveError>> {
         let cols: Vec<(RowId, String)> = rows
             .iter()
             .flat_map(|r| {
@@ -624,7 +860,11 @@ impl Changes {
             }
         }
         let edits = self.unit_edits(src, rows);
-        Some(src.save_unit(&stamp, &edits).map(|_| edits))
+        let before = read_unit(src, &src.unit(&rows[0]), &stamp.hash);
+        Some(
+            src.save_unit(&stamp, &edits)
+                .map(|next| (edits, before, next)),
+        )
     }
 
     /// 読み込み口が自分で書いた(ためた値に触れない書き込み。SC-17 の行を足す)あと、`old` を基準にしていた行の基準を
@@ -858,7 +1098,11 @@ impl Changes {
             self.put_state(&row, after);
             rows.push(RowChange { row, before, after });
         }
-        self.undo.push(Step { cells, rows });
+        self.undo.push(Step {
+            cells,
+            rows,
+            saved: Vec::new(),
+        });
         if clear_redo {
             self.clear_redo();
         }
@@ -959,6 +1203,23 @@ impl Changes {
             })
             .unwrap_or_default()
     }
+}
+
+/// 保存の手の単位の (今あるはずのバイト, 書くバイト)。`forward` = やり直し。どちらかが分からなければ None。
+fn pick_bytes(w: &Written, forward: bool) -> Option<(&Vec<u8>, &Vec<u8>)> {
+    let (from, to) = if forward {
+        (&w.before, &w.after)
+    } else {
+        (&w.after, &w.before)
+    };
+    from.as_ref().zip(to.as_ref())
+}
+
+/// 書く単位の今のディスクのバイト。中身のハッシュが `hash` のときだけ(違えば・読めなければ None)。
+fn read_unit(src: &dyn Source, unit: &RowId, hash: &[u8; 32]) -> Option<Vec<u8>> {
+    src.unit_bytes(unit)
+        .ok()
+        .filter(|b| &content_hash(b) == hash)
 }
 
 /// ためる値と読んだ値が同じか(WB-17)。型を見て比べる: Null と Null、Str・Date と Str は完全一致、

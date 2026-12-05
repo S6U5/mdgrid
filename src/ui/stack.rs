@@ -1195,6 +1195,18 @@ impl Source for AllSources<'_> {
     fn preview(&self, row: &RowId, edits: &[Edit]) -> Result<(Vec<u8>, Vec<u8>), EditError> {
         self.list[self.owner(row)].preview(row, edits)
     }
+    fn unit_bytes(&self, unit: &RowId) -> std::io::Result<Vec<u8>> {
+        self.list[self.owner(unit)].unit_bytes(unit)
+    }
+    fn replace_unit(
+        &mut self,
+        unit: &RowId,
+        expect: &[u8; 32],
+        bytes: &[u8],
+    ) -> Result<Stamp, SaveError> {
+        let i = self.owner(unit);
+        self.list[i].replace_unit(unit, expect, bytes)
+    }
     fn save(&mut self, row: &RowId, base: &Stamp, edits: &[Edit]) -> Result<Stamp, SaveError> {
         let i = self.owner(row);
         self.list[i].save(row, base, edits)

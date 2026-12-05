@@ -14,7 +14,7 @@ Tasks. One note per task, with status tabs (Open, Overdue, Doing, Waiting, Done)
 
 ![The tree screen](images/tree.svg)
 
-Bookmarks. One note per bookmark, with its place written as `folder: bar > Dev > Web`; `T` shows them as a folder tree, and `o` on the tree screen opens the URL in your browser. In the table, `O` does the same. With the mouse, click a URL cell to select it and click it again to open it; a URL cut short with `…` by the column width still opens in full.
+Bookmarks. One note per bookmark, with its place written as `folder: bar > Dev > Web`; `T` shows them as a folder tree, and `o` on the tree screen opens the URL in your browser. On the tree screen you can also move a bookmark to another folder with `m` and reorder with `K` and `J`; saving writes the new `folder` and `order` values. In the table, `O` does the same. With the mouse, click a URL cell to select it and click it again to open it; a URL cut short with `…` by the column width still opens in full.
 
 ![The reading starter](images/starter-reading.svg)
 
@@ -41,6 +41,14 @@ People and meetings. Two linked tables, people (role, organization, contact) and
 Edits are held as pending changes until `Ctrl+S`, which shows a diff per file before writing. Only the lines with changed values are written; other keys, their order, comments and the body stay byte for byte.
 
 [Edit values and save](tasks.md#edit-values-and-save), [Write-back safety](../../safety.md)
+
+## Undo a save
+
+![After undoing a save](images/save-undo.svg)
+
+Spotted a mistake right after saving? Press `u`. Every file that save wrote goes back to its bytes from before the save, and your edits stay in the table as unsaved changes, so you can fix one value and press `Ctrl+S` again, or keep pressing `u` to take the edits back too. `Ctrl+R` writes the saved content again. If your editor or a sync tool wrote one of those files after the save, mdgrid leaves every file as it is and tells you which one changed. Only saves made since you opened the table can be undone.
+
+[Edit values and save](tasks.md#edit-values-and-save)
 
 ## Edit many rows at once
 

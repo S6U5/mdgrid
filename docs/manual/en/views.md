@@ -32,7 +32,7 @@ Rows gather under heading rows, one per value of a column. `Enter` on a heading 
 
 ![The tree screen](images/tree.svg)
 
-Write `tree = { path = "folder" }` on the table in the workspace file (`.mdgrid/workspace.toml`), and `T` turns the paths in that column (`bar > Dev > Web`) into a folder tree: the tree with counts on the left, the notes of the selected folder on the right. Click a row on the right again to go to it in the table; click the URL of the selected row again to open it in your browser. Good for bookmarks and reference material; the built-in bookmarks starter is set up this way. The tree screen is there from 0.4.0.
+Write `tree = { path = "folder" }` on the table in the workspace file (`.mdgrid/workspace.toml`), and `T` turns the paths in that column (`bar > Dev > Web`) into a folder tree: the tree with counts on the left, the notes of the selected folder on the right. Click a row on the right again to go to it in the table; click the URL of the selected row again to open it in your browser. Press `m` on a row on the right, pick the destination folder on the left and press `Enter`: the row's `folder` is rewritten to that path. `K` and `J` move a row up and down, and the `order` column of that folder (the one named by `order = "order"` in `tree`) is renumbered 10, 20, 30 in the new order. Both pile up as unsaved changes just like editing a cell: `u` undoes them, and `Ctrl+s` shows the diff before writing. Good for bookmarks and reference material; the built-in bookmarks starter is set up this way. The tree screen is there from 0.4.0.
 
 [The `tree` setting](../../config.md), [Create a ledger from a starter](tasks.md#create-a-ledger-from-a-starter)
 

@@ -1068,6 +1068,18 @@ NoteGuideField = "{0} の項目 {1}/{2}(空なら書かない)"
 NothingToSave = "保存する変更が無い"
 NothingToUndo = "取り消す変更が無い"
 NothingToRedo = "やり直す変更が無い"
+## write-back.undo-save: {0} は戻したファイルの数、{1} はファイルを `, ` でつないだもの。
+UndoSaveDone = "保存を取り消した: {0}件を保存の前に戻した({1})"
+## `UndoSaveDone` の英語の単数(数が 1 のとき。`Msg::fill` が選ぶ)。
+UndoSaveDoneOne = "保存を取り消した: {0}件を保存の前に戻した({1})"
+RedoSaveDone = "保存をやり直した: {0}件を書き直した({1})"
+## `RedoSaveDone` の英語の単数(数が 1 のとき。`Msg::fill` が選ぶ)。
+RedoSaveDoneOne = "保存をやり直した: {0}件を書き直した({1})"
+## {0} は外で変わったファイルを `, ` でつないだもの。
+UndoSaveChanged = "外で変わったので保存を取り消さなかった({0})"
+RedoSaveChanged = "外で変わったので保存をやり直さなかった({0})"
+UndoSaveFailed = "保存を取り消せなかった: {0}"
+RedoSaveFailed = "保存をやり直せなかった: {0}"
 LoadAlreadyDone = "読み込みは終わっている"
 LoadStopped = "読み込みを止めた({0} 件を読んだ)"
 
@@ -1906,6 +1918,21 @@ TreeNotSet = "この表には木の設定が無い(ワークスペースの印�
 TreeNoUrl = "この行に http・https の URL が無い"
 TreeShowInTable = "表でこの行を見る"
 TreeRowHidden = "表でその行が見えない(畳んだ分類の中か、絞り込みの外)"
+KeyTreeMoveRow = "行を別のフォルダへ移す"
+TreeMoveTo = "移す先"
+## {0} is the note name.
+TreeMovePick = "{0} を移す先のフォルダを選んで Enter(Esc でやめる)"
+## {0} is the note name, {1} the folder path.
+TreeMoved = "{0} を {1} へ移した(保存で書く)"
+TreeMoveSame = "同じフォルダには移せない"
+TreeMoveToNone = "(なし) へは移せない(階層の列を空にするなら表で消す)"
+TreeMoveCancelled = "移すのをやめた"
+TreeNoOrder = "並べ替えるには、ワークスペースの印の tree に order = \"<列>\" を書く"
+TreeReorderEdge = "この向きにはもう動かせない"
+## {0} is the note name, {1} the order column.
+TreeReordered = "{0} を動かし、このフォルダの {1} を 10 刻みに振り直した(保存で書く)"
+## {0} is the column.
+TreeListColumn = "{0} はリストの列なので、木の画面からは書かない"
 ## {0} は URL。
 UrlOpening = "開く: {0}"
 ## {0} は URL、{1} は理由。

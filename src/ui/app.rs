@@ -1058,6 +1058,8 @@ impl App {
             self.refresh();
             // KB-4: カンバンの画面では、札を動かした・取り消したあとに組み直す(札は動かした先のレーンで選んだまま)。
             self.rebuild_kanban();
+            // tree.move-row-pending・tree.reorder-renumber: 木の画面でも、移した・並べ替えた・取り消したあとに組み直す。
+            self.rebuild_tree();
         }
         // TR-2・GA-1・KB-1: 行の無かった表に行ができたら(新しいノートを作ったあとなど)、画面の型の設定の列を
         // 確かめる。動作の知らせのあとに警告を足すので、知らせに上書きされない。
@@ -1160,6 +1162,10 @@ impl App {
                 if self.undo_note_op() {
                     return;
                 }
+                // write-back.undo-save: 一番新しい手が保存なら、書いたファイルを保存の前に戻す。
+                if self.undo_save(false) {
+                    return;
+                }
                 let rows = self.changes.rows();
                 if self.changes.undo() {
                     self.keep_in_place(rows);
@@ -1169,6 +1175,9 @@ impl App {
             }
             Action::Redo => {
                 if self.redo_note_op() {
+                    return;
+                }
+                if self.undo_save(true) {
                     return;
                 }
                 let rows = self.changes.rows();
