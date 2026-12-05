@@ -1069,6 +1069,18 @@ NoteGuideField = "{0} 的欄位 {1}/{2}（留空則不寫入）"
 NothingToSave = "沒有要儲存的變更"
 NothingToUndo = "沒有可復原的動作"
 NothingToRedo = "沒有可重做的動作"
+## write-back.undo-save: {0} は戻したファイルの数、{1} はファイルを `, ` でつないだもの。
+UndoSaveDone = "已復原儲存:還原了 {0} 個檔案({1})"
+## `UndoSaveDone` の英語の単数(数が 1 のとき。`Msg::fill` が選ぶ)。
+UndoSaveDoneOne = "已復原儲存:還原了 {0} 個檔案({1})"
+RedoSaveDone = "已重做儲存:重寫了 {0} 個檔案({1})"
+## `RedoSaveDone` の英語の単数(数が 1 のとき。`Msg::fill` が選ぶ)。
+RedoSaveDoneOne = "已重做儲存:重寫了 {0} 個檔案({1})"
+## {0} は外で変わったファイルを `, ` でつないだもの。
+UndoSaveChanged = "外部已變更,未復原儲存({0})"
+RedoSaveChanged = "外部已變更,未重做儲存({0})"
+UndoSaveFailed = "無法復原儲存:{0}"
+RedoSaveFailed = "無法重做儲存:{0}"
 LoadAlreadyDone = "已經載入完成"
 LoadStopped = "已停止載入（已讀取 {0} 筆）"
 

@@ -1068,6 +1068,18 @@ NoteGuideField = "{0} の項目 {1}/{2}(空なら書かない)"
 NothingToSave = "保存する変更が無い"
 NothingToUndo = "取り消す変更が無い"
 NothingToRedo = "やり直す変更が無い"
+## write-back.undo-save: {0} は戻したファイルの数、{1} はファイルを `, ` でつないだもの。
+UndoSaveDone = "保存を取り消した: {0}件を保存の前に戻した({1})"
+## `UndoSaveDone` の英語の単数(数が 1 のとき。`Msg::fill` が選ぶ)。
+UndoSaveDoneOne = "保存を取り消した: {0}件を保存の前に戻した({1})"
+RedoSaveDone = "保存をやり直した: {0}件を書き直した({1})"
+## `RedoSaveDone` の英語の単数(数が 1 のとき。`Msg::fill` が選ぶ)。
+RedoSaveDoneOne = "保存をやり直した: {0}件を書き直した({1})"
+## {0} は外で変わったファイルを `, ` でつないだもの。
+UndoSaveChanged = "外で変わったので保存を取り消さなかった({0})"
+RedoSaveChanged = "外で変わったので保存をやり直さなかった({0})"
+UndoSaveFailed = "保存を取り消せなかった: {0}"
+RedoSaveFailed = "保存をやり直せなかった: {0}"
 LoadAlreadyDone = "読み込みは終わっている"
 LoadStopped = "読み込みを止めた({0} 件を読んだ)"
 

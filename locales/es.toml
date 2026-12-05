@@ -1069,6 +1069,18 @@ NoteGuideField = "campo {1}/{2} de {0} (vacío no escribe nada)"
 NothingToSave = "no hay cambios que guardar"
 NothingToUndo = "nada que deshacer"
 NothingToRedo = "nada que rehacer"
+## write-back.undo-save: {0} は戻したファイルの数、{1} はファイルを `, ` でつないだもの。
+UndoSaveDone = "guardado deshecho: {0} archivos restaurados ({1})"
+## `UndoSaveDone` の英語の単数(数が 1 のとき。`Msg::fill` が選ぶ)。
+UndoSaveDoneOne = "guardado deshecho: {0} archivo restaurado ({1})"
+RedoSaveDone = "guardado rehecho: {0} archivos reescritos ({1})"
+## `RedoSaveDone` の英語の単数(数が 1 のとき。`Msg::fill` が選ぶ)。
+RedoSaveDoneOne = "guardado rehecho: {0} archivo reescrito ({1})"
+## {0} は外で変わったファイルを `, ` でつないだもの。
+UndoSaveChanged = "no se deshizo el guardado: cambiado fuera ({0})"
+RedoSaveChanged = "no se rehízo el guardado: cambiado fuera ({0})"
+UndoSaveFailed = "no se pudo deshacer el guardado: {0}"
+RedoSaveFailed = "no se pudo rehacer el guardado: {0}"
 LoadAlreadyDone = "la carga ya terminó"
 LoadStopped = "carga detenida ({0} leídas)"
 

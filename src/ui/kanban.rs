@@ -553,6 +553,11 @@ impl App {
             self.message = Some(super::startup::READONLY.into());
             return;
         }
+        // write-back.undo-save: 保存の手もカンバンから同じに戻す。
+        if self.undo_save(redo) {
+            self.rebuild_kanban();
+            return;
+        }
         let rows = self.changes.rows();
         let done = if redo {
             self.changes.redo()

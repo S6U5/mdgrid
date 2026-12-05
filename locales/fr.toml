@@ -1069,6 +1069,18 @@ NoteGuideField = "champ {1}/{2} de {0} (vide n'écrit rien)"
 NothingToSave = "aucune modification à enregistrer"
 NothingToUndo = "rien à défaire"
 NothingToRedo = "rien à refaire"
+## write-back.undo-save: {0} は戻したファイルの数、{1} はファイルを `, ` でつないだもの。
+UndoSaveDone = "enregistrement annulé : {0} fichiers restaurés ({1})"
+## `UndoSaveDone` の英語の単数(数が 1 のとき。`Msg::fill` が選ぶ)。
+UndoSaveDoneOne = "enregistrement annulé : {0} fichier restauré ({1})"
+RedoSaveDone = "enregistrement rétabli : {0} fichiers réécrits ({1})"
+## `RedoSaveDone` の英語の単数(数が 1 のとき。`Msg::fill` が選ぶ)。
+RedoSaveDoneOne = "enregistrement rétabli : {0} fichier réécrit ({1})"
+## {0} は外で変わったファイルを `, ` でつないだもの。
+UndoSaveChanged = "enregistrement non annulé : modifié ailleurs ({0})"
+RedoSaveChanged = "enregistrement non rétabli : modifié ailleurs ({0})"
+UndoSaveFailed = "impossible d’annuler l’enregistrement : {0}"
+RedoSaveFailed = "impossible de rétablir l’enregistrement : {0}"
 LoadAlreadyDone = "le chargement est déjà terminé"
 LoadStopped = "chargement arrêté ({0} lues)"
 

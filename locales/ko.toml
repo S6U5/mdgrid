@@ -1069,6 +1069,18 @@ NoteGuideField = "{0}의 항목 {1}/{2}(비우면 쓰지 않음)"
 NothingToSave = "저장할 변경 없음"
 NothingToUndo = "실행 취소할 것 없음"
 NothingToRedo = "다시 실행할 것 없음"
+## write-back.undo-save: {0} は戻したファイルの数、{1} はファイルを `, ` でつないだもの。
+UndoSaveDone = "저장을 취소함: {0}개 파일을 되돌림 ({1})"
+## `UndoSaveDone` の英語の単数(数が 1 のとき。`Msg::fill` が選ぶ)。
+UndoSaveDoneOne = "저장을 취소함: {0}개 파일을 되돌림 ({1})"
+RedoSaveDone = "저장을 다시 함: {0}개 파일을 다시 씀 ({1})"
+## `RedoSaveDone` の英語の単数(数が 1 のとき。`Msg::fill` が選ぶ)。
+RedoSaveDoneOne = "저장을 다시 함: {0}개 파일을 다시 씀 ({1})"
+## {0} は外で変わったファイルを `, ` でつないだもの。
+UndoSaveChanged = "밖에서 바뀌어 저장을 취소하지 않음 ({0})"
+RedoSaveChanged = "밖에서 바뀌어 저장을 다시 하지 않음 ({0})"
+UndoSaveFailed = "저장을 취소할 수 없음: {0}"
+RedoSaveFailed = "저장을 다시 할 수 없음: {0}"
 LoadAlreadyDone = "불러오기가 이미 끝남"
 LoadStopped = "불러오기 중지({0}개 읽음)"
 
