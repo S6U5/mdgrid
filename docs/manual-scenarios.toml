@@ -74,6 +74,13 @@ wait = { ja = "保存した 1件", en = "saved 1 file" }
 text = { ja = "保存の確認で Enter を押すと書く。未保存は 0 に戻り、書いたファイルの数が出る。", en = "Press Enter in the save review to write. Unsaved goes back to 0 and the number of files written is shown." }
 
 [[shot]]
+id = "save-undo"
+title = { ja = "保存を取り消す", en = "Undo a save" }
+keys = ["Enter", "Down", "Enter", "C-s", "Enter", "u"]
+wait = { ja = "保存を取り消した", en = "undid the save" }
+text = { ja = "保存したあとに u を押すと、書いたファイルが保存の前のバイトに戻り、直した値は未保存に戻る。Ctrl+R で書き直す。", en = "Press u after saving: the files go back to their bytes from before the save and your edits become unsaved again. Ctrl+R writes them again." }
+
+[[shot]]
 id = "help"
 title = { ja = "ヘルプ", en = "Help" }
 keys = ["?"]

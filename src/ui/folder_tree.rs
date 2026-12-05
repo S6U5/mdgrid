@@ -15,6 +15,8 @@ use mdgrid::base::Shown;
 use mdgrid::folder_tree::{self, Entry, Tree, TreeSpec};
 use mdgrid::i18n::Msg;
 use mdgrid::source::{RowId, Value};
+use mdgrid::types::Kind;
+use mdgrid::writeback::NewValue;
 use ratatui::style::{Modifier, Style};
 use ratatui::text::{Line, Span};
 use std::collections::HashSet;
@@ -40,6 +42,10 @@ pub(crate) struct FolderTree {
     pub focus: Pane,
     /// 行の操作の窓(TR-5)で選んでいる項目。開いていなければ None。
     pub menu: Option<usize>,
+    /// tree.move-row-pick: 別のフォルダへ移している行(左の欄で移す先を選んでいる間)。
+    pub moving: Option<RowId>,
+    /// 組み直したあとに選ぶ行(移した・並べ替えた行。tree.move-row-pick・tree.reorder-move)。
+    pub follow: Option<RowId>,
 }
 
 impl FolderTree {
@@ -251,6 +257,8 @@ impl App {
             item: 0,
             focus: Pane::Folders,
             menu: None,
+            moving: None,
+            follow: None,
         };
         ft.sel = ft.tree.roots.first().copied().unwrap_or(0);
         if let Some(cur) = self.cur_row() {
@@ -270,8 +278,8 @@ impl App {
             return;
         };
         let key = old.tree.folders.get(old.sel).map(|f| f.key.clone());
-        let row = old.row().cloned();
-        let (folded, focus) = (old.folded.clone(), old.focus);
+        let row = old.follow.clone().or_else(|| old.row().cloned());
+        let (folded, focus, moving) = (old.folded.clone(), old.focus, old.moving.clone());
         let (tree, rows) = self.build_tree(&spec);
         let mut ft = FolderTree {
             tree,
@@ -281,6 +289,8 @@ impl App {
             item: 0,
             focus,
             menu: None,
+            moving,
+            follow: None,
         };
         ft.sel = key
             .and_then(|k| ft.tree.find(&k))
@@ -417,6 +427,33 @@ impl App {
             }
             return;
         }
+        // tree.move-row-pick: 移す先を選んでいる間は、左の欄でフォルダを選ぶ。Enter で移し、Esc・q・m でやめる。
+        if ft.moving.is_some() {
+            match action {
+                Action::Run => {
+                    self.folder_tree = Some(ft);
+                    return self.tree_move_here();
+                }
+                Action::Close | Action::TreeMoveRow => {
+                    ft.moving = None;
+                    self.folder_tree = Some(ft);
+                    self.message = Some(Msg::TreeMoveCancelled.text().into());
+                    return;
+                }
+                Action::Help => {
+                    self.folder_tree = Some(ft);
+                    return self.open_help();
+                }
+                Action::Up | Action::Down | Action::Left | Action::Right | Action::Toggle => {
+                    ft.focus = Pane::Folders;
+                }
+                // ほかの動作はしない(移す先を選び終えるか、やめるまで)。
+                _ => {
+                    self.folder_tree = Some(ft);
+                    return self.tree_move_prompt();
+                }
+            }
+        }
         let shown = ft.shown();
         let pos = shown.iter().position(|&f| f == ft.sel).unwrap_or(0);
         let n_items = ft.items().len();
@@ -450,6 +487,12 @@ impl App {
                 }
             }
             (Action::Toggle, _) | (Action::Run, Pane::Folders) => toggle(&mut ft, &key, has_kids),
+            // tree.move-row-pick: 移す先を選んでいる間は、右の欄へ移らない。
+            (Action::Right, Pane::Folders) if ft.moving.is_some() => {
+                if has_kids && folded {
+                    ft.folded.remove(&key);
+                }
+            }
             (Action::Right, Pane::Folders) => {
                 if has_kids && folded {
                     ft.folded.remove(&key);
@@ -498,6 +541,26 @@ impl App {
                 }
             }
             (Action::Close | Action::TreeView, _) => return self.close_tree(),
+            // tree.move-row-pick: 右の欄の行を別のフォルダへ移す(左の欄で移す先を選ぶ)。
+            (Action::TreeMoveRow, _) => {
+                self.folder_tree = Some(ft);
+                return self.tree_move_start();
+            }
+            // tree.reorder-move: 右の欄の行を上下に動かす。
+            (Action::MoveItemUp | Action::MoveItemDown, _) => {
+                self.folder_tree = Some(ft);
+                return self.tree_reorder(action == Action::MoveItemUp);
+            }
+            (Action::Undo | Action::Redo, _) => {
+                self.folder_tree = Some(ft);
+                return self.kanban_undo(action == Action::Redo);
+            }
+            // tree.move-row-pending: 保存は表の保存の確かめ(差分)を通る。
+            (Action::Save, _) => {
+                self.folder_tree = Some(ft);
+                self.close_tree();
+                return self.apply(Action::Save);
+            }
             (Action::Help, _) => {
                 self.folder_tree = Some(ft);
                 return self.open_help();
@@ -514,7 +577,173 @@ impl App {
                 return self.act_from_screen(row, a, Msg::TreeEmptyFolder);
             }
         }
+        let moving = ft.moving.is_some();
         self.folder_tree = Some(ft);
+        if moving {
+            self.tree_move_prompt();
+        }
+    }
+
+    /// tree.move-row-pick: 移す先を選ぶ案内(メッセージ行。動作のたびに出し直す)。
+    fn tree_move_prompt(&mut self) {
+        let Some(row) = self.folder_tree.as_ref().and_then(|f| f.moving.clone()) else {
+            return;
+        };
+        let name = row_name(self, &row);
+        self.message = Some(Msg::TreeMovePick.fill(&[&name]));
+    }
+
+    /// tree.move-row-pick: 右の欄で選んでいる行を移し始める(左の欄で移す先を選ぶ)。
+    fn tree_move_start(&mut self) {
+        let Some(row) = self.folder_tree.as_ref().and_then(|f| f.row().cloned()) else {
+            self.message = Some(Msg::TreeEmptyFolder.text().into());
+            return;
+        };
+        // WB-15: 読むだけで開いたら書かない(移す先を選ぶ前に断る)。
+        if self.readonly {
+            self.message = Some(super::startup::READONLY.into());
+            return;
+        }
+        if let Some(ft) = self.folder_tree.as_mut() {
+            ft.moving = Some(row);
+            ft.focus = Pane::Folders;
+        }
+        self.tree_move_prompt();
+    }
+
+    /// tree.move-row-pick・tree.move-row-pending: 移している行を、左の欄で選んだフォルダへ移す。その行の階層の列の値を
+    /// 選んだフォルダの階層の文字(根から区切りでつないだもの)に書き換える変更としてためる(保存で差分を見せてから書く)。
+    fn tree_move_here(&mut self) {
+        let Some((spec, _)) = self.tree_spec.clone() else {
+            return;
+        };
+        let Some(ft) = self.folder_tree.as_mut() else {
+            return;
+        };
+        let Some(row) = ft.moving.take() else {
+            return;
+        };
+        let Some(target) = ft.tree.folders.get(ft.sel) else {
+            return;
+        };
+        // 外で変わって木から消えた行は移さない。
+        let Some(at) = ft.rows.iter().position(|r| *r == row) else {
+            self.message = Some(Msg::TreeEmptyFolder.text().into());
+            return;
+        };
+        if target.rows.contains(&at) {
+            self.message = Some(Msg::TreeMoveSame.text().into());
+            return;
+        }
+        // tbd~tree.move-to-none: 「(なし)」へは移さない(階層の列を空にするのは表で)。
+        if target.none {
+            self.message = Some(Msg::TreeMoveToNone.text().into());
+            return;
+        }
+        let to = ft.path_of(ft.sel, &spec.separator);
+        let key = target.key.clone();
+        if let Err(m) = self.tree_write(&[(row.clone(), spec.path.clone(), to.clone())]) {
+            self.message = Some(m);
+            return;
+        }
+        // 移した先のフォルダで、移した行を選ぶ(組み直しで)。
+        if let Some(ft) = self.folder_tree.as_mut() {
+            ft.follow = Some(row.clone());
+            ft.focus = Pane::Rows;
+            if let Some(f) = ft.tree.find(&key) {
+                ft.sel = f;
+            }
+        }
+        let name = row_name(self, &row);
+        self.message = Some(Msg::TreeMoved.fill(&[&name, &sanitize(&to)]));
+    }
+
+    /// tree.reorder-move・tree.reorder-renumber: 右の欄で選んでいる行を上(`up`)か下へ1つ動かし、そのフォルダの直下の
+    /// 行の order の列を、新しい並びどおりに 10・20・30…に振り直す変更としてためる(値の変わる行だけ)。
+    fn tree_reorder(&mut self, up: bool) {
+        let Some((spec, _)) = self.tree_spec.clone() else {
+            return;
+        };
+        let Some(ft) = self.folder_tree.as_ref() else {
+            return;
+        };
+        let Some(row) = ft.row().cloned() else {
+            self.message = Some(Msg::TreeEmptyFolder.text().into());
+            return;
+        };
+        let Some(order) = spec.order.clone() else {
+            self.message = Some(Msg::TreeNoOrder.text().into());
+            return;
+        };
+        let mut list: Vec<RowId> = ft.items().iter().map(|&i| ft.rows[i].clone()).collect();
+        let k = ft.item;
+        let to = if up {
+            k.checked_sub(1)
+        } else {
+            (k + 1 < list.len()).then_some(k + 1)
+        };
+        let Some(to) = to else {
+            self.message = Some(Msg::TreeReorderEdge.text().into());
+            return;
+        };
+        list.swap(k, to);
+        let cells: Vec<(RowId, String, String)> = list
+            .iter()
+            .enumerate()
+            .map(|(i, r)| (r.clone(), order.clone(), ((i + 1) * 10).to_string()))
+            .filter(|(r, c, v)| self.plain(r, c).trim() != v)
+            .collect();
+        if let Err(m) = self.tree_write(&cells) {
+            self.message = Some(m);
+            return;
+        }
+        if let Some(ft) = self.folder_tree.as_mut() {
+            ft.follow = Some(row.clone());
+        }
+        let name = row_name(self, &row);
+        self.message = Some(Msg::TreeReordered.fill(&[&name, &sanitize(&order)]));
+    }
+
+    /// 木の画面から書く値(行・列・文字)を、確かめてから1手でためる(片方だけ書かない。取り消しも1手)。
+    /// 読むだけ・読むだけのセル・キーの名前の変更か削除をためた列・リストの列・型に合わない値は理由を返す。
+    fn tree_write(&mut self, cells: &[(RowId, String, String)]) -> Result<(), String> {
+        // WB-15: 読むだけで開いたら書かない。
+        if self.readonly {
+            return Err(super::startup::READONLY.into());
+        }
+        let mut items = Vec::new();
+        for (r, col, text) in cells {
+            // 読むだけのセル(計算の列・ファイルの列など。BV-7・BV-12)は理由を出す。
+            self.editable(r, col)?;
+            // CE-29: キーの名前の変更か削除をためた列は、値の書き換えで黙って上書きしない。
+            if matches!(
+                self.changes.pending(r, col),
+                Some(NewValue::RenameKey(_) | NewValue::DeleteKey)
+            ) {
+                return Err(Msg::KanbanKeyPending.fill(&[&sanitize(col)]));
+            }
+            // リストの列(版1 は最初の要素だけを階層に読む)には、文字で書いて要素を消さない。
+            if self.col_type(col) == Kind::List {
+                return Err(Msg::TreeListColumn.fill(&[&sanitize(col)]));
+            }
+            items.push((
+                r.clone(),
+                col.clone(),
+                super::kanban::value_for(self, col, text)?,
+            ));
+        }
+        if items.is_empty() {
+            return Ok(());
+        }
+        if let Some(s) = self.changes.set_cells(self.src.as_ref(), &items).pop() {
+            return Err(Msg::CannotCommit.fill(&[&s.reason]));
+        }
+        // NV-12: 直した行は、保存か移動の操作まで表の元の位置に留める。
+        for (r, _, _) in cells {
+            self.stay.insert(r.clone());
+        }
+        self.regrid = true;
+        Ok(())
     }
 
     /// TR-7: 木の画面のクリック。フォルダは選び、開閉の印で開く・閉じる。右の行は選び、選んでいる行をもう一度で
@@ -613,6 +842,16 @@ impl App {
             }
         }
     }
+}
+
+/// 行の名前(右の欄と同じ、表のノートの欄の見せ方。空になれば元の名前。screen.note-name-everywhere)。
+fn row_name(app: &App, r: &RowId) -> String {
+    let name = super::view::note_name(app, r);
+    one_line(&if name.trim().is_empty() {
+        app.src.label(r)
+    } else {
+        name
+    })
 }
 
 /// フォルダを開く・閉じる(子のあるフォルダだけ)。
@@ -722,17 +961,7 @@ fn one_line(s: &str) -> String {
 fn right_cols(app: &App, items: &[&RowId], w: usize) -> (Vec<String>, usize, Vec<RightCol>) {
     // screen.note-name-everywhere: 名前は表のノートの欄と同じ見せ方(`.md` を除き、note_path と note_name に従う)。
     // 空になる名前は元の名前(カンバンの札と同じ)。
-    let names: Vec<String> = items
-        .iter()
-        .map(|r| {
-            let name = super::view::note_name(app, r);
-            one_line(&if name.trim().is_empty() {
-                app.src.label(r)
-            } else {
-                name
-            })
-        })
-        .collect();
+    let names: Vec<String> = items.iter().map(|r| row_name(app, r)).collect();
     let head = super::view::LABEL_HEADER.text();
     // 名前の欄はいちばん長い名前まで(幅の半分まで)、列の欄はいちばん長い値まで(24 桁まで)。入る列だけ。
     let nw = names
@@ -859,10 +1088,15 @@ pub(crate) fn render(app: &App, w: usize, h: usize) -> Vec<Line<'static>> {
     }
     let bh = h.saturating_sub(lines.len() + 2);
     let g = geo(w, bh);
+    // tree.move-row-pick: 移す先を選んでいる間は、左の欄の題で移している行を示す。
+    let left_title = match &ft.moving {
+        Some(r) => format!("{}: {}", Msg::TreeMoveTo.text(), row_name(app, r)),
+        None => Msg::TreeFolders.text().to_string(),
+    };
     let left = |pw: usize| {
         panel(
             app,
-            Msg::TreeFolders.text(),
+            &left_title,
             folder_lines(app, ft, pw.saturating_sub(2), g.ph.saturating_sub(2)),
             pw,
             g.ph,

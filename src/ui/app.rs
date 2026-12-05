@@ -1060,6 +1060,8 @@ impl App {
             self.refresh();
             // KB-4: カンバンの画面では、札を動かした・取り消したあとに組み直す(札は動かした先のレーンで選んだまま)。
             self.rebuild_kanban();
+            // tree.move-row-pending・tree.reorder-renumber: 木の画面でも、移した・並べ替えた・取り消したあとに組み直す。
+            self.rebuild_tree();
         }
         // navigation.filter-stack: 動作で絞り込みが変わったら1段に数える。
         self.track_narrow();
@@ -1164,6 +1166,10 @@ impl App {
                 if self.undo_note_op() {
                     return;
                 }
+                // write-back.undo-save: 一番新しい手が保存なら、書いたファイルを保存の前に戻す。
+                if self.undo_save(false) {
+                    return;
+                }
                 let rows = self.changes.rows();
                 if self.changes.undo() {
                     self.keep_in_place(rows);
@@ -1173,6 +1179,9 @@ impl App {
             }
             Action::Redo => {
                 if self.redo_note_op() {
+                    return;
+                }
+                if self.undo_save(true) {
                     return;
                 }
                 let rows = self.changes.rows();

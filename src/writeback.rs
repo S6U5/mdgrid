@@ -898,16 +898,45 @@ pub fn save_with(
     edits: &[Edit],
     faults: &Faults,
 ) -> Result<Baseline, SaveError> {
+    write_checked(
+        path,
+        &|now| now == base,
+        |current| apply_inner(current, edits, faults.misquote).map_err(SaveError::Edit),
+        edits,
+        faults,
+    )
+}
+
+/// write-back.undo-save・write-back.redo-save: ファイルの中身のハッシュが `expect` のときだけ、`new` のバイトに
+/// 置き換える(保存と同じ書き方。write-back.undo-save-safe-write)。違えば SaveError::Changed。新しい基準を返す。
+pub fn replace(path: &Path, expect: &[u8; 32], new: &[u8]) -> Result<Baseline, SaveError> {
+    write_checked(
+        path,
+        &|now| &now.hash == expect,
+        |_| Ok(new.to_vec()),
+        &[],
+        &Faults::default(),
+    )
+}
+
+/// 基準の検査(`ok`)→ 書くバイトを作る(`make`)→ 一時ファイル → 読み直しの検査 → fsync → 直前の再検査 → 名前の変更。
+fn write_checked(
+    path: &Path,
+    ok: &dyn Fn(&Baseline) -> bool,
+    make: impl FnOnce(&[u8]) -> Result<Vec<u8>, SaveError>,
+    edits: &[Edit],
+    faults: &Faults,
+) -> Result<Baseline, SaveError> {
     // シンボリックリンクは辿った先を書く(リンクはそのまま残る)。
     let real = fs::canonicalize(path)?;
     let meta = fs::metadata(&real)?;
     refuse_hard_link(&real, &meta)?;
     refuse_no_permission(&real)?;
     let (current, now) = read_with_baseline(&real)?;
-    if &now != base {
+    if !ok(&now) {
         return Err(SaveError::Changed);
     }
-    let new = apply_inner(&current, edits, faults.misquote).map_err(SaveError::Edit)?;
+    let new = make(&current)?;
 
     let dir = real
         .parent()
@@ -961,7 +990,7 @@ pub fn save_with(
         // 名前の変更はフォルダに書ければ通るので、ファイルの権限はここでも確かめる(WB-5)。
         refuse_no_permission(&real)?;
         let (_, again) = read_with_baseline(&real)?;
-        if &again != base {
+        if !ok(&again) {
             return Err(SaveError::Changed);
         }
         fs::rename(&tmp_path, &real)?;

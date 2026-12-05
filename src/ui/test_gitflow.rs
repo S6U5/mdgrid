@@ -251,3 +251,16 @@ fn test_git_section_is_read_from_the_config_only() {
     assert_eq!(warns.len(), 1, "{warns:?}");
     assert!(warns[0].contains("git"), "{warns:?}");
 }
+
+#[test]
+fn test_undo_of_a_save_is_committed_too() {
+    // [utest -> req~write-back.undo-save-git~1] auto = "commit" で a.md を保存(コミットが1つ増える)→ `u` で戻した a.md だけのコミットがもう1つでき、a.md は保存の前の内容。
+    let (t, mut a) = boot("git-undo-save", "[git]\nauto = \"commit\"\n", true);
+    save_status(&mut a, "a.md", "done");
+    assert_eq!(commits(&t.0), 2);
+    ch(&mut a, 'u');
+    assert_eq!(commits(&t.0), 3, "{}", msg(&a));
+    assert_eq!(last_files(&t.0), ["notes/a.md"]);
+    assert_eq!(read(&t, "a.md"), NOTES[0].1);
+    assert_eq!(g(&t.0, &["status", "--porcelain", "notes"]), "");
+}

@@ -400,6 +400,25 @@ impl Source for Csv {
         self.preview_unit(&[(row.clone(), edits.to_vec())])
     }
 
+    fn unit_bytes(&self, _unit: &RowId) -> io::Result<Vec<u8>> {
+        self.disk()
+    }
+
+    /// write-back.undo-save: 台帳のファイル全体を戻す(読んだ内容と今のディスクが、どちらも `expect` のときだけ)。
+    fn replace_unit(
+        &mut self,
+        _unit: &RowId,
+        expect: &[u8; 32],
+        bytes: &[u8],
+    ) -> Result<Stamp, SaveError> {
+        if &self.stamp.hash != expect {
+            return Err(SaveError::Changed);
+        }
+        let base = self.stamp;
+        let bytes = bytes.to_vec();
+        self.write(&base, move |_, _| Ok(bytes))
+    }
+
     fn save(&mut self, row: &RowId, base: &Stamp, edits: &[Edit]) -> Result<Stamp, SaveError> {
         self.save_unit(base, &[(row.clone(), edits.to_vec())])
     }

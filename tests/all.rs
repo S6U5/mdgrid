@@ -275,6 +275,8 @@ mod test_tree_e2e;
 mod test_trust_notices;
 #[path = "test_types.rs"]
 mod test_types;
+#[path = "test_undo_save_e2e.rs"]
+mod test_undo_save_e2e;
 #[path = "test_unwritable.rs"]
 mod test_unwritable;
 #[path = "test_url_click_e2e.rs"]

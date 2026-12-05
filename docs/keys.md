@@ -583,7 +583,7 @@ Clicking a line does what `Enter` does; clicking outside the menu closes it.
 
 ## `tree`
 
-The tree view (`T`, `:tree_view`, or **Tree** in the screen type menu at the top right). It is offered only for a table whose `[[table]]` in the workspace marker has `tree = { path = "<column>" }` (see [Configuration](config.md)). The value of that column (such as `bar > dev > Web`) is split at the separator; the folders are on the left and the rows directly in the selected folder on the right. Each folder shows how many rows are under it (including its subfolders). Rows with an empty value go to **(none)**. The rows on the right are sorted by the `order` column (smallest first; values that are not numbers and empty values last; equal values by note name) and show the columns of the current view. The tree is built from the rows that pass the current view. The panes follow the terminal width: side by side when wide, one at a time when narrow (switch with the tabs on top or `Tab`).
+The tree view (`T`, `:tree_view`, or **Tree** in the screen type menu at the top right). It is offered only for a table whose `[[table]]` in the workspace marker has `tree = { path = "<column>" }` (see [Configuration](config.md)). The value of that column (such as `bar > dev > Web`) is split at the separator; the folders are on the left and the rows directly in the selected folder on the right. Each folder shows how many rows are under it (including its subfolders). Rows with an empty value go to **(none)**. The rows on the right are sorted by the `order` column (smallest first; values that are not numbers and empty values last; equal values by note name) and show the columns of the current view. The tree is built from the rows that pass the current view. `m` moves a row on the right to another folder: its hierarchy column becomes the path of that folder (the names from the root joined with the separator). `K` and `J` move a row up and down, and the `order` column of the rows directly in that folder is renumbered 10, 20, 30… in the new order (not on a table without `order`). Both are pending changes like a cell edit, and the notes are not written until you save. Rows are not moved to **(none)** (clear the hierarchy column in the table instead). The panes follow the terminal width: side by side when wide, one at a time when narrow (switch with the tabs on top or `Tab`).
 
 The mouse works too: click a folder to select it, click its `▾` or `▸` mark to close or open it, click a row on the right to select it, and click the selected row again to go to that row in the table. The wheel moves the selection up and down.
 
@@ -606,6 +606,16 @@ The mouse works too: click a folder to select it, click its `▾` or `▸` mark 
 | `Shift+Tab` | `prev_section` | Switch between the folders and the rows |
 | `o` | `open_url` | Open the `http://` or `https://` URL of the selected row in the default browser (the URL is shown in the message line first; other values, URLs that point to an executable file and URLs with characters that change the text direction are never opened, with the reason shown; clicking the URL value of the selected row again also opens it) |
 | `x` | `action_menu` | Actions on the selected row (open the URL, show the row in the table) |
+| `m` | `tree_move_row` | Move the selected row on the right to another folder (pick the folder on the left and press `Enter`; `Esc`, `q` or `m` cancels) |
+| `K` | `move_item_up` | Move the selected row on the right up and renumber `order` in that folder in steps of 10 |
+| `Shift+Up` | `move_item_up` | Move the row up |
+| `J` | `move_item_down` | Move the selected row on the right down and renumber `order` in that folder in steps of 10 |
+| `Shift+Down` | `move_item_down` | Move the row down |
+| `u` | `undo` | Undo a move or reorder (stays in the tree) |
+| `Ctrl+z` | `undo` | Undo |
+| `U` | `redo` | Redo |
+| `Ctrl+r` | `redo` | Redo |
+| `Ctrl+s` | `save` | Go back to the table and review the pending changes as a diff before saving |
 | `W` | `workspace_switch` | Open the list of favorite workspaces to switch to (see `switch`) |
 | `:` | `palette` | Command palette (closing it returns to the tree) |
 | `?` | `help` | Show the help |
@@ -877,6 +887,7 @@ Every action name you can write in the keys section of the config file. Each one
 - `toggle_tree` — fold or unfold the child rows of the selected row
 - `fold_all` — fold or unfold every group and every row with children
 - `tree_view` — switch between the table and the tree view
+- `tree_move_row` — move the row on the right of the tree view to another folder
 - `gantt_view` — switch between the table and the gantt screen
 - `zoom_in` — finer unit of the gantt time axis (month → week → day)
 - `zoom_out` — coarser unit of the gantt time axis (day → week → month)

@@ -435,6 +435,8 @@ pub enum Action {
     MoveCardLeftStay,
     /// kanban.move-stay: カンバンの札を右のレーンへ動かし、選ぶ所は元のレーンに残す。
     MoveCardRightStay,
+    /// tree.move-row-pick: 木の画面の右の行を別のフォルダへ移す(左の欄で移す先を選ぶ)。
+    TreeMoveRow,
     /// CH-2: 表とグラフの画面を切り替える。
     ChartView,
     /// CH-8: グラフの種類を次へ(棒 → 積み上げ棒 → 折れ線 → 散布図 → ヒートマップ)。
@@ -713,6 +715,7 @@ impl Action {
             Action::MoveCardRight => "move_card_right",
             Action::MoveCardLeftStay => "move_card_left_stay",
             Action::MoveCardRightStay => "move_card_right_stay",
+            Action::TreeMoveRow => "tree_move_row",
             Action::ChartView => "chart_view",
             Action::ChartKindNext => "chart_kind_next",
             Action::ChartKindPrev => "chart_kind_prev",
@@ -3009,6 +3012,52 @@ pub const BINDINGS: &[Binding] = &[
         4,
     ),
     m(Mode::Tree, "x", Action::Menu, Msg::KeyTreeMenu, IN_TREE, 5),
+    // tree.move-row-pick・tree.reorder-move: 行を別のフォルダへ移す・上下に動かす(ためた変更は u で取り消し、Ctrl+s で保存)。
+    m(
+        Mode::Tree,
+        "m",
+        Action::TreeMoveRow,
+        Msg::KeyTreeMoveRow,
+        IN_TREE,
+        6,
+    ),
+    m(
+        Mode::Tree,
+        "K",
+        Action::MoveItemUp,
+        Msg::KeyMoveItemUp,
+        IN_TREE,
+        0,
+    ),
+    m(
+        Mode::Tree,
+        "Shift+Up",
+        Action::MoveItemUp,
+        Msg::KeyMoveItemUp,
+        IN_TREE,
+        0,
+    ),
+    m(
+        Mode::Tree,
+        "J",
+        Action::MoveItemDown,
+        Msg::KeyMoveItemDown,
+        IN_TREE,
+        0,
+    ),
+    m(
+        Mode::Tree,
+        "Shift+Down",
+        Action::MoveItemDown,
+        Msg::KeyMoveItemDown,
+        IN_TREE,
+        0,
+    ),
+    m(Mode::Tree, "u", Action::Undo, Msg::KeyUndo, IN_TREE, 0),
+    m(Mode::Tree, "Ctrl+z", Action::Undo, Msg::KeyUndo, IN_TREE, 0),
+    m(Mode::Tree, "U", Action::Redo, Msg::KeyRedo, IN_TREE, 0),
+    m(Mode::Tree, "Ctrl+r", Action::Redo, Msg::KeyRedo, IN_TREE, 0),
+    m(Mode::Tree, "Ctrl+s", Action::Save, Msg::KeySave, IN_TREE, 7),
     m(
         Mode::Tree,
         ":",

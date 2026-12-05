@@ -130,6 +130,22 @@ pub const LEDGER: &[Change] = &[
     added(Version(0, 9), Mode::KeyChanges, "Up", Action::Up),
     added(Version(0, 9), Mode::KeyChanges, "?", Action::Help),
     // screen.note-column-key-width・screen.auto-width: ノートの欄の幅と、幅を自動に戻すキー(空いていたキー)。
+    // tree.move-row-pick・tree.reorder-move: 木の画面で行を移す・並べ替える。
+    added(Version(0, 11), Mode::Tree, "m", Action::TreeMoveRow),
+    added(Version(0, 11), Mode::Tree, "K", Action::MoveItemUp),
+    added(Version(0, 11), Mode::Tree, "Shift+Up", Action::MoveItemUp),
+    added(Version(0, 11), Mode::Tree, "J", Action::MoveItemDown),
+    added(
+        Version(0, 11),
+        Mode::Tree,
+        "Shift+Down",
+        Action::MoveItemDown,
+    ),
+    added(Version(0, 11), Mode::Tree, "u", Action::Undo),
+    added(Version(0, 11), Mode::Tree, "Ctrl+z", Action::Undo),
+    added(Version(0, 11), Mode::Tree, "U", Action::Redo),
+    added(Version(0, 11), Mode::Tree, "Ctrl+r", Action::Redo),
+    added(Version(0, 11), Mode::Tree, "Ctrl+s", Action::Save),
     added(Version(0, 11), Mode::Table, "{", Action::NarrowerNote),
     added(Version(0, 11), Mode::Table, "}", Action::WiderNote),
     added(Version(0, 11), Mode::Table, "=", Action::AutoWidth),

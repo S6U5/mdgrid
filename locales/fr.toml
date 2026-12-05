@@ -1069,6 +1069,18 @@ NoteGuideField = "champ {1}/{2} de {0} (vide n'écrit rien)"
 NothingToSave = "aucune modification à enregistrer"
 NothingToUndo = "rien à défaire"
 NothingToRedo = "rien à refaire"
+## write-back.undo-save: {0} は戻したファイルの数、{1} はファイルを `, ` でつないだもの。
+UndoSaveDone = "enregistrement annulé : {0} fichiers restaurés ({1})"
+## `UndoSaveDone` の英語の単数(数が 1 のとき。`Msg::fill` が選ぶ)。
+UndoSaveDoneOne = "enregistrement annulé : {0} fichier restauré ({1})"
+RedoSaveDone = "enregistrement rétabli : {0} fichiers réécrits ({1})"
+## `RedoSaveDone` の英語の単数(数が 1 のとき。`Msg::fill` が選ぶ)。
+RedoSaveDoneOne = "enregistrement rétabli : {0} fichier réécrit ({1})"
+## {0} は外で変わったファイルを `, ` でつないだもの。
+UndoSaveChanged = "enregistrement non annulé : modifié ailleurs ({0})"
+RedoSaveChanged = "enregistrement non rétabli : modifié ailleurs ({0})"
+UndoSaveFailed = "impossible d’annuler l’enregistrement : {0}"
+RedoSaveFailed = "impossible de rétablir l’enregistrement : {0}"
 LoadAlreadyDone = "le chargement est déjà terminé"
 LoadStopped = "chargement arrêté ({0} lues)"
 
@@ -1907,6 +1919,21 @@ TreeNotSet = "cette table n'a pas de réglage d'arbre (écrire tree = { path = \
 TreeNoUrl = "cette ligne n'a pas d'URL http ou https"
 TreeShowInTable = "Afficher cette ligne dans la table"
 TreeRowHidden = "la ligne n'est pas affichée dans la table (dans un groupe replié ou filtrée)"
+KeyTreeMoveRow = "Déplacer la ligne vers un autre dossier"
+TreeMoveTo = "Déplacer vers"
+## {0} is the note name.
+TreeMovePick = "Choisissez le dossier où déplacer {0} puis appuyez sur Entrée (Échap pour annuler)"
+## {0} is the note name, {1} the folder path.
+TreeMoved = "{0} déplacée vers {1} (écrit à l’enregistrement)"
+TreeMoveSame = "la ligne est déjà dans ce dossier"
+TreeMoveToNone = "impossible de déplacer vers (aucun) (videz plutôt la colonne de hiérarchie dans le tableau)"
+TreeMoveCancelled = "déplacement annulé"
+TreeNoOrder = "pour réordonner, ajoutez order = \"<colonne>\" à tree dans le marqueur de l’espace de travail"
+TreeReorderEdge = "impossible d’aller plus loin dans cette direction"
+## {0} is the note name, {1} the order column.
+TreeReordered = "{0} déplacée et {1} de ce dossier renuméroté par pas de 10 (écrit à l’enregistrement)"
+## {0} is the column.
+TreeListColumn = "{0} est une colonne de liste, la vue arborescente ne l’écrit donc pas"
 ## {0} is the URL.
 UrlOpening = "ouverture de {0}"
 ## {0} is the URL, {1} the reason.
