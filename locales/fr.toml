@@ -1919,6 +1919,21 @@ TreeNotSet = "cette table n'a pas de réglage d'arbre (écrire tree = { path = \
 TreeNoUrl = "cette ligne n'a pas d'URL http ou https"
 TreeShowInTable = "Afficher cette ligne dans la table"
 TreeRowHidden = "la ligne n'est pas affichée dans la table (dans un groupe replié ou filtrée)"
+KeyTreeMoveRow = "Déplacer la ligne vers un autre dossier"
+TreeMoveTo = "Déplacer vers"
+## {0} is the note name.
+TreeMovePick = "Choisissez le dossier où déplacer {0} puis appuyez sur Entrée (Échap pour annuler)"
+## {0} is the note name, {1} the folder path.
+TreeMoved = "{0} déplacée vers {1} (écrit à l’enregistrement)"
+TreeMoveSame = "la ligne est déjà dans ce dossier"
+TreeMoveToNone = "impossible de déplacer vers (aucun) (videz plutôt la colonne de hiérarchie dans le tableau)"
+TreeMoveCancelled = "déplacement annulé"
+TreeNoOrder = "pour réordonner, ajoutez order = \"<colonne>\" à tree dans le marqueur de l’espace de travail"
+TreeReorderEdge = "impossible d’aller plus loin dans cette direction"
+## {0} is the note name, {1} the order column.
+TreeReordered = "{0} déplacée et {1} de ce dossier renuméroté par pas de 10 (écrit à l’enregistrement)"
+## {0} is the column.
+TreeListColumn = "{0} est une colonne de liste, la vue arborescente ne l’écrit donc pas"
 ## {0} is the URL.
 UrlOpening = "ouverture de {0}"
 ## {0} is the URL, {1} the reason.

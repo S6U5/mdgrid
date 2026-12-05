@@ -1919,6 +1919,21 @@ TreeNotSet = "이 표에는 트리 설정이 없음(워크스페이스 마커의
 TreeNoUrl = "이 행에 http나 https URL이 없음"
 TreeShowInTable = "표에서 이 행 보기"
 TreeRowHidden = "표에 그 행이 보이지 않음(접힌 그룹 안이거나 필터로 빠짐)"
+KeyTreeMoveRow = "행을 다른 폴더로 옮김"
+TreeMoveTo = "옮길 곳"
+## {0} is the note name.
+TreeMovePick = "{0}을(를) 옮길 폴더를 골라 Enter (Esc로 취소)"
+## {0} is the note name, {1} the folder path.
+TreeMoved = "{0}을(를) {1}(으)로 옮김 (저장할 때 씀)"
+TreeMoveSame = "이미 이 폴더에 있는 행임"
+TreeMoveToNone = "(없음)으로는 옮길 수 없음 (계층 열을 비우려면 표에서 지움)"
+TreeMoveCancelled = "옮기기를 취소함"
+TreeNoOrder = "순서를 바꾸려면 작업 공간 표식의 tree에 order = \"<열>\"을 씀"
+TreeReorderEdge = "이 방향으로는 더 옮길 수 없음"
+## {0} is the note name, {1} the order column.
+TreeReordered = "{0}을(를) 옮기고 이 폴더의 {1}을(를) 10 단위로 다시 매김 (저장할 때 씀)"
+## {0} is the column.
+TreeListColumn = "{0}은(는) 목록 열이라 트리 화면에서는 쓰지 않음"
 ## {0} is the URL.
 UrlOpening = "여는 중: {0}"
 ## {0} is the URL, {1} the reason.

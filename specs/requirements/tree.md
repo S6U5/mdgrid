@@ -2,7 +2,7 @@
 
 ## 目的
 
-ブックマークの台帳のように、1件1ノートで、置き場の階層を「根 > フォルダ > …」のような文字の列で持つ表を、フォルダの木と、選んだフォルダの中の並びで見せる画面の型。表の画面とは別の画面の型(scope.screen-types)で、関係マップと同じくヘッダーのメニューから切り替える。どの列が階層でどの列が並びかは、ワークスペースの印に書く。ブックマーク専用ではなく、階層を文字の列で持つどの台帳にも使う。版1 は見るだけで、行を別のフォルダへ移す・並べ替えるのは次の段。
+ブックマークの台帳のように、1件1ノートで、置き場の階層を「根 > フォルダ > …」のような文字の列で持つ表を、フォルダの木と、選んだフォルダの中の並びで見せる画面の型。表の画面とは別の画面の型(scope.screen-types)で、関係マップと同じくヘッダーのメニューから切り替える。どの列が階層でどの列が並びかは、ワークスペースの印に書く。ブックマーク専用ではなく、階層を文字の列で持つどの台帳にも使う。行を別のフォルダへ移す・並べ替える操作は、`path` と `order` の列の値を書き換える変更としてため、表と同じ保存の流れで書く。
 
 要求を足す・変える・消すときは、PR で人がレビューして承認する(AI だけで要求を変えない)。要求の文の「しなければならない・するべき・してよい」の読み方は [README.md](README.md)。2026-11-17 に decidespec の仕様 [specs/_history/decidespec/tree/spec.md](../_history/decidespec/tree/spec.md) から移した。旧い ID との対応は [renames.md](renames.md)。
 
@@ -291,7 +291,7 @@
   - Then: 開く口に渡らず、表の画面の beta の行に移る(URL の値として扱わない)。
 - Needs: utest, stest
 
-### 次の段(まだ作っていない。P2)
+### 行を移す・並べ替える(P2)
 
 #### 木の画面で、右の行を別のフォルダへ移せるべき(左のフォルダを選んで移す)
 `req~tree.move-row-pick~1` P2
@@ -327,3 +327,13 @@
 `tbd~tree.open-url-executable-exts`
 - Decider: 人
 - Provisional: exe・msi・msix・msixbundle・appx・appxbundle・bat・cmd・scr・pif・cpl・ps1・psm1・vbs・vbe・jse・wsf・wsh・hta・lnk・reg・jar・dmg・pkg・mpkg・command・apk・deb・rpm・appimage・run(大文字小文字を問わない)。誤って止めやすい com(`example.com` で終わる URL)・app・sh・js・iso・bin は入れない
+
+### 「(なし)」へ移すこと
+`tbd~tree.move-to-none`
+- Decider: 人
+- Provisional: 移さずに理由を出す(階層の列を空にするなら表で消す)。カンバンが値の無いレーンへ札を動かさない(kanban.move-not-to-none)のと揃えた
+
+### ビューで外した行の order
+`tbd~tree.reorder-hidden-rows`
+- Decider: 人
+- Provisional: 振り直すのは、木に出ている(今のビューを通った)そのフォルダの直下の行だけ。ビューで外した同じフォルダの行の order は変えないので、外した行と同じ値になることがある

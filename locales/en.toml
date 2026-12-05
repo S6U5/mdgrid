@@ -1919,6 +1919,21 @@ TreeNotSet = "this table has no tree setting (write tree = { path = \"<column>\"
 TreeNoUrl = "this row has no http or https URL"
 TreeShowInTable = "Show this row in the table"
 TreeRowHidden = "the row is not shown in the table (in a folded group or filtered out)"
+KeyTreeMoveRow = "Move the row to another folder"
+TreeMoveTo = "Move to"
+## {0} is the note name.
+TreeMovePick = "Pick the folder to move {0} to and press Enter (Esc to cancel)"
+## {0} is the note name, {1} the folder path.
+TreeMoved = "Moved {0} to {1} (written when you save)"
+TreeMoveSame = "the row is already in this folder"
+TreeMoveToNone = "cannot move to (none) (clear the hierarchy column in the table instead)"
+TreeMoveCancelled = "move cancelled"
+TreeNoOrder = "to reorder, add order = \"<column>\" to tree in the workspace marker"
+TreeReorderEdge = "cannot move further in this direction"
+## {0} is the note name, {1} the order column.
+TreeReordered = "Moved {0} and renumbered {1} in this folder in steps of 10 (written when you save)"
+## {0} is the column.
+TreeListColumn = "{0} is a list column, so the tree screen does not write it"
 ## {0} is the URL.
 UrlOpening = "opening {0}"
 ## {0} is the URL, {1} the reason.

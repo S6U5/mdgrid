@@ -1919,6 +1919,21 @@ TreeNotSet = "diese Tabelle hat keine Baum-Einstellung (tree = { path = \"<Spalt
 TreeNoUrl = "diese Zeile hat keine http- oder https-URL"
 TreeShowInTable = "Diese Zeile in der Tabelle zeigen"
 TreeRowHidden = "die Zeile ist in der Tabelle nicht sichtbar (in einer zugeklappten Gruppe oder herausgefiltert)"
+KeyTreeMoveRow = "Zeile in einen anderen Ordner verschieben"
+TreeMoveTo = "Verschieben nach"
+## {0} is the note name.
+TreeMovePick = "Ordner wählen, in den {0} verschoben wird, und Enter drücken (Esc bricht ab)"
+## {0} is the note name, {1} the folder path.
+TreeMoved = "{0} nach {1} verschoben (wird beim Speichern geschrieben)"
+TreeMoveSame = "die Zeile ist bereits in diesem Ordner"
+TreeMoveToNone = "nach (keine) kann nicht verschoben werden (die Hierarchiespalte stattdessen in der Tabelle leeren)"
+TreeMoveCancelled = "Verschieben abgebrochen"
+TreeNoOrder = "zum Umsortieren order = \"<Spalte>\" zu tree in der Arbeitsbereich-Markierung hinzufügen"
+TreeReorderEdge = "in diese Richtung geht es nicht weiter"
+## {0} is the note name, {1} the order column.
+TreeReordered = "{0} verschoben und {1} in diesem Ordner in Zehnerschritten neu nummeriert (wird beim Speichern geschrieben)"
+## {0} is the column.
+TreeListColumn = "{0} ist eine Listenspalte, daher schreibt die Baumansicht sie nicht"
 ## {0} is the URL.
 UrlOpening = "öffne {0}"
 ## {0} is the URL, {1} the reason.

@@ -1919,6 +1919,21 @@ TreeNotSet = "esta tabela não tem configuração de árvore (escreva tree = { p
 TreeNoUrl = "esta linha não tem URL http ou https"
 TreeShowInTable = "Mostrar esta linha na tabela"
 TreeRowHidden = "a linha não aparece na tabela (num grupo recolhido ou fora do filtro)"
+KeyTreeMoveRow = "Mover a linha para outra pasta"
+TreeMoveTo = "Mover para"
+## {0} is the note name.
+TreeMovePick = "Escolha a pasta para onde mover {0} e pressione Enter (Esc cancela)"
+## {0} is the note name, {1} the folder path.
+TreeMoved = "{0} movida para {1} (gravado ao salvar)"
+TreeMoveSame = "a linha já está nesta pasta"
+TreeMoveToNone = "não é possível mover para (nenhuma) (esvazie a coluna de hierarquia na tabela)"
+TreeMoveCancelled = "movimento cancelado"
+TreeNoOrder = "para reordenar, adicione order = \"<coluna>\" a tree no marcador do espaço de trabalho"
+TreeReorderEdge = "não é possível mover mais nesta direção"
+## {0} is the note name, {1} the order column.
+TreeReordered = "{0} movida e {1} desta pasta renumerada de 10 em 10 (gravado ao salvar)"
+## {0} is the column.
+TreeListColumn = "{0} é uma coluna de lista, então a tela de árvore não a grava"
 ## {0} is the URL.
 UrlOpening = "abrindo {0}"
 ## {0} is the URL, {1} the reason.
