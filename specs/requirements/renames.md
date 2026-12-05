@@ -163,7 +163,7 @@ decidespec の仕様(`specs/_history/decidespec/`)の要件の ID を、trace-ga
 | REL-8 | `relations.screen-menu` | P1 | [relations](../_history/decidespec/relations/spec.md) | [2026-10-12](../_history/decidespec/_decisions/2026-10-12-header-menu.md)、[2026-10-09](../_history/decidespec/_decisions/2026-10-09-relation-map-now.md)、[2026-10-08](../_history/decidespec/_decisions/2026-10-08-relations.md) |
 | REL-9 | `relations.layout` | P1 | [relations](../_history/decidespec/relations/spec.md) | [2026-10-09](../_history/decidespec/_decisions/2026-10-09-relation-map-now.md)、[2026-10-08](../_history/decidespec/_decisions/2026-10-08-relations.md) |
 | REL-10 | `relations.broken-link` | P1 | [relations](../_history/decidespec/relations/spec.md) | [2026-10-08](../_history/decidespec/_decisions/2026-10-08-relations-details.md) |
-| REL-11 | `relations.rename-links` | P2 | [relations](../_history/decidespec/relations/spec.md) | [2026-10-08](../_history/decidespec/_decisions/2026-10-08-relations-details.md) |
+| REL-11 | `relations.rename-links` | P1 | [relations](../_history/decidespec/relations/spec.md) | [2026-10-08](../_history/decidespec/_decisions/2026-10-08-relations-details.md) |
 | REL-12 | `relations.map-mouse` | P1 | [relations](../_history/decidespec/relations/spec.md) | [2026-10-09](../_history/decidespec/_decisions/2026-10-09-relmap-click.md) |
 | SC-1 | `scope.core` | P1 | [scope](../_history/decidespec/scope/spec.md) | [2026-09-30](../_history/decidespec/_decisions/2026-09-30-import-scope.md) |
 | SC-2 | `scope.standalone-oss` | P1 | [scope](../_history/decidespec/scope/spec.md) | [2026-09-30](../_history/decidespec/_decisions/2026-09-30-import-scope.md) |
