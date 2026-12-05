@@ -2477,3 +2477,20 @@ RsnPageNoTable = "표 {0}이(가) 워크스페이스에 없어 건너뜀(표: {1
 RsnPageEmpty = "페이지 {0}에 열 표가 없어 쓰지 않음"
 ## When "Stack a table below" is chosen while picking with `--pick`.
 StackPick = "--pick에서는 표를 쌓지 않음(한 표에서 골라 끝냄)"
+
+# ---- 正規表現の置き換え(cell-edit.regex-replace)と絞り込みの段(navigation.filter-stack) ----
+KeyFilterBack = "필터 한 단계 되돌리기"
+FilterBackNone = "되돌릴 필터 단계가 없음"
+FilterBackDone = "필터를 한 단계 되돌렸다(남은 단계 {0})"
+## `FilterBackDone` の英語の単数(数が 1 のとき。`Msg::fill` が選ぶ)。
+FilterBackDoneOne = "필터를 한 단계 되돌렸다(남은 단계 {0})"
+CmdRegexReplace = "정규식으로 바꾸기"
+AskRegexFind = "{0}에서 바꿀 정규식: "
+AskRegexTo = "{0}을(를) 바꿀 문자($1은 그룹): "
+RegexComputed = "계산 열은 바꿀 수 없음"
+RegexEmpty = "정규식을 입력"
+RegexBad = "정규식을 읽을 수 없음: {0}"
+RegexNoHit = "{0}에 맞는 값이 없음"
+RegexReplaced = "{0}을(를) {1}행에서 바꿨다(Ctrl+S로 저장)"
+## `RegexReplaced` の英語の単数(数が 1 のとき。`Msg::fill` が選ぶ)。
+RegexReplacedOne = "{0}을(를) {1}행에서 바꿨다(Ctrl+S로 저장)"

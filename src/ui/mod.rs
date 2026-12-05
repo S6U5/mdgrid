@@ -57,6 +57,7 @@ pub mod note_trash;
 pub mod places;
 pub mod popup;
 pub(crate) mod profile;
+pub(crate) mod regex_replace;
 pub mod relations;
 pub mod relmap;
 pub mod review;
@@ -327,6 +328,8 @@ mod test_export_infolder;
 #[cfg(test)]
 mod test_external;
 #[cfg(test)]
+mod test_filter_stack;
+#[cfg(test)]
 mod test_filter_window;
 #[cfg(test)]
 // 錠のある試験のファイルの use を書き換えないため(specs/_history/decidespec/_changes/2026-10-14-fmt-view-bar-cases.md)。
@@ -446,6 +449,8 @@ mod test_proposals;
 mod test_read_only_reason;
 #[cfg(test)]
 mod test_recent;
+#[cfg(test)]
+mod test_regex_replace;
 #[cfg(test)]
 mod test_relations;
 #[cfg(test)]

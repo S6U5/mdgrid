@@ -112,6 +112,7 @@ When you start mdgrid with `--pick`, `Enter` on a note row prints the marked row
 | `\` | `quick_filter` | Search: show only the rows containing some text (the search bar above the table) |
 | `*` | `highlight_same` | Highlight the rows with the same value as the selected cell |
 | `,` | `filter_same` | Show only the rows with the same value as the selected cell |
+| `Ctrl+o` | `filter_back` | Go back one filter step (search word, same value, rows with problems). Also undoes clearing them with Esc |
 | `!` | `next_problem` | Jump to the next problem: a value that does not fit the column type or a rule (`[rules]`); the reason shows below |
 | `@` | `prev_problem` | Jump to the previous problem |
 | `%` | `frequency` | Show how many rows have each value of the selected column, and pick one to show only those rows |
@@ -924,6 +925,7 @@ Every action name you can write in the keys section of the config file. Each one
 - `quick_filter` — search: show only the rows containing some text
 - `highlight_same` — highlight the rows with the same value
 - `filter_same` — show only the rows with the same value
+- `filter_back` — go back one filter step
 - `next_problem` — jump to the next problem
 - `prev_problem` — jump to the previous problem
 - `frequency` — show the value counts of the column

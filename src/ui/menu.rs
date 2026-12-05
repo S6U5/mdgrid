@@ -120,6 +120,8 @@ pub(crate) fn items(app: &App) -> Vec<Item> {
             if !col.starts_with("file.") && !col.starts_with("formula.") {
                 want.push((Section::Column, Action::RenameKey, false));
                 want.push((Section::Column, Action::DeleteKey, false));
+                // cell-edit.regex-replace: 選んだ行の値を正規表現で置き換える。
+                want.push((Section::Column, Action::RegexReplace, false));
             }
         }
         for a in [

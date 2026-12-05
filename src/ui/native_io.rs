@@ -48,6 +48,10 @@ pub(crate) enum Ask {
     ExportOverwrite(PathBuf),
     /// 名前を変えるキー(CE-29)。続けて新しい名前。
     RenameKey(String),
+    /// cell-edit.regex-replace: 置き換える列。続けて正規表現。
+    RegexFind(String),
+    /// cell-edit.regex-replace: 置き換える列と正規表現。続けて置き換える文字。
+    RegexTo { col: String, pattern: String },
     /// 消すキーとノートの数(CE-29)。続けて `y`。
     DeleteKey(String, usize),
     /// 名前を変えるノート(CE-34)。続けて新しい名前。
@@ -271,6 +275,8 @@ pub(crate) fn ask_lead(app: &App) -> String {
             Msg::AskExportOverwrite.fill(&[&sanitize(&p.display().to_string())])
         }
         Some(Ask::RenameKey(k)) => Msg::AskRenameKey.fill(&[&sanitize(k)]),
+        Some(Ask::RegexFind(k)) => Msg::AskRegexFind.fill(&[&sanitize(&app.title(k))]),
+        Some(Ask::RegexTo { pattern, .. }) => Msg::AskRegexTo.fill(&[&sanitize(pattern)]),
         Some(Ask::DeleteKey(k, n)) => Msg::AskDeleteKey.fill(&[&sanitize(k), n]),
         Some(Ask::RenameNote(_)) => Msg::AskRenameNote.text().to_string(),
         Some(Ask::RenameLinks { n, .. }) => Msg::AskRenameLinks.fill(&[n]),
@@ -712,6 +718,14 @@ impl App {
             Some(Ask::RenameKey(from)) => {
                 let from = from.clone();
                 self.rename_key_to(&from, query);
+            }
+            Some(Ask::RegexFind(col)) => {
+                let col = col.clone();
+                self.regex_find_done(col, query);
+            }
+            Some(Ask::RegexTo { col, pattern }) => {
+                let (col, pattern) = (col.clone(), pattern.clone());
+                self.regex_replace_run(&col, &pattern, query);
             }
             Some(Ask::RenameNote(row)) => {
                 let row = row.clone();

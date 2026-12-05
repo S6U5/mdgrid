@@ -79,6 +79,7 @@ Only the notes mdgrid wrote (or created from the screen) enter the commit; other
 | highlight a word and move between matches | `/`, type, `Enter`; then `n`, `N` |
 | keep only rows containing a word | `\` and type (filters as you type and shows the count); `Esc` clears. It looks at the note name and at every value of the note, including hidden columns and columns the view doesn't show |
 | keep only rows with the selected cell's value | `,` (`*` only highlights them) |
+| go back one filter step | `Ctrl+O` (each change of the search word, same value or problem rows is one step; it also undoes `Esc`) |
 | sort by this column | `s` or click the heading (ascending → descending → off) |
 | build a sort (several columns, directions, order) | `S` or the **Sort** button at the right of the filter bar |
 | go to a row number | `:`, the number, `Enter` |
@@ -397,6 +398,10 @@ In a list column, a value every row has shows as `[x]` and a value only some row
 ![Add or remove list items on several rows](images/bulk-tags.svg)
 
 Nothing is written until you save, so the `Ctrl+S` diff lets you check all of it at once.
+
+To rewrite only part of a value, use **Replace with a regex** in the palette (`:`) or the action menu (`x`). Type a regex and the replacement, and every match in the current column of the marked rows (or the current row) is replaced. `$1` and `${name}` in the replacement bring back a group. A list column is replaced item by item, and items that become empty are dropped. Results a number column cannot take and read-only cells are skipped, with the count and the reason. One `u` undoes it on every row.
+
+![Replace with a regex](images/regex-replace.svg)
 
 ## Type dates in words
 

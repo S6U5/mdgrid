@@ -58,6 +58,14 @@ Mark rows with `Space` and set one value on all of them. Tags can be added or re
 
 [Edit many rows at once](tasks.md#edit-many-rows-at-once)
 
+## Replace with a regex
+
+![Replace with a regex](images/regex-replace.svg)
+
+Drop a `draft-` prefix, or turn `2025-meeting` into `meeting (2025)`: mark the rows and choose "Replace with a regex" from the palette (`:`) or the action menu (`x`). Type the regex and the replacement (`$1` for a group), and the column changes on the marked rows. Lists such as tags change item by item. Nothing is written until you save, so the `Ctrl+S` diff shows every change first.
+
+[Edit many rows at once](tasks.md#edit-many-rows-at-once)
+
 ## Type dates in words
 
 ![Type a date in words](images/date-words.svg)
@@ -75,6 +83,14 @@ Type `tomorrow`, `next fri`, `eom` or `+2w` in a due date cell and you get that 
 When a table has an order of its own, like news newest first, write it once in the workspace marker: views without a `sort`, a table without views, `--print` and the kanban cards all follow it. Sort by status from a heading and each status group stays in that order. The sort window marks those rules "default · marker", and "Back to default" brings the order back.
 
 [Find, filter and sort](tasks.md#find-filter-and-sort), [default sort of a table](../../config.md)
+
+## Go back one filter step
+
+![Go back one filter step](images/filter-back.svg)
+
+Search for "booking", keep only todo with `,`, then only the rows with problems with `E`. Went too far? `Ctrl+O` goes back one step. Even after `Esc` cleared everything, `Ctrl+O` brings back what you had. The message line says how many steps are left.
+
+[Find, filter and sort](tasks.md#find-filter-and-sort)
 
 ## Filter with named conditions
 

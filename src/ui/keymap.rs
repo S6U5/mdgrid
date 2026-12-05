@@ -328,6 +328,10 @@ pub enum Action {
     AddColumn,
     /// CE-29: 列のキーの名前を、全部のノートで変える。
     RenameKey,
+    /// cell-edit.regex-replace: 今の列の選んだ行の値を正規表現で置き換える。
+    RegexReplace,
+    /// navigation.filter-stack: 絞り込みを1段前に戻す。
+    FilterBack,
     /// CE-34: 選んだ行のノートの名前を変える。
     RenameNote,
     /// cell-edit.delete-note-menu: 選んだ行のノートをごみ箱へ動かす。
@@ -637,6 +641,8 @@ impl Action {
             Action::ShowColumn => "show_column",
             Action::AddColumn => "add_column",
             Action::RenameKey => "rename_key",
+            Action::RegexReplace => "regex_replace",
+            Action::FilterBack => "filter_back",
             Action::RenameNote => "rename_note",
             Action::DeleteNote => "delete_note",
             Action::RestoreNote => "restore_note",
@@ -980,6 +986,8 @@ pub const COMMANDS: &[Command] = &[
     // CE-29: キーの名前の変更と削除(既定のキーなし。パレットと操作の一覧から)。
     cmd(Action::RenameKey, Msg::CmdRenameKey, SHAPE),
     cmd(Action::DeleteKey, Msg::CmdDeleteKey, SHAPE),
+    // cell-edit.regex-replace: 正規表現で置き換える(既定のキーなし。パレットと操作の一覧から)。
+    cmd(Action::RegexReplace, Msg::CmdRegexReplace, EDIT),
     // CE-34: ノートの名前の変更(既定のキーなし。パレットと操作の一覧から)。
     cmd(Action::RenameNote, Msg::CmdRenameNote, NOTE),
     // cell-edit.delete-note-menu・cell-edit.trash-restore-list: ノートをごみ箱へ動かす・ごみ箱から戻す(既定のキーなし)。
@@ -1165,6 +1173,8 @@ pub const BINDINGS: &[Binding] = &[
     b("\\", Action::QuickFilter, Msg::KeyQuickFilter, SEARCH, 0),
     b("*", Action::HighlightSame, Msg::KeyHighlightSame, SEARCH, 0),
     b(",", Action::FilterSame, Msg::KeyFilterSame, SEARCH, 0),
+    // navigation.filter-stack: 絞り込みを1段戻す(vim の「前の位置へ戻る」。表では空いていたキー)。
+    b("Ctrl+o", Action::FilterBack, Msg::KeyFilterBack, SEARCH, 0),
     // NV-30: 次・前の問題(型か決まりに合わない値。CV-9)。
     b("!", Action::NextProblem, Msg::KeyNextProblem, SEARCH, 0),
     b("@", Action::PrevProblem, Msg::KeyPrevProblem, SEARCH, 0),

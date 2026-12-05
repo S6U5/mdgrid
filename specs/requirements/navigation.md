@@ -1975,14 +1975,42 @@
   - When:
   - Then: その表を飛ばし、結果の終わりに読めなかった表の名前。
 
-### 次の段(まだ作っていない。P2)
+### 絞り込みを積み重ねて戻す
 
-#### 絞り込みを積み重ね、1段ずつ戻せてよい
-`req~navigation.filter-stack~1` P2
+#### 検索(`\`)の語・同じ値の絞り込み(`,` と頻度表)・問題のある行だけ(`E`)は、前の絞り込みの結果に重ねて効き、そのどれかを変えるたびに1段とし、`Ctrl+o` かパレットの「絞り込みを1段戻す」で1段ずつ前の結果に戻せるべき
+`req~navigation.filter-stack~2` P1
+- Rationale: 絞り込みを重ねて行を探し、絞りすぎたときに全部を解かずに1つ前の結果へ戻るため(旧い仕様の次の段の NV-11。2026-12-04 に人が作ると決めた)。キー `Ctrl+o` は vim の「前の位置へ戻る」に合わせ、表では空いていた。名前の条件(数字のキー)・設定のフィルター・式の絞り込みは、それぞれの窓と Esc の段(condition.esc-clear)で戻すので段に入れない
 - Acceptance:
-  - Given:
-  - When: 2段絞ったあと戻る
-  - Then: 1段目の結果(読んで判定)。
+  - Given: 10 行の表
+  - When: `\` で「会議」と打って Enter(4 行)、status の todo のセルで `,`(2 行)、`Ctrl+o`
+  - Then: 「会議」で絞った 4 行に戻る。
+- Acceptance:
+  - Given: 同じ表で続けて
+  - When: もう一度 `Ctrl+o`
+  - Then: 10 行に戻る。さらに `Ctrl+o` では変わらず、メッセージ行に戻す段が無いこと。
+- Acceptance:
+  - Given: `\` で「会議」と打って Enter
+  - When: もう一度 `\` を開いて「会議の」に打ち直して Enter、`Ctrl+o`
+  - Then: 「会議」の結果に戻る(1字ずつ打った途中は段にしない)。
+- Needs: utest, stest
+
+#### 表の Esc で絞り込みを解いたこと(navigation.search-esc)も1段とし、`Ctrl+o` で解く前の絞り込みに戻せるべき
+`req~navigation.filter-stack-esc~1` P1
+- Rationale: Esc を押しすぎて重ねた絞り込みを全部失っても、組み直さずに戻れるようにするため
+- Acceptance:
+  - Given: `\` で「会議」、`,` で status = todo と絞った表
+  - When: Esc、`Ctrl+o`
+  - Then: 「会議」と status = todo の両方で絞った行に戻る。
+- Needs: utest
+
+#### 絞り込みを1段戻したら、メッセージ行に戻したことと、まだ戻せる段の数を出すべき
+`req~navigation.filter-stack-message~1` P1
+- Rationale: 何段戻れるかを見て、押す回数を決められるようにするため
+- Acceptance:
+  - Given: 2段絞った表
+  - When: `Ctrl+o`
+  - Then: メッセージ行に「絞り込みを1段戻した(あと 1 段)」。
+- Needs: utest
 
 ## 未確定事項
 

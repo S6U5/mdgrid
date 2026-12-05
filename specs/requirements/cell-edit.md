@@ -2309,14 +2309,62 @@
   - Then: 仕事 は候補に出て、料理 は出ない。
 - Needs: utest
 
-### 次の段(まだ作っていない。P2)
+### 正規表現で置き換える
 
-#### 選んだ範囲の値を、ためる変更として正規表現で置き換えてよい
-`req~cell-edit.regex-replace~1` P2
+#### 表の今の列の、選んだ行(選んでいなければ今の行)の値を、パレットか操作の一覧の「正規表現で置き換える」で、正規表現と置き換える文字を打って、ためる変更として1手で置き換えられるべき
+`req~cell-edit.regex-replace~2` P1
+- Rationale: 表記のゆれや頭の付け外しを、行ごとに打ち直さずに直すため(旧い仕様の次の段の CE-15。2026-12-04 に人が作ると決めた)。キーは既定で割り当てない(キーの名前の変更(cell-edit.rename-delete-key-skip-existing)と同じく、パレットと操作の一覧から)
+- Acceptance:
+  - Given: status の列の a・b・c の3行がどれも `v1` で、a と b に印を付けている
+  - When: status の列で「正規表現で置き換える」を選び、`v1` と打って Enter、`v2` と打って Enter
+  - Then: a と b の status が `v2` のためた変更になり、c は `v1` のまま。メッセージ行に置き換えた行の数 2。
+- Acceptance:
+  - Given: 同じ置き換えのあと
+  - When: `u` を1回押す
+  - Then: a と b の両方が `v1` に戻る。
+- Acceptance:
+  - Given: title が「2025-会議」の行
+  - When: `(\d+)-(.+)` を `$2 ($1)` で置き換える
+  - Then: title が「会議 (2025)」のためた変更になる(置き換える文字の `$1`・`$2`・`${名前}` は組の文字)。
+- Needs: utest, stest
+
+#### 正規表現の置き換えは、値の中の当たる所を全部置き換え、リストの値は要素ごとに置き換えて、空になった要素を外すべき
+`req~cell-edit.regex-replace-each~1` P1
+- Rationale: 1つの値に同じ語が2回あるときと、タグのようなリストの要素の名前をまとめて直すため
+- Acceptance:
+  - Given: title が「a-b-c」の行
+  - When: `-` を `/` で置き換える
+  - Then: title が「a/b/c」。
+- Acceptance:
+  - Given: tags が `[old-x, keep, old-y]` の行
+  - When: `^old-` を `new-` で置き換える
+  - Then: tags が `[new-x, keep, new-y]`。
+- Acceptance:
+  - Given: tags が `[tmp, keep]` の行
+  - When: `^tmp$` を空の文字で置き換える
+  - Then: tags が `[keep]`。
+- Needs: utest
+
+#### 正規表現の置き換えは、正規表現が読めないときは置き換えずに理由を出して打ち直せるようにし、読むだけのセル・型に合わない結果・当たらない値の行は変えずに、置き換えた数と飛ばした数と理由を出すべき
+`req~cell-edit.regex-replace-skip~1` P1
+- Rationale: 打ち間違えた式で値を壊さず、どの行を変えなかったかを分かるようにするため(一括の編集 cell-edit.bulk-set-skip-read-only と同じ知らせ方)
 - Acceptance:
   - Given:
-  - When:
-  - Then: `v1` → `v2` の置き換えで、選んだ行の値だけが変わる(読んで判定)。
+  - When: 正規表現に `(` と打って Enter
+  - Then: 入力は開いたまま、メッセージ行に読めない理由。値は変わらない。
+- Acceptance:
+  - Given: 数の列 n が 1・2 の2行を選んでいる
+  - When: `1` を `x` で置き換える
+  - Then: どちらの行も変わらず、メッセージ行に置き換えた数 0 と、飛ばした1行の理由(数でない)。
+- Acceptance:
+  - Given: 計算の列(`file.name`)を選んでいる
+  - When: 「正規表現で置き換える」を選ぶ
+  - Then: 入力を開かず、置き換えられない理由。
+- Acceptance:
+  - Given: 読むだけの起動(`--readonly`)
+  - When: パレットを開く
+  - Then: 「正規表現で置き換える」は出ない。
+- Needs: utest
 
 ## 未確定事項
 

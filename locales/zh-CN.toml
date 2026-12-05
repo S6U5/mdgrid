@@ -2476,3 +2476,20 @@ RsnPageNoTable = "表格 {0} 不在工作区中，因此已跳过（现有表格
 RsnPageEmpty = "页面 {0} 中没有可打开的表格，因此不使用"
 ## When "Stack a table below" is chosen while picking with `--pick`.
 StackPick = "使用 --pick 时不排列表格（它从一个表格中选择后结束）"
+
+# ---- 正規表現の置き換え(cell-edit.regex-replace)と絞り込みの段(navigation.filter-stack) ----
+KeyFilterBack = "筛选后退一步"
+FilterBackNone = "没有可后退的筛选步骤"
+FilterBackDone = "筛选已后退一步(还剩 {0} 步)"
+## `FilterBackDone` の英語の単数(数が 1 のとき。`Msg::fill` が選ぶ)。
+FilterBackDoneOne = "筛选已后退一步(还剩 {0} 步)"
+CmdRegexReplace = "用正则表达式替换"
+AskRegexFind = "在 {0} 中替换的正则表达式："
+AskRegexTo = "将 {0} 替换为($1 表示分组)："
+RegexComputed = "计算列不能替换"
+RegexEmpty = "请输入正则表达式"
+RegexBad = "无法读取正则表达式：{0}"
+RegexNoHit = "没有值匹配 {0}"
+RegexReplaced = "已在 {1} 行中替换 {0}(按 Ctrl+S 保存)"
+## `RegexReplaced` の英語の単数(数が 1 のとき。`Msg::fill` が選ぶ)。
+RegexReplacedOne = "已在 {1} 行中替换 {0}(按 Ctrl+S 保存)"

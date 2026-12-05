@@ -2476,3 +2476,20 @@ RsnPageNoTable = "表 {0} はワークスペースに無いので飛ばした(�
 RsnPageEmpty = "ページ {0} に開ける表が無いので、このページは使わない"
 ## `--pick` の起動で「下に表を並べる」を選んだとき。
 StackPick = "--pick では表を並べない(1つの表から選んで終わる)"
+
+# ---- 正規表現の置き換え(cell-edit.regex-replace)と絞り込みの段(navigation.filter-stack) ----
+KeyFilterBack = "絞り込みを1段戻す"
+FilterBackNone = "戻す絞り込みの段が無い"
+FilterBackDone = "絞り込みを1段戻した(あと {0} 段)"
+## `FilterBackDone` の英語の単数(数が 1 のとき。`Msg::fill` が選ぶ)。
+FilterBackDoneOne = "絞り込みを1段戻した(あと {0} 段)"
+CmdRegexReplace = "正規表現で置き換える"
+AskRegexFind = "{0} で置き換える正規表現: "
+AskRegexTo = "{0} を置き換える文字($1 で組): "
+RegexComputed = "計算の列は置き換えられない"
+RegexEmpty = "正規表現を打つ"
+RegexBad = "正規表現が読めない: {0}"
+RegexNoHit = "{0} に当たる値が無い"
+RegexReplaced = "{0} を {1} 行で置き換えた(保存で書く)"
+## `RegexReplaced` の英語の単数(数が 1 のとき。`Msg::fill` が選ぶ)。
+RegexReplacedOne = "{0} を {1} 行で置き換えた(保存で書く)"
