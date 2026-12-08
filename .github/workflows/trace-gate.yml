@@ -86,7 +86,7 @@ jobs:
           toolchain: "stable"
       - name: "準備 2(forge-gate.json の test.setup)"
         if: success() || failure()
-        uses: Swatinem/rust-cache@63fed3e2fecf6f7b51dc6f043341b79ef82a9ae7 # v2.9.2
+        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2.9.2
       - name: "準備 3(forge-gate.json の test.setup)"
         if: success() || failure()
         uses: taiki-e/install-action@25f51f6b1bf4e18876107cece836f4f77ac17c8c # v2.90.7
@@ -120,7 +120,7 @@ jobs:
         with:
           toolchain: "stable"
       - name: "準備 2(forge-gate.json の test.setup)"
-        uses: Swatinem/rust-cache@63fed3e2fecf6f7b51dc6f043341b79ef82a9ae7 # v2.9.2
+        uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2.9.2
       - name: "準備 3(forge-gate.json の test.setup)"
         uses: taiki-e/install-action@25f51f6b1bf4e18876107cece836f4f77ac17c8c # v2.90.7
         with:
