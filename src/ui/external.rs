@@ -611,6 +611,24 @@ impl App {
         }
     }
 
+    /// output.copy-file: 選んだ行のノートのファイルの中身(フロントマターも本文も、ディスクにあるまま)をコピーする。
+    /// ためた変更は入らない(書く前のファイル)。行の選択があっても、今の行の1つだけ。
+    pub(crate) fn copy_file(&mut self) {
+        let Some(row) = self.cur_row() else {
+            self.message = Some(Msg::CopyFileNoRow.text().into());
+            return;
+        };
+        let label = self.src.label(&row);
+        // 名前だけ .md のほかのファイルは `read_text` が断る(中身として使わない)。
+        match mdgrid::textfile::read_text(PathBuf::from(&row.0)) {
+            Ok(text) => {
+                let what = Msg::CopyWhatFile.fill(&[&super::width::sanitize(&label)]);
+                self.send_copy(&text, &what);
+            }
+            Err(e) => self.message = Some(Msg::CopyFileFailed.fill(&[&label, &e])),
+        }
+    }
+
     /// output.paste: 端末の貼り付けの文字を受ける。表の画面では、改行で行・タブで列に分けて、選んだセルを
     /// 左上にして下の行と右の列へ貼る。入力の欄が開いている画面では、1行目の文字を打ったのと同じに入れる。
     /// ほかの画面では何もしない(貼った文字をキーとして読んで、思わぬ操作をしないため)。

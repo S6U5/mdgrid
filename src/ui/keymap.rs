@@ -289,6 +289,8 @@ pub enum Action {
     OpenEditor,
     Copy,
     CopyRow,
+    /// output.copy-file: 選んだ行のノートのファイルの中身をコピーする(既定のキーなし。パレットから)。
+    CopyFile,
     // 表の形(BV-13・SR-3・NV-4)
     PrevView,
     NextView,
@@ -612,6 +614,7 @@ impl Action {
             Action::OpenEditor => "open_editor",
             Action::Copy => "copy",
             Action::CopyRow => "copy_row",
+            Action::CopyFile => "copy_file",
             Action::PrevView => "prev_view",
             Action::NextView => "next_view",
             Action::Narrower => "narrow_column",
@@ -773,6 +776,7 @@ impl Action {
         Action::Clear,
         Action::Copy,
         Action::CopyRow,
+        Action::CopyFile,
         Action::OpenEditor,
         Action::Mark,
         Action::Visual,
@@ -797,6 +801,7 @@ impl Action {
     /// SC-17: ノートだけの動作(行がノートでない表(CSV など)では出さず、キーでも断る)。
     pub const NOTE_ONLY: &[Action] = &[
         Action::OpenEditor,
+        Action::CopyFile,
         Action::RenameNote,
         Action::DeleteNote,
         Action::RestoreNote,
@@ -1019,6 +1024,8 @@ pub const READ_COMMANDS: &[Command] = &[
     cmd(Action::LinkedRows, Msg::CmdLinkedRows, FIND),
     // TR-5: 行の URL を開く(表では `O`、木の中では `o`。キーを外しても、パレットと操作の一覧から使える)。
     cmd(Action::OpenUrl, Msg::CmdOpenUrl, OUTSIDE),
+    // output.copy-file: 選んだ行のノートのファイルの中身をコピーする(ノートは書かないので読むだけの起動でも)。
+    cmd(Action::CopyFile, Msg::CmdCopyFile, OUTSIDE),
     // GA-2: ガントの画面(画面の型のメニューとパレットからも)。
     cmd(Action::GanttView, Msg::CmdGanttView, FIND),
     // KB-2: カンバンの画面(画面の型のメニューとパレットからも)。

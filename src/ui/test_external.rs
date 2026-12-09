@@ -519,3 +519,52 @@ fn test_wb_refuse_utf16_editor_opens() {
     let m = a.message.clone().unwrap_or_default();
     assert!(m.contains("エディタを起動できない"), "{m}");
 }
+
+/// パレットで `copy_file` を選んで実行する。
+fn run_copy_file(a: &mut super::App) {
+    ch(a, ':');
+    typing(a, "copy_file");
+    press(a, KeyCode::Enter);
+}
+
+#[test]
+fn test_copy_file_whole_note() {
+    // [utest -> req~output.copy-file~1] パレットの `copy_file` は、選んだ行のノートのファイルの中身をそのまま、OSC 52 と OS のクリップボードへ。
+    let text = "---\ntitle: 会議\n---\n本文の1行\n";
+    let (_t, mut a) = make("copyfile1", &[("a.md", text)]);
+    let log = memory(&mut a, false);
+    run_copy_file(&mut a);
+    {
+        let l = log.borrow();
+        assert_eq!(l.system, vec![text.to_string()]);
+        let want = format!("\x1b]52;c;{}\x07", base64(text.as_bytes()));
+        assert_eq!(l.osc, vec![want.into_bytes()]);
+    }
+    let msg = a.message.clone().unwrap();
+    assert!(msg.contains("a.md") && msg.contains("コピーした"), "{msg}");
+    assert_eq!(a.mode, Mode::Table);
+}
+
+#[test]
+fn test_copy_file_readonly() {
+    // [utest -> req~output.copy-file~1] 読むだけの起動でも、同じくコピーされる。
+    let text = "---\ntitle: 会議\n---\n本文の1行\n";
+    let (_t, mut a) = make("copyfile2", &[("a.md", text)]);
+    a.readonly = true;
+    let log = memory(&mut a, false);
+    run_copy_file(&mut a);
+    assert_eq!(log.borrow().system, vec![text.to_string()]);
+}
+
+#[test]
+fn test_copy_file_unreadable() {
+    // [utest -> req~output.copy-file~1] 外で消されたファイルは、何も送らず、理由を出す。
+    let (t, mut a) = make("copyfile3", &[("a.md", "---\ntitle: 会議\n---\n")]);
+    let log = memory(&mut a, false);
+    std::fs::remove_file(t.notes().join("a.md")).unwrap();
+    run_copy_file(&mut a);
+    let l = log.borrow();
+    assert!(l.system.is_empty() && l.osc.is_empty());
+    let msg = a.message.clone().unwrap();
+    assert!(msg.contains("a.md") && msg.contains("読めない"), "{msg}");
+}

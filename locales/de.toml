@@ -2494,3 +2494,10 @@ RegexNoHit = "kein Wert passt zu {0}"
 RegexReplaced = "{0} in {1} Zeilen ersetzt (mit Strg+S speichern)"
 ## `RegexReplaced` の英語の単数(数が 1 のとき。`Msg::fill` が選ぶ)。
 RegexReplacedOne = "{0} in {1} Zeile ersetzt (mit Strg+S speichern)"
+## output.copy-file: ノートのファイルの中身をコピーする(パレットのコマンド)。
+CmdCopyFile = "Dateiinhalt kopieren"
+## {0} はノートの名前。`CopiedBoth` などの {0} に入る。
+CopyWhatFile = "den Inhalt von {0}"
+CopyFileNoRow = "keine Zeile, deren Datei kopiert werden kann"
+## {0} はノートの名前、{1} は誤り。
+CopyFileFailed = "Inhalt von {0} kann nicht gelesen werden: {1}"

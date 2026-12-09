@@ -2494,3 +2494,10 @@ RegexNoHit = "{0}에 맞는 값이 없음"
 RegexReplaced = "{0}을(를) {1}행에서 바꿨다(Ctrl+S로 저장)"
 ## `RegexReplaced` の英語の単数(数が 1 のとき。`Msg::fill` が選ぶ)。
 RegexReplacedOne = "{0}을(를) {1}행에서 바꿨다(Ctrl+S로 저장)"
+## output.copy-file: ノートのファイルの中身をコピーする(パレットのコマンド)。
+CmdCopyFile = "파일 내용 복사"
+## {0} はノートの名前。`CopiedBoth` などの {0} に入る。
+CopyWhatFile = "{0}의 내용"
+CopyFileNoRow = "내용을 복사할 행이 없음"
+## {0} はノートの名前、{1} は誤り。
+CopyFileFailed = "{0}의 내용을 읽을 수 없음: {1}"

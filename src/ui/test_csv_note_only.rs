@@ -122,3 +122,17 @@ fn test_sc_17_add_row_shown_with_pending_edits() {
     assert_eq!(a.rows.len(), 3, "{:?}", a.message);
     assert_eq!(a.mode, Mode::Edit);
 }
+
+#[test]
+fn test_copy_file_hidden_for_csv() {
+    // [utest -> req~output.copy-file~1] 行がノートでない表(CSV)では、パレットの候補に出ない。
+    let (_t, a) = open("copyfilecsv", LEDGER);
+    for q in ["copy_file", "copy", "中身"] {
+        assert!(
+            super::help::candidates(&a, q)
+                .iter()
+                .all(|c| c.target != super::help::Target::Run(Action::CopyFile)),
+            "{q}"
+        );
+    }
+}

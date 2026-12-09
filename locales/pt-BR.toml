@@ -2494,3 +2494,10 @@ RegexNoHit = "nenhum valor corresponde a {0}"
 RegexReplaced = "{0} substituído em {1} linhas (salve com Ctrl+S)"
 ## `RegexReplaced` の英語の単数(数が 1 のとき。`Msg::fill` が選ぶ)。
 RegexReplacedOne = "{0} substituído em {1} linha (salve com Ctrl+S)"
+## output.copy-file: ノートのファイルの中身をコピーする(パレットのコマンド)。
+CmdCopyFile = "Copiar o conteúdo do arquivo"
+## {0} はノートの名前。`CopiedBoth` などの {0} に入る。
+CopyWhatFile = "o conteúdo de {0}"
+CopyFileNoRow = "nenhuma linha cujo arquivo copiar"
+## {0} はノートの名前、{1} は誤り。
+CopyFileFailed = "não foi possível ler o conteúdo de {0}: {1}"
