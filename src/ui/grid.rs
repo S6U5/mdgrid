@@ -308,10 +308,23 @@ impl App {
         if rule.is_none() && v.is_none() {
             return None;
         }
-        if !matches!(self.cell(row, col), Shown::Prop(_)) {
+        if !self.prop_column(col) {
             return None;
         }
         rules::problem(self.kind_of(col), rule, v.as_ref())
+    }
+
+    /// `cell` がノートのキーのセル(`Shown::Prop`)を返す列か(行によらない。`cell` と同じ分け方)。
+    fn prop_column(&self, col: &str) -> bool {
+        (self.native_synth().is_none() && self.base.is_none()) || base::shows_prop(col)
+    }
+
+    /// `problem` がどの行でも None の列か: 計算の列と、決まりが無く型が文字の列(文字の型にはどの値も合う)。
+    /// 行を見る前に列ごと外して、問題の数え上げを軽くする。
+    fn never_problem(&self, col: &str) -> bool {
+        rules::computed(col)
+            || !self.prop_column(col)
+            || (!self.prof.resolved.rules.contains_key(col) && self.kind_of(col) == Kind::Text)
     }
 
     /// SR-35: 列 `col` で部品 `part` を使うか(色を使う表示で、設定が許すとき)。
@@ -377,6 +390,11 @@ impl App {
         self.lay_slots();
         // NV-30: 下の帯の問題の数は、見えている行(畳んだまとまりの中を除く。跳べる先と同じ)と見えている列で、
         // 並べ直すたびに1回だけ数える(描くたびに数えない)。
+        let cols: Vec<&String> = self
+            .cols
+            .iter()
+            .filter(|c| !self.never_problem(c))
+            .collect();
         self.built.problems = self
             .slots
             .iter()
@@ -384,12 +402,7 @@ impl App {
                 Slot::Row(r) => self.rows.get(*r),
                 Slot::Head(_) | Slot::Gap => None,
             })
-            .map(|r| {
-                self.cols
-                    .iter()
-                    .filter(|c| self.problem(r, c).is_some())
-                    .count()
-            })
+            .map(|r| cols.iter().filter(|c| self.problem(r, c).is_some()).count())
             .sum();
     }
 
