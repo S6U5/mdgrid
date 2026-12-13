@@ -2493,3 +2493,10 @@ RegexNoHit = "没有值匹配 {0}"
 RegexReplaced = "已在 {1} 行中替换 {0}(按 Ctrl+S 保存)"
 ## `RegexReplaced` の英語の単数(数が 1 のとき。`Msg::fill` が選ぶ)。
 RegexReplacedOne = "已在 {1} 行中替换 {0}(按 Ctrl+S 保存)"
+## output.copy-file: ノートのファイルの中身をコピーする(パレットのコマンド)。
+CmdCopyFile = "复制文件内容"
+## {0} はノートの名前。`CopiedBoth` などの {0} に入る。
+CopyWhatFile = "{0} 的内容"
+CopyFileNoRow = "没有可复制文件内容的行"
+## {0} はノートの名前、{1} は誤り。
+CopyFileFailed = "无法读取 {0} 的内容: {1}"

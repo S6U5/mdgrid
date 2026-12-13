@@ -2493,3 +2493,10 @@ RegexNoHit = "{0} に当たる値が無い"
 RegexReplaced = "{0} を {1} 行で置き換えた(保存で書く)"
 ## `RegexReplaced` の英語の単数(数が 1 のとき。`Msg::fill` が選ぶ)。
 RegexReplacedOne = "{0} を {1} 行で置き換えた(保存で書く)"
+## output.copy-file: ノートのファイルの中身をコピーする(パレットのコマンド)。
+CmdCopyFile = "ファイルの中身をコピー"
+## {0} はノートの名前。`CopiedBoth` などの {0} に入る。
+CopyWhatFile = "{0} の中身"
+CopyFileNoRow = "中身をコピーする行が無い"
+## {0} はノートの名前、{1} は誤り。
+CopyFileFailed = "{0} の中身を読めない: {1}"

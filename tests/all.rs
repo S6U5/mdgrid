@@ -63,6 +63,8 @@ mod test_config_docs;
 mod test_config_docs_values;
 #[path = "test_config_v2.rs"]
 mod test_config_v2;
+#[path = "test_copy_file_e2e.rs"]
+mod test_copy_file_e2e;
 #[path = "test_csv_apply.rs"]
 mod test_csv_apply;
 #[path = "test_csv_e2e.rs"]
