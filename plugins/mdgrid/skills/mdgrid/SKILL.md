@@ -1,11 +1,15 @@
 ---
 name: mdgrid
-description: Query, filter, sort and export the YAML front matter of Markdown notes (an Obsidian vault, a task folder, a .base view) as CSV, TSV, JSON or a Markdown table with the mdgrid CLI, and write edited values back safely. Use when the user asks things like "list my tasks that are todo or doing", "export these notes to CSV", "make a table of notes due this week", "which notes have tag X", or wants a file of note properties to hand to another AI or spreadsheet.
+description: Read, create and change Markdown notes as rows of a table with the mdgrid CLI — tasks, bookmarks, reading lists, any folder of notes with YAML front matter (an Obsidian vault, a .base view, a folder with a `.mdgrid/workspace.toml` marker). Use it whenever the user mentions mdgrid, or asks to list, count, filter, add or update notes or tasks kept as Markdown files, instead of reading and editing the .md files yourself — "list my tasks that are todo or doing", "add a task to buy milk due Friday", "mark these as done", "which notes have tag X", "export these notes to CSV", 「タスクを追加して」「todo のタスクを一覧にして」「これを完了にして」「mdgrid で見て」. Also for a file of note properties to hand to another AI or a spreadsheet.
 ---
 
 # mdgrid
 
-mdgrid reads the front matter of Markdown notes as a table: one row per note, one column per key. It also opens Obsidian Bases `.base` files and their views, and works without Obsidian running. Use its CLI instead of parsing Markdown files yourself: it reads YAML the same way every time, understands Obsidian's expression language, and never changes a note unless you pass `--apply ... --yes`.
+mdgrid reads the front matter of Markdown notes as a table: one row per note, one column per key. It also opens Obsidian Bases `.base` files and their views, and works without Obsidian running. Use its CLI instead of reading and editing the Markdown files yourself:
+
+- One command filters and sorts every note in a folder, so you do not open hundreds of files to answer "what is due this week".
+- The folder's own rules apply: column types, allowed values, required columns, and for a new note its folder, the head of its name, the values filled in and the body template. Notes you make look like the ones the user makes on the screen.
+- Writes are safe: only the changed values are written, a note that changed after you read it is refused, and columns the user has not handed to AI become proposals for them to review. Nothing changes unless you pass `--new-note`, `--apply ... --propose` or `--apply ... --yes`.
 
 Check that it is installed with `mdgrid --version`. If it is missing, tell the user it can be installed from https://github.com/S6U5/mdgrid (do not install it without asking).
 
@@ -87,6 +91,23 @@ mdgrid tasks --apply done.csv --propose "Mark the tasks in progress as done"
 Use `--yes` only when the user asks you to write everything directly: show them the diff from step 3 first and wait for their approval, then run the same command with `--yes` (`mdgrid tasks --apply done.csv --yes`). Never add `--yes` on your own. Either way, mdgrid writes only the changed values and leaves the rest of each note byte for byte as it was.
 
 If someone (a person, a sync tool, another agent) changed a note after your export, `--apply` writes nothing, exits with code 2 and names the note: the row's `_rev` no longer matches, and writing your file would put the old values back over their change. Do not retry with `--yes`. Export it again, redo the same edit on the fresh export, and apply that (with `--propose` as before). Do not delete or invent `_rev` values to get past this.
+
+## Create a note
+
+To add a row (a task, a bookmark), create a note with `--new-note`. It uses the folder's new-note settings, so pass only the name and the values you want to set:
+
+```sh
+# The rules of the table: column types, allowed values and what a new note gets
+mdgrid tasks --print-config --resolved > rules.toml
+
+# Create tasks/Buy milk.md (or wherever the settings say) and print its path
+mdgrid tasks --new-note "Buy milk" --set status=todo --set due=2026-12-20
+```
+
+- Read the rules first when you do not know the table. In the output, `[types]` gives the column types (write dates as `YYYY-MM-DD`), `[rules.<column>] values` the only values a column takes, and `[new_note]` what a new note gets: `folder`, `name` (a head such as today's date; with `name_head = "hide"` mdgrid adds it, so pass the name without it), `[new_note.set]` (values filled in for you, so set them only to override) and `required` (columns you must pass with `--set`).
+- `--set <column>=<value>` can be repeated; separate the items of a list column with commas (`--set tags=home,shop`).
+- It prints the path of the new note and never overwrites: if the name is taken, nothing is created and it says so. A value that does not fit the column type, or a missing required column, also creates nothing and says which column.
+- A value outside a column's allowed values is still written. Run `mdgrid tasks --check` afterwards; it lists such values (`path:line: column: reason`), and you fix them.
 
 ## Handing results to another AI or a person
 

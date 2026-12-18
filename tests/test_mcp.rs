@@ -510,3 +510,26 @@ fn test_mcp_describe_has_types_rules_and_new_note() {
         "{create}"
     );
 }
+
+#[test]
+fn test_mcp_describe_starts_with_a_summary_for_create_and_update() {
+    // [stest -> req~ai.mcp-describe-rules~1] describe の頭に、前もって入る値・必須の列・列の型・候補の値・直に書ける列のまとめ(# の行)。全体は TOML。
+    let root = ledger(
+        "describe-summary",
+        "[table.types]\ndue = \"date\"\n\n[table.rules.status]\nvalues = [\"todo\", \"done\"]\n\n[table.new_note]\nrequired = [\"due\"]\n\n[table.new_note.set]\nstatus = \"todo\"\n\n[table.ai]\nwrite = [\"status\"]\n",
+    );
+    let mut s = Server::start(&root);
+    init(&mut s);
+    let r = s.tool("describe", serde_json::json!({}));
+    assert_eq!(r["result"]["isError"], false, "{r}");
+    let t = text(&r);
+    assert!(toml::from_str::<toml::Value>(&t).is_ok(), "{t}");
+    // 頭から続く # の行がまとめ(空の行で終わる)。
+    let head: Vec<&str> = t.lines().take_while(|l| l.starts_with('#')).collect();
+    let has = |a: &str, b: &str| head.iter().any(|l| l.contains(a) && l.contains(b));
+    assert!(has("fills", "status = todo"), "{head:?}");
+    assert!(has("needs a value", "due"), "{head:?}");
+    assert!(has("Column types", "due (date)"), "{head:?}");
+    assert!(has("only these values", "status (todo | done)"), "{head:?}");
+    assert!(has("ai.write", "status"), "{head:?}");
+}

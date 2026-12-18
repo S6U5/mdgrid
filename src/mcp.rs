@@ -154,7 +154,7 @@ fn answer(
                 "protocolVersion": version,
                 "capabilities": {"tools": {"listChanged": false}},
                 "serverInfo": {"name": "mdgrid", "version": env!("CARGO_PKG_VERSION")},
-                "instructions": "Read the ledger with query, add a note (a row) with create, and change values with update: only columns in ai.write are written, the rest become proposals for a person to review. describe shows a table's column types, allowed values and what a new note needs.",
+                "instructions": "mdgrid shows folders of Markdown notes as tables (one row per note, one column per front matter key). Prefer these tools to reading or editing the .md files yourself: query filters and sorts every note of a table in one call, create makes a note with the table's own folder, name, preset values and body template, and update checks values against the table's types and refuses rows that changed after you read them. Start with tables, then describe (its first lines summarize what create and update need: preset values, required columns, column types, allowed values). With update, only columns in ai.write are written; the rest become proposals for a person to review.",
             })
         }
         "ping" => serde_json::json!({}),
@@ -321,11 +321,19 @@ fn call(
         .collect();
     Some(match name {
         "tables" => (tables_json(paths), false),
-        "describe" => run(
-            &with(&["--print-config", "--resolved"], Vec::new()),
-            None,
-            false,
-        ),
+        "describe" => {
+            let (text, err) = run(
+                &with(&["--print-config", "--resolved"], Vec::new()),
+                None,
+                false,
+            );
+            if err {
+                (text, true)
+            } else {
+                // ai.mcp-describe-rules: 作る・直すときに要る決まりを、長い設定の頭にまとめて添える。
+                (format!("{}{text}", summary(&text)), false)
+            }
+        }
         "count" => run(&with(&["--count"], filters), None, false),
         "check" => run(&with(&["--check"], Vec::new()), None, true),
         "query" => {
@@ -410,6 +418,127 @@ fn call(
         }
         _ => return None,
     })
+}
+
+/// `describe` の答えの頭に添えるまとめ(ai.mcp-describe-rules): 設定の TOML から、新しいノートの決まり(置き場・
+/// 名前の頭・前もって入る値・必須の列)と、列の型・候補の値・直に書ける列を、TOML のコメントの行で書く(答えは
+/// TOML のまま読める)。読めない設定と、書くことが無いときは空。
+fn summary(settings: &str) -> String {
+    let Ok(conf) = toml::from_str::<toml::Value>(settings) else {
+        return String::new();
+    };
+    let table = |v: Option<&toml::Value>| v.and_then(toml::Value::as_table).cloned();
+    let list = |v: Option<&toml::Value>| -> Vec<String> {
+        v.and_then(toml::Value::as_array)
+            .map(|a| a.iter().map(plain).collect())
+            .unwrap_or_default()
+    };
+    let mut lines: Vec<String> = Vec::new();
+    if let Some(new_note) = table(conf.get("new_note")) {
+        let text = |k: &str| {
+            new_note
+                .get(k)
+                .and_then(toml::Value::as_str)
+                .filter(|s| !s.is_empty())
+        };
+        if let Some(folder) = text("folder") {
+            lines.push(format!("create puts new notes in the folder {folder}."));
+        }
+        match (text("name"), text("name_head")) {
+            (Some(head), Some("hide")) => lines.push(format!(
+                "create puts the head {head} before the name for you: pass the name without it."
+            )),
+            (Some(head), _) => lines.push(format!(
+                "Names in this table start with {head}: put that head on the name you pass to create."
+            )),
+            _ => {}
+        }
+        if let Some(set) = table(new_note.get("set")).filter(|s| !s.is_empty()) {
+            let filled: Vec<String> = set
+                .iter()
+                .map(|(k, v)| format!("{k} = {}", plain(v)))
+                .collect();
+            lines.push(format!(
+                "create fills these in for you (pass a value only to override): {}.",
+                filled.join(", ")
+            ));
+        }
+        let required = list(new_note.get("required"));
+        if !required.is_empty() {
+            lines.push(format!(
+                "create needs a value for: {}.",
+                required.join(", ")
+            ));
+        }
+        let ask = list(new_note.get("ask"));
+        if !ask.is_empty() {
+            lines.push(format!(
+                "The screen asks a person for these when a note is made, so set the ones you know: {}.",
+                ask.join(", ")
+            ));
+        }
+    }
+    if let Some(types) = table(conf.get("types")).filter(|t| !t.is_empty()) {
+        let typed: Vec<String> = types
+            .iter()
+            .map(|(k, v)| format!("{k} ({})", plain(v)))
+            .collect();
+        lines.push(format!(
+            "Column types (dates are YYYY-MM-DD, a list takes an array): {}.",
+            typed.join(", ")
+        ));
+    }
+    if let Some(rules) = table(conf.get("rules")) {
+        let choices: Vec<String> = rules
+            .iter()
+            .filter_map(|(k, r)| {
+                let values = list(r.get("values"));
+                (!values.is_empty()).then(|| format!("{k} ({})", values.join(" | ")))
+            })
+            .collect();
+        if !choices.is_empty() {
+            lines.push(format!(
+                "Columns that take only these values: {}.",
+                choices.join(", ")
+            ));
+        }
+        let needed: Vec<&str> = rules
+            .iter()
+            .filter(|(_, r)| r.get("required").and_then(toml::Value::as_bool) == Some(true))
+            .map(|(k, _)| k.as_str())
+            .collect();
+        if !needed.is_empty() {
+            lines.push(format!(
+                "Columns that must not be empty: {}.",
+                needed.join(", ")
+            ));
+        }
+    }
+    let write = list(conf.get("ai").and_then(|a| a.get("write")));
+    lines.push(if write.is_empty() {
+        "update writes no column directly here (ai.write is empty): every change becomes a proposal for a person to review.".to_string()
+    } else {
+        format!(
+            "update writes these columns directly (ai.write): {}. Changes to other columns become proposals for a person to review.",
+            write.join(", ")
+        )
+    });
+    let mut out = String::from("# Summary for create and update (the full settings follow).\n");
+    for l in lines {
+        out.push_str("# - ");
+        out.push_str(&l);
+        out.push('\n');
+    }
+    out.push('\n');
+    out
+}
+
+/// TOML の値を、まとめの文に書く形にする(文字列は引用符なし、ほかは TOML の書き方のまま。改行は空白に)。
+fn plain(v: &toml::Value) -> String {
+    match v {
+        toml::Value::String(s) => s.replace('\n', " "),
+        other => other.to_string().replace('\n', " "),
+    }
 }
 
 /// `create` の `values`(列 → 値のオブジェクト)を、`--set 列=値` の引数にする。並びは `,` でつなぎ(リストの列)、

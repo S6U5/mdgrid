@@ -427,3 +427,31 @@ fn test_ai_help_lists_mcp_propose_and_agent_guide_in_every_language() {
     assert_eq!(seen.len(), langs.len());
     let _ = std::fs::remove_dir_all(&root);
 }
+
+// [stest -> req~ai.skill-create~1]
+#[test]
+fn test_skill_tells_how_to_create_a_note_and_its_description_covers_adding() {
+    let rel = "plugins/mdgrid/skills/mdgrid/SKILL.md";
+    let md = std::fs::read_to_string(repo().join(rel))
+        .unwrap()
+        .replace("\r\n", "\n");
+    let mut parts = md.splitn(3, "---\n");
+    parts.next();
+    let front = parts.next().unwrap();
+    let body = parts.next().unwrap();
+    assert!(
+        body.contains("--new-note") && body.contains("--set"),
+        "{rel}"
+    );
+    assert!(body.contains("--print-config --resolved"), "{rel}");
+    let description = front
+        .lines()
+        .find_map(|l| l.strip_prefix("description: "))
+        .unwrap_or_else(|| panic!("{rel} に description が無い"));
+    for want in ["mdgrid", "add", "update", "タスクを追加して"] {
+        assert!(
+            description.contains(want),
+            "description に {want:?} が無い: {description}"
+        );
+    }
+}

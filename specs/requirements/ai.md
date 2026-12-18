@@ -160,13 +160,17 @@
   - Then: フォルダ A の台帳にノートができる。
 - Needs: stest
 
-#### MCP の `describe` の答えは、作る・直す前に AI が表の決まりを読めるよう、列の型(`[types]`)・値の決まり(`[rules]`)・新しいノートの決まり(`[new_note]`)を持つべき
+#### MCP の `describe` の答えは、作る・直す前に AI が表の決まりを読めるよう、列の型(`[types]`)・値の決まり(`[rules]`)・新しいノートの決まり(`[new_note]`)を持ち、その頭に、作る・直すときに要る決まり(前もって入る値・必須の列・列の型・候補の値・直に書ける列)のまとめを添えるべき
 `req~ai.mcp-describe-rules~1` P1
-- Rationale: AI が `create`・`update` に渡す値(日付の形・候補の値・必須の列)を、当てずっぽうでなく表の設定から取れるようにする(2026-12-18 に人が「表のルールを取得するなら取得できるように」と言った)。道具の説明も、表を知らないときは先に `describe` を読むよう案内する
+- Rationale: AI が `create`・`update` に渡す値(日付の形・候補の値・必須の列)を、当てずっぽうでなく表の設定から取れるようにする(2026-12-18 に人が「表のルールを取得するなら取得できるように」と言った)。道具の説明も、表を知らないときは先に `describe` を読むよう案内する。設定の全部は長く(見た目の設定が大半)、AI が要る所を見落とすので、頭にまとめを置く。まとめは TOML のコメントの行にして、答えを TOML のまま読めるようにする
 - Acceptance:
   - Given: 表に `[table.types] due = "date"`・`[table.rules.status] values = ["todo", "done"]`・`[table.new_note] required = ["due"]` のある台帳
   - When: `describe`
   - Then: 答えの TOML の `types.due` が `date`、`rules.status.values` が todo・done、`new_note.required` が due。
+- Acceptance:
+  - Given: 表に `[table.types] due = "date"`・`[table.rules.status] values = ["todo", "done"]`・`[table.new_note] required = ["due"]`・`[table.new_note.set] status = "todo"`・`[table.ai] write = ["status"]` のある台帳
+  - When: `describe`
+  - Then: 答えの頭に `#` で始まる行が続き、その行の中に、前もって入る値(`status = todo`)、必須の列(due)、列の型(`due (date)`)、候補の値(`status (todo | done)`)、直に書ける列(status)がある。答えの全体は TOML として読める。
 - Acceptance:
   - Given: 起動した `--mcp`
   - When: `tools/list`
@@ -256,6 +260,15 @@
 - Needs: utest
 
 ### スキル
+
+#### mdgrid の CLI の手引きのスキルは、ノートを足すときは `--new-note <名前> --set <列>=<値>` を使うことと、表の決まり(列の型・候補の値・新しいノートの決まり)を `--print-config --resolved` で読めることを書き、スキルの説明(description)は、読む・足す・直すのどれにも使うことと、日本語の頼み方の例を持つべき
+`req~ai.skill-create~1` P1
+- Rationale: スキルは書き出しと書き戻ししか教えず、AI は「タスクを足して」と頼まれると Markdown のファイルを自分で書いた(名前の頭・前もって入れる値・雛形が台帳の決まりとずれる)。説明も英語の書き出しの例だけで、日本語で頼んだときや、足す・直すの頼みで AI がスキルを自分の出番と見なかった(2026-12-18 に人が言った)
+- Acceptance:
+  - Given: SKILL.md
+  - When: 読む
+  - Then: 本文に `--new-note` と `--set` を使ってノートを作る手順と、`--print-config --resolved` で表の決まりを読むことがある。フロントマターの description に、`mdgrid` の名前、足す・直すの頼み(`add`・`update`)、日本語の例(「タスクを追加して」)がある。
+- Needs: stest
 
 #### mdgrid の CLI の手引きのスキルは、AI が値を直すときは `--apply <ファイル> --propose <理由>` を使い、直に書けなかったセルは人が画面で受けることを書き、`--yes` は人が頼んだときだけにする
 `req~ai.skill-propose~1` P1
