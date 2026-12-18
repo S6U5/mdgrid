@@ -2,9 +2,9 @@
 
 ## 目的
 
-人のほかに、AI(端末で動くエージェントや、手元につないだチャットの道具)も台帳の値を直す。AI の直しは、台帳で許した列だけを直に書き、ほかは「案」として台帳に置き、人が画面で差分を見て受ける。共有のフォルダ(クラウドの同期・git)で何人かと AI が同じ台帳を書いても、だれかの直しを黙って消さないこと(write-back.merge-other-keys・cli.apply-stale-row)と、AI に許していない値を人の目を通さずに変えないことを芯にする。
+人のほかに、AI(端末で動くエージェントや、手元につないだチャットの道具)も台帳の値を直す。AI の直しは、ふだんはそのまま書く。台帳で AI に任せる列を絞ったときは、その列だけを直に書き、ほかは「案」として台帳に置き、人が画面で差分を見て受ける。共有のフォルダ(クラウドの同期・git)で何人かと AI が同じ台帳を書いても、だれかの直しを黙って消さないこと(write-back.merge-other-keys・cli.apply-stale-row)と、AI に許していない値を人の目を通さずに変えないことを芯にする。
 
-要求を足す・変える・消すときは、PR で人がレビューして承認する(AI だけで要求を変えない)。要求の文の「しなければならない・するべき・してよい」の読み方は [README.md](README.md)。2026-11-28 に人が選んだ4つ(書き戻しの3者比較・案を画面で受ける・MCP の口・mdgrid から AI を呼ぶ)と、AI の書き込みの既定(許した列だけ直に書く)から始めた。mdgrid から AI を呼ぶときも、mdgrid は API のキーを持たず、ネットにもつながず、設定に書いた手元のコマンドに渡す。
+要求を足す・変える・消すときは、PR で人がレビューして承認する(AI だけで要求を変えない)。要求の文の「しなければならない・するべき・してよい」の読み方は [README.md](README.md)。2026-11-28 に人が選んだ4つ(書き戻しの3者比較・案を画面で受ける・MCP の口・mdgrid から AI を呼ぶ)と、AI の書き込みの既定(許した列だけ直に書く)から始めた。2026-12-18 に人が既定を変えた: 設定しなければ AI はどの列も直に書け、絞りたい人が設定で絞る(ai.write-columns の版 2)。mdgrid から AI を呼ぶときも、mdgrid は API のキーを持たず、ネットにもつながず、設定に書いた手元のコマンドに渡す。
 
 ## 範囲外
 
@@ -16,16 +16,20 @@
 ### 案
 
 #### `mdgrid [<表>] --apply <ファイル> --propose <理由>` は、`--apply` と同じ入力を読んで同じ検査(cli.apply-reject-all・cli.apply-stale-row)を通し、今と違うセルのうち AI が直に書いてよい列(ai.write-columns)のセルを画面の保存と同じ道で書き、ほかのセルは書かずに案(ai.proposal-file)として台帳に置くべき
-`req~ai.propose-command~1` P1
+`req~ai.propose-command~2` P1
 - Rationale: AI が `--apply --yes` を使うと、許していない列まで人の目を通さずに書く。`--yes` を禁じるだけだと、AI は差分を人に見せて待つしかなく、人がいないと進まない。許した列は進め、残りは人があとで画面で受けられるようにする
 - Acceptance:
   - Given: 印に `[ai] write = ["status"]` を書いた台帳の、`status: todo`・`due: 2026-12-01` のノート
   - When: `--print --with-path` の CSV の status を done、due を 2026-12-20 に直して `--apply <その CSV> --propose "締め切りを見直す"`
   - Then: ノートの status は done になり、due は 2026-12-01 のまま。台帳の `.mdgrid/proposals/` に、due を 2026-12-20 にする案のファイルが1つ。終了コード 0 で、標準出力に書いたセルの数・案にしたセルの数・案のファイルの名前。
 - Acceptance:
-  - Given: `[ai]` の無い台帳
+  - Given: 印に `[ai] write = []` を書いた台帳
   - When: 同じく status と due を直して `--propose`
   - Then: ノートは変わらず、status と due の両方が1つの案になる。
+- Acceptance:
+  - Given: `[ai]` の無い台帳
+  - When: 同じく status と due を直して `--propose`
+  - Then: ノートの status は done、due は 2026-12-20 になり、案は置かない(ai.write-columns の既定)。
 - Acceptance:
   - Given: 書き出したあとに外で due を直したノート
   - When: 書き出した CSV の status を直して `--propose`
@@ -41,21 +45,25 @@
 - Needs: stest
 
 #### 案は、台帳の根(印 `.mdgrid/workspace.toml` のあるフォルダ。無ければ開いたフォルダ)の `.mdgrid/proposals/` に、1つの案を1つの JSON のファイルにして置き、ほかの案のファイルを置き換えてはならない
-`req~ai.proposal-file~1` P1
+`req~ai.proposal-file~2` P1
 - Rationale: 同期の道具は同じファイルへの同時の書き込みを競合にする。案ごとに別のファイルにすれば、何台の機械から置いても重ならない
 - Acceptance:
-  - Given: 台帳
+  - Given: AI にどの列も任せていない台帳(`[ai] write = []`)
   - When: 別の直しで `--propose` を2回
   - Then: `.mdgrid/proposals/` に2つの `.json`。どちらも、`note`(理由)・`created`(作った日時 `YYYY-MM-DDTHH:MM`)・`changes`(`path`(台帳の根からのパス)・`set`(列 → 値)・`was`(案を作ったときの、その列の値))を持つ。
 - Needs: stest
 
-#### 設定 `ai.write`(列の名前の並び。既定は空)に書いた列だけを、AI の書き込み(ai.propose-command と MCP の口)で直に書くべき
-`req~ai.write-columns~1` P1
-- Rationale: 状態や進み具合のように、AI に任せてよい列は台帳ごとに違う。既定では何も直に書かず、台帳の持ち主が選んだ列だけを任せる
+#### 設定 `ai.write`(列の名前の並び。既定は全部の列を表す `["*"]`)に書いた列だけを、AI の書き込み(ai.propose-command と MCP の口)で直に書くべき(`"*"` があれば全部の列を書き、空の並び `[]` はどの列も書かない)
+`req~ai.write-columns~2` P1
+- Rationale: 状態や進み具合のように、AI に任せてよい列は台帳ごとに違う。版 1 の既定は空(何も直に書かない)だったが、設定しない台帳では AI の直しが全部案になり、AI に頼んでも何も進まないように見えた。シェルを持つ AI はもともとファイルを直に書けるので、既定で止めても守れるのは MCP だけの口に限られる。版 2(2026-12-18 に人が決めた)で、既定は全部の列を直に書き、絞りたい人が設定で絞る(`[]` で全部を案にできる)。書き出したあとに変わった行を書かないこと(cli.apply-stale-row)は既定でも変わらない
 - Acceptance:
   - Given: 全体の設定に `[ai] write = ["status"]`、台帳の印の表に `[table.ai] write = ["status", "tags"]`
   - When: その表で `--print-config --resolved`
   - Then: `ai.write` が `["status", "tags"]` で、出どころが表の範囲。
+- Acceptance:
+  - Given: `[ai]` をどこにも書いていない台帳
+  - When: `--print-config --resolved`
+  - Then: `ai.write` が `["*"]` で、出どころが既定。
 - Acceptance:
   - Given: `[ai] write = ["status"]`
   - When: ビューに無い列(`priority`)を直した CSV で `--propose`
@@ -333,7 +341,7 @@
 ### コネクタで AI に見せる表は、登録した表の全部か、印を付けた表だけか
 `tbd~connector-places-scope`
 - Decider: 人
-- Provisional: 登録した表の全部。コネクタは入れた人だけが使い(2026-11-30 の話「入れたい人だけ入れれば良い」)、直に書けるのは台帳ごとの `ai.write` の列だけで、既定はどの列も書かない
+- Provisional: 登録した表の全部。コネクタは入れた人だけが使い(2026-11-30 の話「入れたい人だけ入れれば良い」)、直に書けるのは台帳ごとの `ai.write` の列で、既定は全部の列(ai.write-columns の版 2)
 - Basis: 印を付けた表だけにすると、places.toml に項目が1つ増え、登録のたびに決めることが増える
 
 ### 登録の名前が2つの分類で重なるとき、AI はどう選ぶか

@@ -2403,7 +2403,7 @@ CfgEditLinkFormat = "La forma de los enlaces que mdgrid escribe en una columna d
 CfgEditLinkPath = "La ruta de los enlaces que mdgrid escribe en una columna de enlaces. \"shortest\" escribe solo el nombre si ninguna otra\nnota lo tiene ([…](…) usa la ruta relativa), \"relative\" la ruta desde la carpeta de la nota, \"absolute\" la ruta desde la raíz abierta."
 CfgEditRenameLinks = "Si al renombrar una nota se preparan los cambios de los enlaces que apuntan a ella. \"always\" siempre, \"ask\" muestra\ncuántos y solo con y, \"never\" nunca."
 ## 設定の項目 `ai.write` の説明(行の区切りは --print-config のコメントの行)。
-CfgAiWrite = "Columnas que las escrituras de IA (`--apply … --propose` y el servidor MCP) pueden cambiar directamente. Los cambios en otras columnas no se escriben: quedan en el registro como propuestas que una persona acepta con \"Ver propuestas de IA\". Vacío por defecto (ninguna columna se escribe directamente)."
+CfgAiWrite = "Columnas que las escrituras de IA (`--apply … --propose` y el servidor MCP) pueden cambiar directamente. Los cambios en otras columnas no se escriben: quedan en el registro como propuestas que una persona acepta con \"Ver propuestas de IA\". Por defecto [\"*\"]: todas las columnas se escriben directamente. Enumera columnas para limitarlo a ellas; con [] no se escribe ninguna directamente."
 ## 設定の項目 `ask.command` の説明(行の区切りは --print-config のコメントの行)。
 CfgAskCommand = "El comando y los argumentos que ejecuta \"Pedir a la IA\" (sin shell), enviando por la entrada estándar los valores de las filas seleccionadas y tu petición. Los cambios JSON de la respuesta se convierten en una propuesta. Solo en la configuración global. Vacío por defecto (oculto)."
 ## 設定の項目 `new_note` の説明(行の区切りは --print-config のコメントの行)。

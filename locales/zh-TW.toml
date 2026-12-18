@@ -2403,7 +2403,7 @@ CfgEditLinkFormat = "mdgrid 在連結欄寫入的連結形式。\"wiki\" 寫 [[�
 CfgEditLinkPath = "mdgrid 在連結欄寫入的連結路徑。\"shortest\" 在名稱不與其他筆記重複時只寫名稱（[…](…) 用相對路徑），\n\"relative\" 為從所寫筆記的資料夾起的相對路徑，\"absolute\" 為從開啟的根起的路徑。"
 CfgEditRenameLinks = "重新命名筆記時，是否把指向它的連結的改寫作為未儲存的變更。\"always\" 一律，\"ask\" 顯示數量並僅在輸入 y 時，\n\"never\" 不改寫。"
 ## 設定の項目 `ai.write` の説明(行の区切りは --print-config のコメントの行)。
-CfgAiWrite = "AI 寫入（`--apply … --propose` 與 MCP 伺服器）可以直接修改的欄名。其他欄的修改不會寫入，而是作為提案留在台帳中，由人在畫面的「查看 AI 提案」中接受。預設為空（不直接寫入任何欄）。"
+CfgAiWrite = "AI 寫入（`--apply … --propose` 與 MCP 伺服器）可以直接修改的欄名。其他欄的修改不會寫入，而是作為提案留在台帳中，由人在畫面的「查看 AI 提案」中接受。預設為 [\"*\"]：所有欄都直接寫入。列出欄名則只寫這些欄；[] 表示不直接寫入任何欄。"
 ## 設定の項目 `ask.command` の説明(行の区切りは --print-config のコメントの行)。
 CfgAskCommand = "「請 AI 處理」執行的命令和參數（不經過 shell），透過標準輸入傳送所選列的值和請求。回答中的 JSON 修改會成為提案。只能寫在全域設定中。預設為空（不顯示）。"
 ## 設定の項目 `new_note` の説明(行の区切りは --print-config のコメントの行)。

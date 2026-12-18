@@ -549,6 +549,7 @@ fn new_value_json(v: &NewValue) -> serde_json::Value {
 }
 
 /// ai.propose-command: ためた変更のうち、`allowed`(設定 ai.write)に無い列のセルをためる変更から外し、案の直しにして返す。
+/// `allowed` に `"*"` があれば全部の列を直に書く(ai.write-columns の既定)。
 /// 残ったセルが直に書くもの。案の `path` は台帳の根 `root` からのパス(CSV の台帳の行は位置の印つき)。
 pub(crate) fn split_proposal(
     plan: &mut Plan,
@@ -557,11 +558,12 @@ pub(crate) fn split_proposal(
     root: &std::path::Path,
 ) -> Vec<mdgrid::proposals::Change> {
     let mut out = Vec::new();
+    let all = allowed.iter().any(|a| a == "*");
     for row in plan.changes.rows() {
         let mut set = serde_json::Map::new();
         let mut was = serde_json::Map::new();
         for (col, v) in plan.changes.row_cells(&row) {
-            if allowed.contains(&col) {
+            if all || allowed.contains(&col) {
                 continue;
             }
             set.insert(col.clone(), new_value_json(&v));

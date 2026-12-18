@@ -9,7 +9,7 @@ mdgrid reads the front matter of Markdown notes as a table: one row per note, on
 
 - One command filters and sorts every note in a folder, so you do not open hundreds of files to answer "what is due this week".
 - The folder's own rules apply: column types, allowed values, required columns, and for a new note its folder, the head of its name, the values filled in and the body template. Notes you make look like the ones the user makes on the screen.
-- Writes are safe: only the changed values are written, a note that changed after you read it is refused, and columns the user has not handed to AI become proposals for them to review. Nothing changes unless you pass `--new-note`, `--apply ... --propose` or `--apply ... --yes`.
+- Writes are safe: only the changed values are written, a note that changed after you read it is refused, and if the user has limited which columns AI may write, the other changes become proposals for them to review. Nothing changes unless you pass `--new-note`, `--apply ... --propose` or `--apply ... --yes`.
 
 Check that it is installed with `mdgrid --version`. If it is missing, tell the user it can be installed from https://github.com/S6U5/mdgrid (do not install it without asking).
 
@@ -79,14 +79,14 @@ mdgrid tasks --apply done.csv
 
 Edit the file any way you like (by hand, a script); keep the `path` and `_rev` columns and the header, and don't rely on fixed column positions, which follow the keys of the notes (the `sed` above only works because `status` is the column after `path` here). Run `--apply` from the same directory and with the same folder or `.base` as the export, because the paths are relative to them. Step 3 prints a unified diff of the notes and writes nothing.
 
-To make the change yourself, apply it as a proposal and give the reason in one line:
+To make the change yourself, apply it with `--propose` and give the reason in one line:
 
 ```sh
-# 4. Write the columns the ledger lets AI write; leave the rest as a proposal
+# 4. Write the columns the ledger lets AI write (all by default); the rest, if any, become a proposal
 mdgrid tasks --apply done.csv --propose "Mark the tasks in progress as done"
 ```
 
-`--propose` writes only the columns listed in the ledger's `ai.write` setting (empty by default), through the same safe path as a save in mdgrid. Every other changed cell is not written: it goes into a proposal file in the ledger's `.mdgrid/proposals/`, and a person reviews the diff and takes or discards it in mdgrid with **Show AI proposals** (the command palette, or the count in the bottom band). The command prints how many cells it wrote and proposed and the proposal file. Tell the user what was written and that the rest is waiting as a proposal.
+`--propose` writes the columns the ledger's `ai.write` setting allows (by default all of them), through the same safe path as a save in mdgrid. When the user has limited `ai.write` to some columns, every other changed cell is not written: it goes into a proposal file in the ledger's `.mdgrid/proposals/`, and a person reviews the diff and takes or discards it in mdgrid with **Show AI proposals** (the command palette, or the count in the bottom band). The command prints how many cells it wrote and proposed and the proposal file. Tell the user what was written and that the rest is waiting as a proposal.
 
 Use `--yes` only when the user asks you to write everything directly: show them the diff from step 3 first and wait for their approval, then run the same command with `--yes` (`mdgrid tasks --apply done.csv --yes`). Never add `--yes` on your own. Either way, mdgrid writes only the changed values and leaves the rest of each note byte for byte as it was.
 

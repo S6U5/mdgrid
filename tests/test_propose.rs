@@ -83,7 +83,7 @@ fn edited(root: &Path) {
 
 #[test]
 fn test_propose_writes_allowed_and_proposes_the_rest() {
-    // [stest -> req~ai.propose-command~1, req~ai.write-columns~1] `[ai] write = ["status"]` → status は書き、due は案。
+    // [stest -> req~ai.propose-command~2, req~ai.write-columns~2] `[ai] write = ["status"]` → status は書き、due は案。
     // 標準出力に書いた数・案にした数・案のファイルの名前。
     let root = ledger("allowed", "[ai]\nwrite = [\"status\"]\n");
     edited(&root);
@@ -112,9 +112,9 @@ fn test_propose_writes_allowed_and_proposes_the_rest() {
 }
 
 #[test]
-fn test_propose_without_ai_setting_proposes_everything() {
-    // [stest -> req~ai.propose-command~1, req~ai.write-columns~1] `[ai]` の無い台帳 → ノートは変わらず、status と due が1つの案。
-    let root = ledger("none", "");
+fn test_propose_with_empty_ai_write_proposes_everything() {
+    // [stest -> req~ai.propose-command~2, req~ai.write-columns~2] `[ai] write = []` の台帳 → ノートは変わらず、status と due が1つの案。
+    let root = ledger("none", "[ai]\nwrite = []\n");
     edited(&root);
     let o = run(
         &root,
@@ -131,7 +131,7 @@ fn test_propose_without_ai_setting_proposes_everything() {
 
 #[test]
 fn test_propose_refuses_stale_rows() {
-    // [stest -> req~ai.propose-command~1] 書き出したあとに外で due を直した → 何も書かず、案も置かず、終了コード 2。
+    // [stest -> req~ai.propose-command~2] 書き出したあとに外で due を直した → 何も書かず、案も置かず、終了コード 2。
     let root = ledger("stale", "[ai]\nwrite = [\"status\"]\n");
     let o = run(&root, &["notes/t", "--print", "--with-path"]);
     let csv = out(&o).replacen("todo", "done", 1);
@@ -146,7 +146,7 @@ fn test_propose_refuses_stale_rows() {
 
 #[test]
 fn test_propose_nothing_changed_writes_nothing() {
-    // [stest -> req~ai.propose-command~1] 書き出したまま直していない CSV → 何も書かず、案も置かず、終了コード 0。
+    // [stest -> req~ai.propose-command~2] 書き出したまま直していない CSV → 何も書かず、案も置かず、終了コード 0。
     let root = ledger("same", "");
     let o = run(&root, &["notes/t", "--print", "--with-path"]);
     std::fs::write(root.join("edit.csv"), out(&o)).unwrap();
@@ -158,7 +158,7 @@ fn test_propose_nothing_changed_writes_nothing() {
 
 #[test]
 fn test_propose_flag_combinations() {
-    // [stest -> req~ai.propose-command~1] `--propose` に `--yes`、`--apply` の無い `--propose` → 理由1行と終了コード 2。
+    // [stest -> req~ai.propose-command~2] `--propose` に `--yes`、`--apply` の無い `--propose` → 理由1行と終了コード 2。
     let root = ledger("flags", "");
     edited(&root);
     for args in [
@@ -175,9 +175,9 @@ fn test_propose_flag_combinations() {
 
 #[test]
 fn test_proposal_files_do_not_overlap_and_have_fields() {
-    // [stest -> req~ai.proposal-file~1] 別の直しで2回 `--propose` → 2つの `.json`。どちらも note・created(YYYY-MM-DDTHH:MM)・
+    // [stest -> req~ai.proposal-file~2] 別の直しで2回 `--propose` → 2つの `.json`。どちらも note・created(YYYY-MM-DDTHH:MM)・
     // changes(path は台帳の根からのパス、set、was は案を作ったときの値)を持つ。
-    let root = ledger("two", "");
+    let root = ledger("two", "[ai]\nwrite = []\n");
     edited(&root);
     let o = run(
         &root,
@@ -214,7 +214,7 @@ fn test_proposal_files_do_not_overlap_and_have_fields() {
 
 #[test]
 fn test_ai_write_columns_resolved_and_unlisted_column_is_proposed() {
-    // [stest -> req~ai.write-columns~1] 全体の `[ai] write = ["status"]` と印の表の `[table.ai] write = ["status", "tags"]` → 表を
+    // [stest -> req~ai.write-columns~2] 全体の `[ai] write = ["status"]` と印の表の `[table.ai] write = ["status", "tags"]` → 表を
     // 開いた `--print-config --resolved` の ai.write は表の値で、出どころは表の範囲。書いていない列(priority)の直しは案になる。
     let root = ledger("cols", "");
     std::fs::write(
@@ -253,4 +253,30 @@ fn test_ai_write_columns_resolved_and_unlisted_column_is_proposed() {
     let ps = proposals(&root);
     assert_eq!(ps.len(), 1);
     assert_eq!(json(&ps[0])["changes"][0]["set"]["priority"], 3);
+}
+
+#[test]
+fn test_propose_without_ai_setting_writes_everything() {
+    // [stest -> req~ai.propose-command~2, req~ai.write-columns~2] `[ai]` の無い台帳 → status も due も書き、案は置かない。
+    // `--print-config --resolved` の ai.write は ["*"] で、出どころは既定。
+    let root = ledger("default-all", "");
+    edited(&root);
+    let o = run(
+        &root,
+        &["notes/t", "--apply", "edit.csv", "--propose", "見直す"],
+    );
+    assert!(o.status.success(), "{}", err(&o));
+    let n = note(&root);
+    assert!(n.contains("status: done"), "{n}");
+    assert!(n.contains("due: 2026-12-20"), "{n}");
+    assert!(proposals(&root).is_empty());
+
+    let o = run(&root, &["notes/t", "--print-config", "--resolved"]);
+    let out = String::from_utf8_lossy(&o.stdout).into_owned();
+    let lines: Vec<&str> = out.lines().collect();
+    let at = lines
+        .iter()
+        .position(|l| l.trim() == "write = [\"*\"]")
+        .unwrap_or_else(|| panic!("ai.write が [\"*\"] でない:\n{out}"));
+    assert_eq!(lines[at - 1].trim(), "# default", "{out}");
 }

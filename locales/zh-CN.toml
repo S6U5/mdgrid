@@ -2402,7 +2402,7 @@ CfgEditLinkFormat = "mdgrid 在链接列中写入的链接形式。\"wiki\" 写 
 CfgEditLinkPath = "mdgrid 在链接列中写入的链接路径。\"shortest\" 在名称不与其他笔记重复时只写名称（[…](…) 用相对路径），\n\"relative\" 为从所写笔记的文件夹起的相对路径，\"absolute\" 为从打开的根起的路径。"
 CfgEditRenameLinks = "重命名笔记时，是否把指向它的链接的改写作为未保存的更改。\"always\" 总是，\"ask\" 显示数量并仅在输入 y 时，\n\"never\" 不改写。"
 ## 設定の項目 `ai.write` の説明(行の区切りは --print-config のコメントの行)。
-CfgAiWrite = "AI 写入（`--apply … --propose` 与 MCP 服务器）可以直接修改的列名。其他列的修改不会写入，而是作为提案留在台账中，由人在界面的“查看 AI 提案”中接受。默认为空（不直接写入任何列）。"
+CfgAiWrite = "AI 写入（`--apply … --propose` 与 MCP 服务器）可以直接修改的列名。其他列的修改不会写入，而是作为提案留在台账中，由人在界面的“查看 AI 提案”中接受。默认为 [\"*\"]：所有列都直接写入。列出列名则只写这些列；[] 表示不直接写入任何列。"
 ## 設定の項目 `ask.command` の説明(行の区切りは --print-config のコメントの行)。
 CfgAskCommand = "“请 AI 处理”运行的命令和参数（不经过 shell），通过标准输入发送所选行的值和请求。回答中的 JSON 修改会成为提案。只能写在全局设置中。默认为空（不显示）。"
 ## 設定の項目 `new_note` の説明(行の区切りは --print-config のコメントの行)。

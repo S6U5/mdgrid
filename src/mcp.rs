@@ -35,7 +35,7 @@ fn tools() -> serde_json::Value {
         },
         {
             "name": "describe",
-            "description": "Show the settings of a table as TOML: column types ([types]), allowed values and rules ([rules]), what a new note gets ([new_note]: its folder, the head of its name, the values filled in for you under [new_note.set], and the columns that must be given under required), and ai.write (the columns you may change directly; changes to other columns become proposals for a person to review). Read it before create or update when you do not know the table.",
+            "description": "Show the settings of a table as TOML: column types ([types]), allowed values and rules ([rules]), what a new note gets ([new_note]: its folder, the head of its name, the values filled in for you under [new_note.set], and the columns that must be given under required), and ai.write (the columns you may change directly: [\"*\"], the default, means every column; changes to other columns become proposals for a person to review). Read it before create or update when you do not know the table.",
             "inputSchema": {"type": "object", "properties": {"table": table, "view": view}},
         },
         {
@@ -59,7 +59,7 @@ fn tools() -> serde_json::Value {
         },
         {
             "name": "update",
-            "description": "Change values. Each change is an object with path and _rev from query plus the columns to set. Columns listed in the ledger's ai.write are written; every other change is left as a proposal that a person reviews in mdgrid. A row whose note changed after your query is refused: query again and redo the change.",
+            "description": "Change values. Each change is an object with path and _rev from query plus the columns to set. Columns allowed by the ledger's ai.write are written (by default every column); when the ledger limits ai.write, a change to any other column is left as a proposal that a person reviews in mdgrid, and the answer says how many. A row whose note changed after your query is refused: query again and redo the change.",
             "inputSchema": {"type": "object", "required": ["reason", "changes"], "properties": {
                 "table": table, "view": view,
                 "reason": {"type": "string", "description": "One line on why, shown to the person who reviews the proposal."},
@@ -154,7 +154,7 @@ fn answer(
                 "protocolVersion": version,
                 "capabilities": {"tools": {"listChanged": false}},
                 "serverInfo": {"name": "mdgrid", "version": env!("CARGO_PKG_VERSION")},
-                "instructions": "mdgrid shows folders of Markdown notes as tables (one row per note, one column per front matter key). Prefer these tools to reading or editing the .md files yourself: query filters and sorts every note of a table in one call, create makes a note with the table's own folder, name, preset values and body template, and update checks values against the table's types and refuses rows that changed after you read them. Start with tables, then describe (its first lines summarize what create and update need: preset values, required columns, column types, allowed values). With update, only columns in ai.write are written; the rest become proposals for a person to review.",
+                "instructions": "mdgrid shows folders of Markdown notes as tables (one row per note, one column per front matter key). Prefer these tools to reading or editing the .md files yourself: query filters and sorts every note of a table in one call, create makes a note with the table's own folder, name, preset values and body template, and update checks values against the table's types and refuses rows that changed after you read them. Start with tables, then describe (its first lines summarize what create and update need: preset values, required columns, column types, allowed values). update writes directly unless the ledger limits ai.write to some columns; then the other changes become proposals for a person to review.",
             })
         }
         "ping" => serde_json::json!({}),
@@ -515,7 +515,9 @@ fn summary(settings: &str) -> String {
         }
     }
     let write = list(conf.get("ai").and_then(|a| a.get("write")));
-    lines.push(if write.is_empty() {
+    lines.push(if write.iter().any(|w| w == "*") {
+        "update writes every column directly (ai.write allows all columns).".to_string()
+    } else if write.is_empty() {
         "update writes no column directly here (ai.write is empty): every change becomes a proposal for a person to review.".to_string()
     } else {
         format!(

@@ -907,7 +907,7 @@ For an agent without the skill, ask it to "read `mdgrid --agent-guide` and use i
 mdgrid Tasks --apply edited.csv --propose "Review the overdue tasks"
 ```
 
-`--propose` writes only the columns you let AI change in this ledger, and does not write the rest. The changes it did not write are left as a proposal, one file in `.mdgrid/proposals/` at the ledger root. List the columns AI may change under `[ai]` in the marker or the config (by default, none):
+`--propose` normally writes the changes as they are. To limit what AI may change, list the columns under `[ai]` in the marker or the config. Then it writes only those columns, and leaves the other changes as a proposal, one file in `.mdgrid/proposals/` at the ledger root (`write = []` lets AI change no column, so everything becomes a proposal):
 
 ```toml
 [ai]

@@ -2403,7 +2403,7 @@ CfgEditLinkFormat = "Die Form der Links, die mdgrid in eine Link-Spalte schreibt
 CfgEditLinkPath = "Der Pfad in den Links, die mdgrid in eine Link-Spalte schreibt. \"shortest\" schreibt nur den Namen, wenn keine andere\nNotiz ihn hat ([…](…) nutzt den relativen Pfad), \"relative\" den Pfad ab dem Ordner der Notiz, \"absolute\" den Pfad ab dem geöffneten Stamm."
 CfgEditRenameLinks = "Ob das Umbenennen einer Notiz das Umschreiben der Links auf sie vormerkt. \"always\" immer, \"ask\" zeigt die Anzahl und\nnur bei y, \"never\" nie."
 ## 設定の項目 `ai.write` の説明(行の区切りは --print-config のコメントの行)。
-CfgAiWrite = "Spalten, die KI-Schreibvorgänge (`--apply … --propose` und der MCP-Server) direkt ändern dürfen. Änderungen an anderen Spalten werden nicht geschrieben, sondern als Vorschläge im Ledger abgelegt, die eine Person mit \"KI-Vorschläge anzeigen\" übernimmt. Standardmäßig leer (keine Spalte wird direkt geschrieben)."
+CfgAiWrite = "Spalten, die KI-Schreibvorgänge (`--apply … --propose` und der MCP-Server) direkt ändern dürfen. Änderungen an anderen Spalten werden nicht geschrieben, sondern als Vorschläge im Ledger abgelegt, die eine Person mit \"KI-Vorschläge anzeigen\" übernimmt. Standardmäßig [\"*\"]: jede Spalte wird direkt geschrieben. Spalten auflisten, um es auf diese zu beschränken; mit [] wird keine Spalte direkt geschrieben."
 ## 設定の項目 `ask.command` の説明(行の区切りは --print-config のコメントの行)。
 CfgAskCommand = "Befehl und Argumente, die \"KI fragen\" ausführt (ohne Shell) und denen die Werte der ausgewählten Zeilen und die Bitte über die Standardeingabe gesendet werden. Die JSON-Änderungen der Antwort werden ein Vorschlag. Nur in der globalen Konfiguration. Standardmäßig leer (ausgeblendet)."
 ## 設定の項目 `new_note` の説明(行の区切りは --print-config のコメントの行)。

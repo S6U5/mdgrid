@@ -2403,7 +2403,7 @@ CfgEditLinkFormat = "The form of the links mdgrid writes in a link column. \"wik
 CfgEditLinkPath = "The path in the links mdgrid writes in a link column. \"shortest\" writes only the name when no other note has it\n([…](…) uses the relative path), \"relative\" the path from the note's folder, \"absolute\" the path from the opened root."
 CfgEditRenameLinks = "Whether renaming a note stages rewrites of the links to it. \"always\" always does, \"ask\" shows how many and does\nit only on y, \"never\" does not."
 ## 設定の項目 `ai.write` の説明(行の区切りは --print-config のコメントの行)。
-CfgAiWrite = "Columns that AI writes (`--apply … --propose` and the MCP server) may change directly. Changes to other columns are not written; they are left in the ledger as proposals for a person to take with \"Show AI proposals\". Empty by default (no column is written directly)."
+CfgAiWrite = "Columns that AI writes (`--apply … --propose` and the MCP server) may change directly. Changes to other columns are not written; they are left in the ledger as proposals for a person to take with \"Show AI proposals\". By default [\"*\"]: every column is written directly. List columns to limit it to those; [] writes no column directly."
 ## 設定の項目 `ask.command` の説明(行の区切りは --print-config のコメントの行)。
 CfgAskCommand = "The command and arguments that \"Ask AI\" runs (without a shell), sending the selected rows' values and your request on standard input. The JSON changes in its reply become a proposal. Global config only. Empty by default (the command is hidden)."
 ## 設定の項目 `new_note` の説明(行の区切りは --print-config のコメントの行)。
