@@ -46,6 +46,7 @@ impl Server {
             .env("XDG_CONFIG_HOME", root.join("cfg"))
             .env("XDG_STATE_HOME", root.join("state"))
             .env("LANG", "en_US.UTF-8")
+            .env("MDGRID_TODAY", "2026-12-18")
             .env_remove("LC_ALL")
             .env_remove("LC_MESSAGES")
             .env_remove("MDGRID_CONFIG")
@@ -159,8 +160,8 @@ fn test_mcp_exits_when_input_closes() {
 }
 
 #[test]
-fn test_mcp_lists_six_tools_with_schemas() {
-    // [stest -> req~ai.mcp-tools~1] tools/list → tables・describe・query・count・check・update の6つが、入力の JSON Schema つきで並ぶ。
+fn test_mcp_lists_seven_tools_with_schemas() {
+    // [stest -> req~ai.mcp-tools~2] tools/list → tables・describe・query・count・check・update・create の7つが、入力の JSON Schema つきで並ぶ。
     let root = ledger("list", "");
     let mut s = Server::start(&root);
     init(&mut s);
@@ -173,7 +174,7 @@ fn test_mcp_lists_six_tools_with_schemas() {
     names.sort();
     assert_eq!(
         names,
-        ["check", "count", "describe", "query", "tables", "update"],
+        ["check", "count", "create", "describe", "query", "tables", "update"],
         "{r}"
     );
     assert!(
@@ -184,7 +185,7 @@ fn test_mcp_lists_six_tools_with_schemas() {
 
 #[test]
 fn test_mcp_query_returns_rows_with_rev() {
-    // [stest -> req~ai.mcp-tools~1] query を filter つきで呼ぶ → 答えの文に、そのノートの path・status・_rev を持つ JSON の行。
+    // [stest -> req~ai.mcp-tools~2] query を filter つきで呼ぶ → 答えの文に、そのノートの path・status・_rev を持つ JSON の行。
     let root = ledger("query", "");
     let mut s = Server::start(&root);
     init(&mut s);
@@ -201,7 +202,7 @@ fn test_mcp_query_returns_rows_with_rev() {
 
 #[test]
 fn test_mcp_unknown_table_is_an_error() {
-    // [stest -> req~ai.mcp-tools~1] query の table に台帳に無い表の名前 → isError が真で、ある表の名前(T)を並べた理由。
+    // [stest -> req~ai.mcp-tools~2] query の table に台帳に無い表の名前 → isError が真で、ある表の名前(T)を並べた理由。
     let root = ledger("notable", "");
     let mut s = Server::start(&root);
     init(&mut s);
@@ -365,4 +366,147 @@ fn test_mcp_without_places_opens_the_current_folder() {
     let rows: Vec<serde_json::Value> = serde_json::from_str(&text(&r)).unwrap_or_default();
     assert_eq!(rows.len(), 1, "{r}");
     assert_eq!(rows[0]["name"], "T", "{r}");
+}
+
+// ---- create(ai.mcp-create)と、作る前に読む決まり(ai.mcp-describe-rules) ----
+
+/// 新しいノートの決まり(名前の頭に今日・status を前もって入れる)と、列の型のある表。
+const NEW_NOTE: &str = "[table.types]\ndue = \"date\"\ntags = \"list\"\n\n[table.new_note]\nname = \"{date:YYYYMMDD}_\"\nname_head = \"hide\"\n\n[table.new_note.set]\nstatus = \"todo\"\n";
+
+#[test]
+fn test_mcp_create_makes_a_note_by_the_table_settings() {
+    // [stest -> req~ai.mcp-create~1] create に name と values → 表の新しいノートの決まりで1つ作り、1行目にパス。
+    let root = ledger("create", NEW_NOTE);
+    let mut s = Server::start(&root);
+    init(&mut s);
+    let r = s.tool(
+        "create",
+        serde_json::json!({"name": "牛乳を買う", "values": {"due": "2026-12-20", "tags": ["家", "買い物"]}}),
+    );
+    assert_eq!(r["result"]["isError"], false, "{r}");
+    let t = text(&r);
+    let first = t.lines().next().unwrap_or_default();
+    assert!(first.ends_with("20261218_牛乳を買う.md"), "{t}");
+    let note = std::fs::read_to_string(root.join("notes/t/20261218_牛乳を買う.md")).unwrap();
+    assert!(note.contains("status: todo"), "{note}");
+    assert!(note.contains("due: 2026-12-20"), "{note}");
+    assert!(note.contains("- 家") && note.contains("- 買い物"), "{note}");
+
+    // 同じ名前でもう一度 → 誤りで、前のノートは変わらない。
+    let again = s.tool("create", serde_json::json!({"name": "牛乳を買う"}));
+    assert_eq!(again["result"]["isError"], true, "{again}");
+    assert_eq!(
+        std::fs::read_to_string(root.join("notes/t/20261218_牛乳を買う.md")).unwrap(),
+        note
+    );
+}
+
+#[test]
+fn test_mcp_create_refuses_a_wrong_type_and_a_missing_name() {
+    // [stest -> req~ai.mcp-create~1] 型に合わない値 → 誤りで作らない。name なし → 誤り。
+    let root = ledger("create-bad", NEW_NOTE);
+    let mut s = Server::start(&root);
+    init(&mut s);
+    let r = s.tool(
+        "create",
+        serde_json::json!({"name": "x", "values": {"due": "そのうち"}}),
+    );
+    assert_eq!(r["result"]["isError"], true, "{r}");
+    assert!(text(&r).contains("due"), "{r}");
+    let r = s.tool(
+        "create",
+        serde_json::json!({"values": {"due": "2026-12-20"}}),
+    );
+    assert_eq!(r["result"]["isError"], true, "{r}");
+    assert!(text(&r).contains("name"), "{r}");
+    // 表のフォルダには、初めのノートだけ。
+    let names: Vec<_> = std::fs::read_dir(root.join("notes/t"))
+        .unwrap()
+        .map(|e| e.unwrap().file_name())
+        .collect();
+    assert_eq!(names, ["a.md"], "{names:?}");
+}
+
+#[test]
+fn test_mcp_create_reports_a_value_outside_the_allowed_values() {
+    // [stest -> req~ai.mcp-create~1] 候補に無い値 → ノートはでき、答えに、そのノートの status の問題の行。
+    let root = ledger(
+        "create-rule",
+        "[table.rules.status]\nvalues = [\"todo\", \"done\"]\n",
+    );
+    let mut s = Server::start(&root);
+    init(&mut s);
+    let r = s.tool(
+        "create",
+        serde_json::json!({"name": "y", "values": {"status": "いつか"}}),
+    );
+    assert_eq!(r["result"]["isError"], false, "{r}");
+    assert!(root.join("notes/t/y.md").exists());
+    let t = text(&r);
+    assert!(
+        t.lines()
+            .skip(1)
+            .any(|l| l.contains("y.md:") && l.contains("status")),
+        "{t}"
+    );
+}
+
+#[test]
+fn test_mcp_places_create_goes_to_the_ledger_of_the_place() {
+    // [stest -> req~ai.mcp-create~1] 登録の表「タスク」への create は、その登録のフォルダにノートを作る。
+    let root = registered("places-create", "");
+    let mut s = Server::start_in(&root, &root, &["--mcp"]);
+    init(&mut s);
+    let r = s.tool(
+        "create",
+        serde_json::json!({"table": "タスク", "name": "z"}),
+    );
+    assert_eq!(r["result"]["isError"], false, "{r}");
+    assert!(root.join("notes/t/z.md").exists(), "{r}");
+    assert!(!root.join("books/z.md").exists());
+}
+
+#[test]
+fn test_mcp_describe_has_types_rules_and_new_note() {
+    // [stest -> req~ai.mcp-describe-rules~1] describe の TOML に、列の型・値の決まり・新しいノートの決まり。create の説明に describe。
+    let root = ledger(
+        "describe-rules",
+        "[table.types]\ndue = \"date\"\n\n[table.rules.status]\nvalues = [\"todo\", \"done\"]\n\n[table.new_note]\nrequired = [\"due\"]\n",
+    );
+    let mut s = Server::start(&root);
+    init(&mut s);
+    let r = s.tool("describe", serde_json::json!({}));
+    assert_eq!(r["result"]["isError"], false, "{r}");
+    let conf: toml::Value = toml::from_str(&text(&r)).unwrap_or_else(|e| panic!("{e}: {r}"));
+    assert_eq!(conf["types"]["due"].as_str(), Some("date"), "{conf}");
+    let values: Vec<&str> = conf["rules"]["status"]["values"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(toml::Value::as_str)
+        .collect();
+    assert_eq!(values, ["todo", "done"]);
+    let required: Vec<&str> = conf["new_note"]["required"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(toml::Value::as_str)
+        .collect();
+    assert_eq!(required, ["due"]);
+
+    let l = s.call("tools/list", serde_json::json!({}));
+    let create = l["result"]["tools"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|t| t["name"] == "create")
+        .cloned()
+        .unwrap();
+    assert!(
+        create["description"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("describe"),
+        "{create}"
+    );
 }

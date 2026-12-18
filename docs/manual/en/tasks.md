@@ -926,7 +926,7 @@ Chat tools without a shell connect through MCP. Add `mdgrid <ledger> --mcp` to t
 }
 ```
 
-It offers six tools: list the tables (`tables`), show a table's settings (`describe`), read rows (`query`), count (`count`), check (`check`) and change values (`update`). `update` works like `--propose`: it writes only the columns you let AI change and leaves the rest as a proposal. The server runs on your machine only, never goes online, and never reads or writes outside the ledger you gave it.
+It offers seven tools: list the tables (`tables`), show a table's settings (`describe`), read rows (`query`), count (`count`), check (`check`), change values (`update`) and create a note (`create`). `create` works like `--new-note`: given a name and values, it makes one note by the table's new-note settings (folder, head of the name, preset values, body template) and never overwrites a note. The AI reads column types and allowed values with `describe`. `update` works like `--propose`: it writes only the columns you let AI change and leaves the rest as a proposal. The server runs on your machine only, never goes online, and never reads or writes outside the ledger you gave it.
 
 Start it with no path, `mdgrid --mcp`, and it connects to the tables you registered ([Register the tables you use and switch between them](#register-the-tables-you-use-and-switch-between-them)) instead of one ledger. `tables` lists the registered names and groups, and the other tools take a registered name ("Tasks", "Reading") as `table` and read or change that table. When two groups hold the same name, pick one with "group/name". Only the columns each ledger lets AI change are written. With nothing registered, it opens the current folder.
 

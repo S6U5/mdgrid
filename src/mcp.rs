@@ -1,8 +1,8 @@
 //! MCP の口(ai.mcp-server・ai.mcp-tools・ai.mcp-update): `mdgrid <台帳> --mcp` は、標準入力と標準出力で MCP
 //! (JSON-RPC 2.0、1行に1つのメッセージ)を話す。手元だけで動き、ネットにはつながない。
 //!
-//! 道具は表の一覧・表の設定・行を読む・数える・点検・直すの6つ。読み書きは、mdgrid 自身の `--print`・`--count`・
-//! `--check`・`--apply … --propose` を、決まった引数で(シェルを通さずに)走らせて同じ道を通す(検査と書き戻しを
+//! 道具は表の一覧・表の設定・行を読む・数える・点検・直す・作るの7つ。読み書きは、mdgrid 自身の `--print`・`--count`・
+//! `--check`・`--apply … --propose`・`--new-note … --set` を、決まった引数で(シェルを通さずに)走らせて同じ道を通す(検査と書き戻しを
 //! 二重に持たない)。起動で渡した台帳のパスをいつも先頭に渡すので、その台帳の外は読み書きしない。
 //!
 //! パスを渡さずに起動して、登録した表(places.toml)があるときは、登録した表を名前で選ぶ口になる(ai.mcp-places)。
@@ -35,7 +35,7 @@ fn tools() -> serde_json::Value {
         },
         {
             "name": "describe",
-            "description": "Show the settings of a table as TOML: column types ([types]), allowed values and rules ([rules]), and ai.write (the columns you may change directly; changes to other columns become proposals for a person to review).",
+            "description": "Show the settings of a table as TOML: column types ([types]), allowed values and rules ([rules]), what a new note gets ([new_note]: its folder, the head of its name, the values filled in for you under [new_note.set], and the columns that must be given under required), and ai.write (the columns you may change directly; changes to other columns become proposals for a person to review). Read it before create or update when you do not know the table.",
             "inputSchema": {"type": "object", "properties": {"table": table, "view": view}},
         },
         {
@@ -64,6 +64,15 @@ fn tools() -> serde_json::Value {
                 "table": table, "view": view,
                 "reason": {"type": "string", "description": "One line on why, shown to the person who reviews the proposal."},
                 "changes": {"type": "array", "items": {"type": "object", "required": ["path"], "properties": {"path": {"type": "string"}, "_rev": {"type": "string"}}, "additionalProperties": true}},
+            }},
+        },
+        {
+            "name": "create",
+            "description": "Create one new note (a new row, such as a task) the way the mdgrid screen does: the table's [new_note] settings decide the folder, the head of the name, the values filled in for you and the body template, so pass only the name and the values you want to set. Returns the path of the new note; an existing note is never overwritten. Values are read by the column type (dates as YYYY-MM-DD) and a value of the wrong type creates nothing. If a value is not one of the allowed values, the note is created and the problem is listed in the answer: fix it with update. Call describe first to see the column types, the allowed values and the required columns.",
+            "inputSchema": {"type": "object", "required": ["name"], "properties": {
+                "table": table,
+                "name": {"type": "string", "description": "Name of the note without .md, e.g. the task's title. The table may put a head such as today's date before it."},
+                "values": {"type": "object", "additionalProperties": true, "description": "Columns to set, e.g. {\"due\": \"2026-12-20\", \"priority\": \"p1\", \"tags\": [\"home\", \"shop\"]}. A list column takes an array."},
             }},
         },
     ])
@@ -145,7 +154,7 @@ fn answer(
                 "protocolVersion": version,
                 "capabilities": {"tools": {"listChanged": false}},
                 "serverInfo": {"name": "mdgrid", "version": env!("CARGO_PKG_VERSION")},
-                "instructions": "Read the ledger with query, and change values with update: only columns in ai.write are written, the rest become proposals for a person to review.",
+                "instructions": "Read the ledger with query, add a note (a row) with create, and change values with update: only columns in ai.write are written, the rest become proposals for a person to review. describe shows a table's column types, allowed values and what a new note needs.",
             })
         }
         "ping" => serde_json::json!({}),
@@ -360,8 +369,83 @@ fn call(
                 false,
             )
         }
+        "create" => {
+            let Some(note) = get("name").filter(|n| !n.trim().is_empty()) else {
+                return Some(("create needs a non-empty name".into(), true));
+            };
+            let sets = match set_args(args.get("values")) {
+                Ok(s) => s,
+                Err(why) => return Some((why, true)),
+            };
+            // ai.mcp-create: `--new-note` と同じ道。ビューは新しいノートに関わらないので渡さない。
+            let mut a: Vec<OsString> = paths.iter().map(|p| p.clone().into_os_string()).collect();
+            if let Some(t) = get("table").or(table) {
+                a.push("--table".into());
+                a.push(t.into());
+            }
+            let table_args = a.clone();
+            a.push("--new-note".into());
+            a.push(note.into());
+            a.extend(sets);
+            let (made, err) = run(&a, None, false);
+            if err {
+                return Some((made, true));
+            }
+            // 作ったノートの、型と決まりに合わない値を答えに添える(tbd~ai.mcp-create-rules: 作ってから知らせる)。
+            let mut check = table_args;
+            check.push("--check".into());
+            let (problems, _) = run(&check, None, true);
+            let path = made.lines().next().unwrap_or_default();
+            let mine: Vec<&str> = problems
+                .lines()
+                .filter(|l| {
+                    !path.is_empty() && l.strip_prefix(path).is_some_and(|r| r.starts_with(':'))
+                })
+                .collect();
+            if mine.is_empty() {
+                (made, false)
+            } else {
+                (format!("{made}\nCreated, but these values do not fit the table's rules (see describe; fix them with update):\n{}", mine.join("\n")), false)
+            }
+        }
         _ => return None,
     })
+}
+
+/// `create` の `values`(列 → 値のオブジェクト)を、`--set 列=値` の引数にする。並びは `,` でつなぎ(リストの列)、
+/// null は飛ばす。オブジェクトでない `values` と、入れ子の値は理由を返す。
+fn set_args(values: Option<&serde_json::Value>) -> Result<Vec<OsString>, String> {
+    let map = match values {
+        None | Some(serde_json::Value::Null) => return Ok(Vec::new()),
+        Some(serde_json::Value::Object(m)) => m,
+        Some(_) => return Err("values must be an object of column names and values".into()),
+    };
+    let scalar = |v: &serde_json::Value| match v {
+        serde_json::Value::String(s) => Some(s.clone()),
+        serde_json::Value::Number(n) => Some(n.to_string()),
+        serde_json::Value::Bool(b) => Some(b.to_string()),
+        _ => None,
+    };
+    let mut out = Vec::new();
+    for (column, v) in map {
+        let text = match v {
+            serde_json::Value::Null => continue,
+            serde_json::Value::Array(items) => items
+                .iter()
+                .map(scalar)
+                .collect::<Option<Vec<_>>>()
+                .map(|x| x.join(",")),
+            other => scalar(other),
+        };
+        let Some(text) = text else {
+            return Err(format!(
+                "values.{column} must be a string, a number, true/false or an array of them"
+            ));
+        };
+        out.push("--set".into());
+        out.push(format!("{column}={text}").into());
+    }
+    Ok(out)
 }
 
 /// mdgrid 自身を `args` で走らせる(シェルを通さない)。`input` は標準入力に渡す。終了コード 0(`ok1` なら 1 も)のほかは誤り。

@@ -114,13 +114,13 @@
   - Then: 終了コード 0 で終わる。
 - Needs: stest
 
-#### MCP の道具は、表の一覧(`tables`)・表の設定(`describe`)・行を読む(`query`)・数える(`count`)・点検(`check`)・直す(`update`)の6つにし、どれも起動で渡した台帳の中だけを、mdgrid の `--print`・`--count`・`--check`・`--apply … --propose` と同じ道で読み書きし、シェルを通したコマンドやエディタ・git を走らせてはならない
-`req~ai.mcp-tools~1` P1
-- Rationale: AI に渡す口を、台帳を読むことと、許した形で直すことに限る
+#### MCP の道具は、表の一覧(`tables`)・表の設定(`describe`)・行を読む(`query`)・数える(`count`)・点検(`check`)・直す(`update`)・作る(`create`)の7つにし、どれも起動で渡した台帳の中だけを、mdgrid の `--print`・`--count`・`--check`・`--apply … --propose`・`--new-note … --set` と同じ道で読み書きし、シェルを通したコマンドやエディタ・git を走らせてはならない
+`req~ai.mcp-tools~2` P1
+- Rationale: AI に渡す口を、台帳を読むことと、許した形で直すこと・足すことに限る。版 2(2026-12-18)で、行を足す `create`(ai.mcp-create)を加えて6つから7つにした
 - Acceptance:
   - Given: 起動した `--mcp`
   - When: `tools/list`
-  - Then: 名前が tables・describe・query・count・check・update の6つの道具が、それぞれ入力の JSON Schema つきで並ぶ。
+  - Then: 名前が tables・describe・query・count・check・update・create の7つの道具が、それぞれ入力の JSON Schema つきで並ぶ。
 - Acceptance:
   - Given: `status: todo` のノートの台帳
   - When: `query` を `{"filter": "status == \"todo\""}` で呼ぶ
@@ -129,6 +129,48 @@
   - Given: 台帳
   - When: `query` の `table` に台帳に無い表の名前
   - Then: `isError` が真で、ある表の名前を並べた理由。
+- Needs: stest
+
+#### MCP の `create` は、`name`(ノートの名前)と `values`(列と値)を受けて、`--new-note <名前> --set <列>=<値>`(cli.new-note-create・cli.new-note-set)と同じに、表の新しいノートの決まり(置き場・名前の頭・前もって入れる値・本文の雛形・必須の列)で新しいノートを1つ作り、作ったパスを答えるべき
+`req~ai.mcp-create~1` P1
+- Rationale: MCP でつないだ AI は、今ある行の値を直せても、行を足せなかった(「タスクを作って」に応えられない。2026-12-18 に人が言った)。作る道を画面と `--new-note` と同じにすれば、AI が作ったノートも人が作ったノートと同じ形になる。今あるノートは上書きしない。作ることは `ai.write` の列の決まりに掛けず、そのまま作る(2026-12-18 に人が「普通に作れればいい」と決めた)
+- Acceptance:
+  - Given: 今日が 2026-12-18、表に `[table.new_note] name = "{date:YYYYMMDD}_"`・`name_head = "hide"`・`[table.new_note.set] status = "todo"`、`[table.types] due = "date"`・`tags = "list"` のある台帳
+  - When: `create` を `{"name": "牛乳を買う", "values": {"due": "2026-12-20", "tags": ["家", "買い物"]}}` で呼ぶ
+  - Then: `isError` が偽で、答えの文の1行目が作ったノートのパス(名前が `20261218_牛乳を買う.md`)。そのノートに `status: todo`・`due: 2026-12-20` と、tags の2つの項目がある。
+- Acceptance:
+  - Given: 同じ台帳
+  - When: `create` を `{"name": "x", "values": {"due": "そのうち"}}` で呼ぶ
+  - Then: `isError` が真で、due が列の型に合わないという理由。ノートは作らない。
+- Acceptance:
+  - Given: 同じ台帳で、いま作ったノートと同じ名前
+  - When: もう一度 `create`
+  - Then: `isError` が真で、前のノートは変わらない。
+- Acceptance:
+  - Given: 同じ台帳
+  - When: `create` を `name` なしで呼ぶ
+  - Then: `isError` が真で、`name` が要るという理由。
+- Acceptance:
+  - Given: 表に `[table.rules.status] values = ["todo", "done"]` のある台帳
+  - When: `create` を `{"name": "y", "values": {"status": "いつか"}}` で呼ぶ
+  - Then: `isError` が偽でノートができ、答えの文に、そのノートの status が候補に無いことを知らせる行(`--check` の行と同じ)がある。
+- Acceptance:
+  - Given: 登録した表の口(ai.mcp-places)で、登録「タスク」のフォルダ A
+  - When: `create` を `{"table": "タスク", "name": "z"}` で呼ぶ
+  - Then: フォルダ A の台帳にノートができる。
+- Needs: stest
+
+#### MCP の `describe` の答えは、作る・直す前に AI が表の決まりを読めるよう、列の型(`[types]`)・値の決まり(`[rules]`)・新しいノートの決まり(`[new_note]`)を持つべき
+`req~ai.mcp-describe-rules~1` P1
+- Rationale: AI が `create`・`update` に渡す値(日付の形・候補の値・必須の列)を、当てずっぽうでなく表の設定から取れるようにする(2026-12-18 に人が「表のルールを取得するなら取得できるように」と言った)。道具の説明も、表を知らないときは先に `describe` を読むよう案内する
+- Acceptance:
+  - Given: 表に `[table.types] due = "date"`・`[table.rules.status] values = ["todo", "done"]`・`[table.new_note] required = ["due"]` のある台帳
+  - When: `describe`
+  - Then: 答えの TOML の `types.due` が `date`、`rules.status.values` が todo・done、`new_note.required` が due。
+- Acceptance:
+  - Given: 起動した `--mcp`
+  - When: `tools/list`
+  - Then: `create` の説明に `describe` の名前がある。
 - Needs: stest
 
 #### MCP の `update` は、`--apply … --propose`(ai.propose-command)と同じに、設定 `ai.write` の列は書き、ほかは案として台帳に置き、書き出したあとに変わった行(`_rev` が違う行)は書かないべき
@@ -306,3 +348,9 @@
 - Decider: 人
 - Provisional: CLI の手引きのスキル(mdgrid)の本文だけ。表の見せ方を印に書くスキル(mdgrid-views)は出さない
 - Basis: 両方を出すと長くなり、表を読む・直すだけの AI にも印の書き方を読ませることになる。mdgrid-views も要るなら、旗に名前を渡す形(`--agent-guide views`)が考えられる
+
+### MCP の `create` に、候補に無い値(`[rules]` の `values` の外)を渡したとき
+`tbd~ai.mcp-create-rules`
+- Decider: 人
+- Provisional: 作ってから、答えの文で知らせる(AI は `update` で直す)。`--new-note --set` が候補に無い値でも作るので、同じ道を通す MCP も作る。型に合わない値は、`--new-note` と同じに作らない
+- Basis: 作らずに断るほうが台帳はきれいに保てるが、`--new-note` と画面(候補の外の値も書けて `!` が付く)とで扱いが割れる。断るなら `--new-note` の側も合わせて決める
