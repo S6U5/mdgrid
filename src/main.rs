@@ -1289,18 +1289,11 @@ fn main() -> ExitCode {
         }
         Ok(Command::Apply(p, file, yes, propose)) => {
             // cli.table-commands: `--table` ならその表(`--view` が無ければその表の view)に当てる。
-            let (p, opts) = match &table {
-                Some(name) => match named_table(&p, name, opts.workspace.as_deref()) {
-                    Ok(t) => (
-                        vec![t.path],
-                        Options {
-                            view: opts.view.clone().or(t.view),
-                            ..opts.clone()
-                        },
-                    ),
-                    Err(e) => return fail(&e),
-                },
-                None => (p, opts.clone()),
+            // cli.launch-marker-headless: 無ければ `--print` と同じに印の `open` の表に当てる(書き出した見出しの
+            // 表示名を、同じ表の列として読めるように)。
+            let (p, opts) = match headless_paths(p, &opts, table.as_deref(), use_marker, no_args) {
+                Ok(x) => x,
+                Err(e) => return fail(&e),
             };
             return apply_file(&md_to_folder(p).0, &opts, &file, yes, propose.as_deref());
         }

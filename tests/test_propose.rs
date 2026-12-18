@@ -280,3 +280,27 @@ fn test_propose_without_ai_setting_writes_everything() {
         .unwrap_or_else(|| panic!("ai.write が [\"*\"] でない:\n{out}"));
     assert_eq!(lines[at - 1].trim(), "# default", "{out}");
 }
+
+#[test]
+fn test_apply_follows_the_marker_open_table_and_reads_display_names() {
+    // [stest -> req~cli.launch-marker-headless~2] 印の `open` の表で書き出した CSV(見出しは表示名「状態」)を、同じフォルダで
+    // `--apply --yes` → 表示名を列として読み、status が done になる。
+    let root = ledger("marker-apply", "open = \"T\"");
+    let marker = root.join("notes/.mdgrid/workspace.toml");
+    let mut text = std::fs::read_to_string(&marker).unwrap();
+    text.push_str(
+        "\n[table.base.properties]\n\"note.status\" = { displayName = \"状態\" }\n\n[[table.base.views]]\ntype = \"table\"\nname = \"全部\"\norder = [\"status\", \"due\"]\n",
+    );
+    std::fs::write(&marker, text).unwrap();
+    let o = run(&root, &["notes", "--print", "--with-path"]);
+    assert!(o.status.success(), "{}", err(&o));
+    let csv = out(&o);
+    assert!(
+        csv.lines().next().unwrap_or_default().contains("状態"),
+        "{csv}"
+    );
+    std::fs::write(root.join("edit.csv"), csv.replacen("todo", "done", 1)).unwrap();
+    let o = run(&root, &["notes", "--apply", "edit.csv", "--yes"]);
+    assert!(o.status.success(), "{}", err(&o));
+    assert!(note(&root).contains("status: done"), "{}", note(&root));
+}

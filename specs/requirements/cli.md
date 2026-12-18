@@ -55,13 +55,17 @@ mdgrid の起動のしかたと設定ファイル。設定が無くても既定�
   - When: `memo/` を開く
   - Then: memo の既定の表(印の `open` は上へたどらない。表のノートのフォルダを開いたときは cli.launch-table-folder)。
 
-#### 画面を出さない起動(`--print`・`--check`・`--print-config --resolved`)でも、印の `open` を同じに使うべき
-`req~cli.launch-marker-headless~1` P1
-- Rationale: 画面と書き出しで開く表が食い違わないため
+#### 画面を出さない起動(`--print`・`--check`・`--print-config --resolved`・`--apply`)でも、印の `open` を同じに使うべき
+`req~cli.launch-marker-headless~2` P1
+- Rationale: 画面と書き出しで開く表が食い違わないため。版 2(2026-12-18)で `--apply` を足した: `--print` は印の表で書き出すのに `--apply` は印を使わず、書き出した見出しの表示名(「Status」など)を「そんな列は無い」と断っていた。組み込みのタスクのスターターの台帳で、書き出して直して戻す道(と MCP の `query` → `update`)が通らなかった
 - Acceptance:
   - Given:
   - When: 根に `tasks.base` と AGENTS.md があり、`open = "台帳"`(`path = "tasks.base"`)の印のあるフォルダで `mdgrid --print`
   - Then: tasks.base の最初のビューの行。
+- Acceptance:
+  - Given: `open = "T"` と、表 T の列 status に表示名「状態」(`[table.base.properties] "note.status" = { displayName = "状態" }`)を書いた印のあるフォルダの、`status: todo` のノート
+  - When: そのフォルダで `--print --with-path` を書き出し(見出しは「状態」)、todo を done に直して、同じフォルダで `--apply <そのファイル> --yes`
+  - Then: 終了コード 0 で、ノートの status が done になる。
 
 #### フォルダを2つ以上渡したときと、`.md` のファイルを渡したとき(cli.open-md。そのノートの行を選ぶため)は、印の `open` を使わないべき
 `req~cli.launch-marker-skip~2` P1
