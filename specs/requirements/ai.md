@@ -224,6 +224,35 @@
   - Then: `--propose` を使う手順と、案は人が画面の「AI の案を見る」で受けること、`--yes` は人が頼んだときだけであることがある。
 - Needs: stest
 
+### CLI から AI に使い方を伝える
+
+#### `mdgrid --agent-guide` は、画面を出さずに、AI エージェント向けの手引き(プラグインのスキル mdgrid の SKILL.md の本文)を標準出力に出して、終了コード 0 で終わるべき
+`req~ai.agent-guide~1` P1
+- Rationale: スキルはプラグインを入れた AI にしか届かない。mdgrid が入っているだけの環境で AI に「mdgrid を使って」と頼んでも、AI は旗と式の書き方を知らず、使わずに Markdown を自分で読みに行く。実行ファイルが自分の手引きを出せば、「`mdgrid --agent-guide` を読んで使って」の一言(か AGENTS.md の1行)で済み、手引きは入っている版の旗といつも合う
+- Acceptance:
+  - Given: 端末でない標準出力
+  - When: `mdgrid --agent-guide`
+  - Then: 終了コード 0 で、標準出力は、リポの `plugins/mdgrid/skills/mdgrid/SKILL.md` から頭のフロントマター(スキルの名前と説明)を除いた本文と同じ。標準エラーは空。
+- Needs: stest
+
+#### 画面を出す起動で標準の入出力が端末でないときの理由の行は、画面を出さない使い方の入口(`mdgrid --help` と `mdgrid --agent-guide`)を、どの言語でも添えるべき
+`req~ai.no-terminal-hint~1` P1
+- Rationale: 何も知らない AI は、まず引数なしか、フォルダだけを渡して `mdgrid` を走らせる。そこで「画面を出せない」とだけ言われると、AI は mdgrid を使えないものと見て諦める。理由の行に入口があれば、1回の失敗で手引きにたどり着く
+- Acceptance:
+  - Given: ノートのあるフォルダと、端末でない標準の入出力
+  - When: `LANG=ja_JP.UTF-8` と `LANG=en_US.UTF-8` の `mdgrid <そのフォルダ>`
+  - Then: どちらも終了コード 2 で、標準エラーは1行で、その行に `mdgrid --help` と `mdgrid --agent-guide` がある。標準出力は空。
+- Needs: stest
+
+#### `--help` は、`--mcp`・`--propose`・`--agent-guide` を、どの言語でも出すべき
+`req~ai.help-lists-ai~1` P1
+- Rationale: `--mcp` と `--propose` は旗としては動くのに `--help` に無く、`--help` から使い方を組み立てる AI と人が、AI 向けの口を見つけられなかった(2026-12-18 に見つかった)
+- Acceptance:
+  - Given: 文言の台帳のある言語(9つ)のそれぞれ
+  - When: その言語の `mdgrid --help`
+  - Then: どの言語でも、`--mcp`・`--propose`・`--agent-guide` で始まる説明の行がある。
+- Needs: stest
+
 ### コネクタ(入れる形)
 
 #### リポの Claude Code のプラグインは、入れると mdgrid の MCP の口が AI のつなぎ先に足されるよう、パスを渡さない `mdgrid --mcp`(ai.mcp-places)を起動する MCP の設定を持つべき
@@ -266,3 +295,14 @@
 `tbd~connector-bundle-release`
 - Decider: 人
 - Provisional: macOS(Intel・Apple シリコン)と Windows(x86_64)の3つを、GitHub Releases に `.mcpb` として添える。リリースの組み立て(release.yml)は、この問いが決まってから足す。それまではマニフェストだけを置く
+
+### AI 向けの手引きを出す旗の名前
+`tbd~ai.agent-guide-name`
+- Decider: 人
+- Provisional: `--agent-guide`。2026-12-18 に人が「入れて」と頼んだときの仮の名前。ほかの案は `--skill`(中身がスキルと同じと分かるが、スキルを知らない AI には何の旗か伝わらない)と `--help-ai`
+
+### `--agent-guide` が出す手引きの範囲
+`tbd~ai.agent-guide-scope`
+- Decider: 人
+- Provisional: CLI の手引きのスキル(mdgrid)の本文だけ。表の見せ方を印に書くスキル(mdgrid-views)は出さない
+- Basis: 両方を出すと長くなり、表を読む・直すだけの AI にも印の書き方を読ませることになる。mdgrid-views も要るなら、旗に名前を渡す形(`--agent-guide views`)が考えられる

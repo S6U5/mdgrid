@@ -230,6 +230,8 @@ mdgrid ships a skill that teaches Claude Code and Codex to use these commands: a
 
 In Codex, add this repository as a plugin marketplace and install `mdgrid`. The skill itself is [plugins/mdgrid/skills/mdgrid/SKILL.md](plugins/mdgrid/skills/mdgrid/SKILL.md); the mdgrid binary must be installed separately.
 
+Without the plugin, `mdgrid --agent-guide` prints the same guide: tell any agent with a shell to "read `mdgrid --agent-guide` and use it", or put that line in your AGENTS.md.
+
 ## For Obsidian users
 
 mdgrid works on any folder of Markdown notes, and it also understands Obsidian's [Bases](https://help.obsidian.md/bases). Open a `.base` file and its table views appear as tabs, with their filters, sorting, grouping, summary rows (`Sum`, `Average`, `Earliest` …) and a subset of formulas. Obsidian does not need to be installed, and mdgrid never rewrites your `.base` files.

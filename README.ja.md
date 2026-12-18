@@ -230,6 +230,8 @@ mdgrid には、Claude Code と Codex にこれらのコマンドの使い方を
 
 Codex では、このリポをプラグインのマーケットプレイスに足して `mdgrid` を入れます。スキルの本体は [plugins/mdgrid/skills/mdgrid/SKILL.md](plugins/mdgrid/skills/mdgrid/SKILL.md) です。mdgrid 本体は別に入れてください。
 
+プラグインを入れなくても、`mdgrid --agent-guide` が同じ手引きを出します。シェルを使える AI に「`mdgrid --agent-guide` を読んで使って」と頼むか、その1行を AGENTS.md に書いておきます。
+
 ## Obsidian を使っている人へ
 
 mdgrid はどんな Markdown のフォルダでも使えますが、Obsidian の [Bases](https://help.obsidian.md/bases) も読めます。`.base` を開くと table ビューがタブに並び、絞り込み・並べ替え・まとまり・集計の行(`合計`・`平均`・`最早` など)と式の一部が使えます。Obsidian を入れていなくても動き、`.base` を書き換えることはありません。

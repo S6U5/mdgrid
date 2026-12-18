@@ -312,3 +312,107 @@ fn test_skill_tells_propose_instead_of_yes() {
         "{rel} に --yes は人が頼んだときだけとある文が無い"
     );
 }
+
+// ---- CLI から AI に使い方を伝える(ai.agent-guide・ai.no-terminal-hint・ai.help-lists-ai) ----
+
+/// 空の設定のフォルダと、ノートが1つあるフォルダ `notes` を持つ一時フォルダ。
+fn guide_home(tag: &str) -> PathBuf {
+    let root = std::env::temp_dir().join(format!("mdgrid-guide-{tag}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("config/mdgrid")).unwrap();
+    std::fs::create_dir_all(root.join("notes")).unwrap();
+    std::fs::write(root.join("notes/a.md"), "---\nstatus: todo\n---\n").unwrap();
+    root
+}
+
+/// 本物の実行ファイルを、端末でない標準の入出力で走らせる(言語は `LANG` か、設定の `language`)。
+fn run_plain(root: &Path, lang: &str, args: &[&str]) -> std::process::Output {
+    std::process::Command::new(env!("CARGO_BIN_EXE_mdgrid"))
+        .args(args)
+        .current_dir(root)
+        .env("LANG", lang)
+        .env_remove("LC_ALL")
+        .env_remove("LC_MESSAGES")
+        .env_remove("MDGRID_CONFIG")
+        .env("XDG_CONFIG_HOME", root.join("config"))
+        .env("XDG_STATE_HOME", root.join("state"))
+        .stdin(std::process::Stdio::null())
+        .output()
+        .unwrap()
+}
+
+// [stest -> req~ai.agent-guide~1]
+#[test]
+fn test_ai_agent_guide_prints_the_skill_body() {
+    let root = guide_home("print");
+    let out = run_plain(&root, "en_US.UTF-8", &["--agent-guide"]);
+    assert_eq!(out.status.code(), Some(0));
+    assert!(
+        out.stderr.is_empty(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    // 期待: SKILL.md から頭のフロントマター(`---` から `---` まで)を除いた本文。
+    let skill = std::fs::read_to_string(repo().join("plugins/mdgrid/skills/mdgrid/SKILL.md"))
+        .unwrap()
+        .replace("\r\n", "\n");
+    let mut parts = skill.splitn(3, "---\n");
+    assert_eq!(
+        parts.next(),
+        Some(""),
+        "SKILL.md がフロントマターで始まらない"
+    );
+    let front = parts.next().unwrap();
+    assert!(front.contains("name: mdgrid"), "{front}");
+    let body = parts.next().unwrap().trim_start_matches('\n');
+    assert!(body.starts_with("# mdgrid"), "本文が見出しで始まらない");
+    let got = String::from_utf8(out.stdout).unwrap().replace("\r\n", "\n");
+    assert_eq!(got, body);
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+// [stest -> req~ai.no-terminal-hint~1]
+#[test]
+fn test_ai_no_terminal_reason_points_to_help_and_agent_guide() {
+    let root = guide_home("tty");
+    for lang in ["ja_JP.UTF-8", "en_US.UTF-8"] {
+        let out = run_plain(&root, lang, &["notes"]);
+        let err = String::from_utf8_lossy(&out.stderr).into_owned();
+        assert_eq!(out.status.code(), Some(2), "{lang}: {err}");
+        assert!(out.stdout.is_empty(), "{lang}: 標準出力が空でない");
+        assert_eq!(err.trim_end().lines().count(), 1, "{lang}: {err}");
+        assert!(err.contains("mdgrid --help"), "{lang}: {err}");
+        assert!(err.contains("mdgrid --agent-guide"), "{lang}: {err}");
+    }
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+// [stest -> req~ai.help-lists-ai~1]
+#[test]
+fn test_ai_help_lists_mcp_propose_and_agent_guide_in_every_language() {
+    let root = guide_home("help");
+    let langs = [
+        "en", "ja", "zh-CN", "zh-TW", "ko", "es", "fr", "de", "pt-BR",
+    ];
+    let mut seen = std::collections::BTreeSet::new();
+    for lang in langs {
+        std::fs::write(
+            root.join("config/mdgrid/config.toml"),
+            format!("language = \"{lang}\"\n"),
+        )
+        .unwrap();
+        let out = run_plain(&root, "en_US.UTF-8", &["--help"]);
+        assert_eq!(out.status.code(), Some(0), "{lang}");
+        let help = String::from_utf8_lossy(&out.stdout).into_owned();
+        for flag in ["--mcp", "--propose", "--agent-guide"] {
+            assert!(
+                help.lines().any(|l| l.trim_start().starts_with(flag)),
+                "{lang}: --help に {flag} の説明の行が無い\n{help}"
+            );
+        }
+        seen.insert(help);
+    }
+    // 設定の language がどれも効いていること(9つの言語で --help の文が違う)。
+    assert_eq!(seen.len(), langs.len());
+    let _ = std::fs::remove_dir_all(&root);
+}

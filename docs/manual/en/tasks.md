@@ -901,6 +901,8 @@ To paste, select the cell to start from and use your terminal's paste (`Ctrl+V`,
 
 For AI agents that run in a terminal, the bundled skill teaches the mdgrid commands. The agent exports the table with `--print --with-path`, edits it, and brings it back with `--apply <file> --propose <reason>`.
 
+For an agent without the skill, ask it to "read `mdgrid --agent-guide` and use it": `mdgrid --agent-guide` prints the same guide. To avoid saying it every time, put one line in your project's AGENTS.md or CLAUDE.md, such as "Read note tables with mdgrid; see `mdgrid --agent-guide`". An agent that knows nothing and just runs `mdgrid` gets pointed to this flag by the reason line when the screen cannot be shown.
+
 ```sh
 mdgrid Tasks --apply edited.csv --propose "Review the overdue tasks"
 ```

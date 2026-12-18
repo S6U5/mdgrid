@@ -900,6 +900,8 @@ mdgrid /tmp/mdgrid-sample/Tasks --pick status
 
 端末で動く AI エージェントには、同梱のスキルが mdgrid のコマンドの使い方を教えます。AI は `--print --with-path` で表を書き出して直し、`--apply <ファイル> --propose <理由>` で戻します。
 
+スキルを入れていない AI には、「`mdgrid --agent-guide` を読んで使って」と頼みます。`mdgrid --agent-guide` は、同じ手引きをそのまま出します。毎回言わずに済ませるなら、プロジェクトの AGENTS.md や CLAUDE.md に「ノートの表は mdgrid で読む。使い方は `mdgrid --agent-guide`」と1行書いておきます。何も知らない AI が `mdgrid` をそのまま走らせて画面を出せなかったときも、理由の行がこの旗を案内します。
+
 ```sh
 mdgrid Tasks --apply 直した.csv --propose "期限の過ぎたタスクを見直す"
 ```

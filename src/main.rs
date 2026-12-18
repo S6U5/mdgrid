@@ -67,6 +67,8 @@ enum Command {
     Completions(Shell),
     /// CLI-13: man ページを出す。
     Man,
+    /// ai.agent-guide: AI エージェント向けの手引きを出す。
+    AgentGuide,
     /// CLI-17: CSV・JSON の値をノートに当てる(開くパスと、読むファイルと、書くか)。
     Apply(Vec<PathBuf>, PathBuf, bool, Option<String>),
     /// CLI-5: 画面を出さずにビューの表を出す(開くパスと形と、先頭にパスの列を足すか(CLI-14)と、
@@ -288,6 +290,10 @@ struct Cli {
     /// man ページ(roff)を出す
     #[arg(long)]
     man: bool,
+    /// AI エージェント向けの手引き(画面を出さずにノートを読む・直す手順)を出す(ai.agent-guide。
+    /// 旗の名前は仮決め: tbd~ai.agent-guide-name)
+    #[arg(long)]
+    agent_guide: bool,
     /// 使い方を出す
     #[arg(short = 'h', long)]
     help: bool,
@@ -461,6 +467,8 @@ impl Cli {
             Command::Completions(s)
         } else if self.man {
             Command::Man
+        } else if self.agent_guide {
+            Command::AgentGuide
         } else if self.recent {
             Command::Recent
         } else if self.workspaces {
@@ -531,6 +539,7 @@ impl Cli {
             (self.resolved, "--resolved"),
             (self.migrate_config, "--migrate-config"),
             (self.man, "--man"),
+            (self.agent_guide, "--agent-guide"),
             (self.print, "--print"),
             (self.check, "--check"),
             (self.count, "--count"),
@@ -688,6 +697,32 @@ fn man_page() -> io::Result<Vec<u8>> {
     let mut buf = Vec::new();
     clap_mangen::Man::new(Cli::command()).render(&mut buf)?;
     Ok(buf)
+}
+
+/// AI エージェント向けの手引き(ai.agent-guide): プラグインのスキル mdgrid の SKILL.md を実行ファイルに埋め、
+/// 頭のフロントマター(スキルの名前と説明)を除いた本文を出す。プラグインを入れていない AI にも、入っている版の
+/// 旗と同じ手引きが届く。出すのは CLI の手引きのスキルだけ(tbd~ai.agent-guide-scope)。
+fn agent_guide() -> &'static str {
+    skill_body(include_str!("../plugins/mdgrid/skills/mdgrid/SKILL.md"))
+}
+
+/// スキルの文から、頭のフロントマター(`---` の行から次の `---` の行まで)と、続く空の行を除く。
+/// フロントマターが無ければ(閉じていなくても)そのまま返す。
+fn skill_body(text: &str) -> &str {
+    let Some(rest) = text
+        .strip_prefix("---\n")
+        .or_else(|| text.strip_prefix("---\r\n"))
+    else {
+        return text;
+    };
+    let mut at = 0;
+    for line in rest.split_inclusive('\n') {
+        at += line.len();
+        if line.trim_end() == "---" {
+            return rest[at..].trim_start_matches(['\n', '\r']);
+        }
+    }
+    text
 }
 
 /// 作ったものを標準出力に出す(CLI-13)。
@@ -1141,6 +1176,7 @@ fn main() -> ExitCode {
         // CLI-13・SR-10: 画面を出さないので、標準出力がパイプでも出す。
         Ok(Command::Completions(shell)) => return emit(Ok(completions(shell))),
         Ok(Command::Man) => return emit(man_page()),
+        Ok(Command::AgentGuide) => return emit(Ok(agent_guide().as_bytes().to_vec())),
         // cli.recent-cli・SR-10: 画面を出さないので、標準出力がパイプでも出す。
         Ok(Command::Recent) => return emit(Ok(recent_lines().into_bytes())),
         // WS-3・SR-10: 画面を出さないので、標準出力がパイプでも出す。
