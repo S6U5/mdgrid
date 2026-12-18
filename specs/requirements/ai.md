@@ -226,13 +226,13 @@
 
 ### CLI から AI に使い方を伝える
 
-#### `mdgrid --agent-guide` は、画面を出さずに、AI エージェント向けの手引き(プラグインのスキル mdgrid の SKILL.md の本文)を標準出力に出して、終了コード 0 で終わるべき
+#### `mdgrid --agent-guide` は、画面を出さずに、AI エージェント向けの手引き(プラグインのスキル mdgrid の SKILL.md の本文)と、プラグインがあることの案内を標準出力に出して、終了コード 0 で終わるべき
 `req~ai.agent-guide~1` P1
-- Rationale: スキルはプラグインを入れた AI にしか届かない。mdgrid が入っているだけの環境で AI に「mdgrid を使って」と頼んでも、AI は旗と式の書き方を知らず、使わずに Markdown を自分で読みに行く。実行ファイルが自分の手引きを出せば、「`mdgrid --agent-guide` を読んで使って」の一言(か AGENTS.md の1行)で済み、手引きは入っている版の旗といつも合う
+- Rationale: スキルはプラグインを入れた AI にしか届かない。mdgrid が入っているだけの環境で AI に「mdgrid を使って」と頼んでも、AI は旗と式の書き方を知らず、使わずに Markdown を自分で読みに行く。実行ファイルが自分の手引きを出せば、「`mdgrid --agent-guide` を読んで使って」の一言(か AGENTS.md の1行)で済み、手引きは入っている版の旗といつも合う。プラグインがあることも添えると、AI が人に知らせられ、次からは頼まなくてもスキルが届く(入れるかは人が決める)
 - Acceptance:
   - Given: 端末でない標準出力
   - When: `mdgrid --agent-guide`
-  - Then: 終了コード 0 で、標準出力は、リポの `plugins/mdgrid/skills/mdgrid/SKILL.md` から頭のフロントマター(スキルの名前と説明)を除いた本文と同じ。標準エラーは空。
+  - Then: 終了コード 0 で、標準出力は、リポの `plugins/mdgrid/skills/mdgrid/SKILL.md` から頭のフロントマター(スキルの名前と説明)を除いた本文で始まり、そのあとにプラグインの案内が続く。案内には、リポの名前 `S6U5/mdgrid`、Claude Code での入れ方の2行(`/plugin marketplace add S6U5/mdgrid`・`/plugin install mdgrid@mdgrid`)、人に聞かずに入れないことがある。標準エラーは空。
 - Needs: stest
 
 #### 画面を出す起動で標準の入出力が端末でないときの理由の行は、画面を出さない使い方の入口(`mdgrid --help` と `mdgrid --agent-guide`)を、どの言語でも添えるべき

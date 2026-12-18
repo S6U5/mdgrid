@@ -367,7 +367,18 @@ fn test_ai_agent_guide_prints_the_skill_body() {
     let body = parts.next().unwrap().trim_start_matches('\n');
     assert!(body.starts_with("# mdgrid"), "本文が見出しで始まらない");
     let got = String::from_utf8(out.stdout).unwrap().replace("\r\n", "\n");
-    assert_eq!(got, body);
+    let note = got
+        .strip_prefix(body.trim_end())
+        .unwrap_or_else(|| panic!("手引きが SKILL.md の本文で始まらない:\n{got}"));
+    // 本文のあとに、プラグインの案内。
+    for want in [
+        "S6U5/mdgrid",
+        "/plugin marketplace add S6U5/mdgrid\n",
+        "/plugin install mdgrid@mdgrid\n",
+        "do not install it without asking",
+    ] {
+        assert!(note.contains(want), "案内に {want:?} が無い:\n{note}");
+    }
     let _ = std::fs::remove_dir_all(&root);
 }
 

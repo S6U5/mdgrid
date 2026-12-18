@@ -701,10 +701,28 @@ fn man_page() -> io::Result<Vec<u8>> {
 
 /// AI エージェント向けの手引き(ai.agent-guide): プラグインのスキル mdgrid の SKILL.md を実行ファイルに埋め、
 /// 頭のフロントマター(スキルの名前と説明)を除いた本文を出す。プラグインを入れていない AI にも、入っている版の
-/// 旗と同じ手引きが届く。出すのは CLI の手引きのスキルだけ(tbd~ai.agent-guide-scope)。
-fn agent_guide() -> &'static str {
-    skill_body(include_str!("../plugins/mdgrid/skills/mdgrid/SKILL.md"))
+/// 旗と同じ手引きが届く。出すのは CLI の手引きのスキルだけ(tbd~ai.agent-guide-scope)。終わりに、プラグインが
+/// あることの案内(`PLUGIN_NOTE`)を添える。
+fn agent_guide() -> String {
+    let body = skill_body(include_str!("../plugins/mdgrid/skills/mdgrid/SKILL.md"));
+    format!("{}\n\n{PLUGIN_NOTE}", body.trim_end())
 }
+
+/// 手引きの終わりに添える、プラグインの案内(ai.agent-guide)。読むのは AI なので英語だけ(SKILL.md と同じ)。
+/// 入れ方は README の「AI エージェントと使う」と同じ。
+const PLUGIN_NOTE: &str = "## The mdgrid plugin
+
+This guide also comes as a plugin for Claude Code and Codex, in the repository S6U5/mdgrid. With the plugin, the agent gets this guide as a skill without being told to read it, a second skill (mdgrid-views) for setting up how a folder of notes is shown, and, in Claude Code, an MCP connection to the tables registered in mdgrid. If the user will use mdgrid with an agent again, tell them the plugin exists; do not install it without asking.
+
+In Claude Code:
+
+```text
+/plugin marketplace add S6U5/mdgrid
+/plugin install mdgrid@mdgrid
+```
+
+In Codex, add the repository as a plugin marketplace and install `mdgrid`.
+";
 
 /// スキルの文から、頭のフロントマター(`---` の行から次の `---` の行まで)と、続く空の行を除く。
 /// フロントマターが無ければ(閉じていなくても)そのまま返す。
@@ -1176,7 +1194,7 @@ fn main() -> ExitCode {
         // CLI-13・SR-10: 画面を出さないので、標準出力がパイプでも出す。
         Ok(Command::Completions(shell)) => return emit(Ok(completions(shell))),
         Ok(Command::Man) => return emit(man_page()),
-        Ok(Command::AgentGuide) => return emit(Ok(agent_guide().as_bytes().to_vec())),
+        Ok(Command::AgentGuide) => return emit(Ok(agent_guide().into_bytes())),
         // cli.recent-cli・SR-10: 画面を出さないので、標準出力がパイプでも出す。
         Ok(Command::Recent) => return emit(Ok(recent_lines().into_bytes())),
         // WS-3・SR-10: 画面を出さないので、標準出力がパイプでも出す。
