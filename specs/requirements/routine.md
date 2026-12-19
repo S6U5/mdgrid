@@ -94,6 +94,125 @@
   - Then: 2026-11-24。
 - Needs: utest
 
+#### 決まりの列の値の `every <N>w <曜日…>`(日本語は `N週ごと <曜日…>`)は、起点の列 `start` の日のある週(月曜から日曜)から N 週ごとの週の、並べた曜日を回の日とし、曜日を書かなければ起点の日の曜日とするべき
+`req~routine.rule-every-weeks~1` P1
+- Rationale: 隔週の会や2週ごとの支払いのように、曜日は決まっているが毎週ではない仕事を書けるようにするため。週を月曜から数えるのは、カレンダーの標準(RRULE の WKST の既定 MO)と同じにして、カレンダーへ写したときに回がずれないようにするため
+- Acceptance:
+  - Given: 今日が 2026-11-24(火)で、`start: 2026-11-06`・`recurrence: every 2w fri` のルーチン
+  - When: 回の日を決める
+  - Then: 2026-11-20(11-06・11-20・12-04 の並び)。
+- Acceptance:
+  - Given: 今日が 2026-11-24(火)で、`start: 2026-11-10`・`recurrence: 2週ごと` のルーチン
+  - When: 回の日を決める
+  - Then: 2026-11-24(起点の火曜から2週ごと)。
+- Acceptance:
+  - Given: 今日が 2026-11-24(火)で、`start: 2026-11-02`・`recurrence: every 2w mon thu` のルーチン
+  - When: 回の日を決める
+  - Then: 2026-11-19(11-02 の週の月・木、2週あとの 11-16 の週の月・木の並び。11-23 の週は回が無い)。
+- Needs: utest
+
+#### 決まりの列の値の `every <N>m [<日…>]`(日本語は `Nヶ月ごと [<日…>]`。`Nか月ごと`・`Nカ月ごと`・`Nヵ月ごと` も同じ)は、起点の列 `start` の月から N か月ごとの月の、並べた日(月の末日は `last`・`末日`)を回の日とし、日を書かなければ起点の日の日とし、その日の無い月には回を作らないべき
+`req~routine.rule-every-months~1` P1
+- Rationale: 3か月に1回の点検や半年ごとの更新のように、月をまたいで間をあける仕事を書けるようにするため。日の無い月(31日起点の11月など)に回を作らないのは、`monthly 31` と同じにし、カレンダーの標準(RRULE)と同じ回にするため(仮。tbd~routine.rule-short-month)
+- Acceptance:
+  - Given: 今日が 2026-11-24 で、`start: 2026-08-15`・`recurrence: 3ヶ月ごと` のルーチン
+  - When: 回の日を決める
+  - Then: 2026-11-15(08-15・11-15・2027-02-15 の並び)。
+- Acceptance:
+  - Given: 今日が 2026-11-24 で、`start: 2026-07-01`・`recurrence: every 3m 15` のルーチン
+  - When: 回の日を決める
+  - Then: 2026-10-15(07-15・10-15・2027-01-15 の並び)。
+- Acceptance:
+  - Given: 今日が 2026-11-24 で、`start: 2026-05-31`・`recurrence: 3ヶ月ごと` のルーチン
+  - When: 回の日を決める
+  - Then: 2026-08-31(11 月には 31 日が無いので回が無く、次は 2027-05-31)。
+- Needs: utest
+
+#### 決まりの列の値の `monthly <何回目> <曜日>`(`monthly 2nd tue`・`monthly last fri`。日本語は `毎月 第2火曜`・`毎月 最終金曜`)は、その月の何回目のその曜日を回の日とし、その回目の無い月(第5火曜の無い月)には回を作らないべき
+`req~routine.rule-nth-weekday~1` P1
+- Rationale: 第2火曜の会議や最終金曜の締めのように、日付でなく「何回目の曜日」で決まる仕事を書けるようにするため。その回目の無い月を飛ばすのは RRULE と同じ
+- Acceptance:
+  - Given: 今日が 2026-11-24 で、`recurrence: 毎月 第2火曜` のルーチン
+  - When: 回の日を決める
+  - Then: 2026-11-10。
+- Acceptance:
+  - Given: 今日が 2026-11-24 で、`recurrence: monthly last fri` のルーチン
+  - When: 回の日を決める
+  - Then: 2026-10-30(11 月の最終金曜の 11-27 はまだ来ていない)。
+- Acceptance:
+  - Given: 今日が 2026-11-24 で、`recurrence: monthly 5th tue` のルーチン
+  - When: 回の日を決める
+  - Then: 2026-09-29(10 月と 11 月には第5火曜が無い)。
+- Needs: utest
+
+#### 決まりの列の値の `yearly <月…> [<日…> | <何回目> <曜日>]`(`yearly jun sep dec 15`・`yearly mar last fri`。日本語は `毎年 6月 9月 12月 15日`・`毎年 3月 最終金曜`)は、並べた月の、並べた日か何回目の曜日を回の日とし、日も曜日も書かなければその月の1日とし、その日の無い年(2月29日の無い年)には回を作らないべき
+`req~routine.rule-yearly~1` P1
+- Rationale: 6・9・12月の15日の支払いや年に1回の更新のように、決まった月だけに来る仕事を書けるようにするため。3か月ごとでも、月を名指しすれば起点が要らない
+- Acceptance:
+  - Given: 今日が 2026-11-24 で、`recurrence: 毎年 6月 9月 12月 15日` のルーチン
+  - When: 回の日を決める
+  - Then: 2026-09-15。
+- Acceptance:
+  - Given: 今日が 2026-11-24 で、`recurrence: yearly mar last fri` のルーチン
+  - When: 回の日を決める
+  - Then: 2026-03-27。
+- Acceptance:
+  - Given: 今日が 2026-11-24 で、`recurrence: yearly feb 29` のルーチン
+  - When: 回の日を決める
+  - Then: 2024-02-29(2025 年と 2026 年には 2 月 29 日が無い)。
+- Acceptance:
+  - Given: 今日が 2026-11-24 で、`recurrence: 毎年 9月 末日` のルーチン
+  - When: 回の日を決める
+  - Then: 2026-09-30。
+- Acceptance:
+  - Given: 今日が 2026-11-24 で、`recurrence: 毎年 6月 9月 12月` のルーチン
+  - When: 回の日を決める
+  - Then: 2026-09-01(日を書かないと1日。仮。tbd~routine.rule-yearly-no-day)。
+- Needs: utest
+
+#### 足した形(routine.rule-every-weeks・routine.rule-every-months・routine.rule-nth-weekday・routine.rule-yearly)でも、式の `nextRun()` は今日以後の一番近い回の日を返すべき
+`req~routine.rule-more-forms-next-run~1` P1
+- Rationale: ルーチンを一覧として置くだけの台帳では、回のノートを作らず、次の回の日を式で見る。回を作るときと見るときで日がずれないようにするため
+- Acceptance:
+  - Given: 今日が 2026-11-24 で、`start: 2026-05-31`・`recurrence: 3ヶ月ごと` のルーチン
+  - When: 式の列 `recurrence.nextRun(start)` を見る
+  - Then: 2027-05-31。
+- Acceptance:
+  - Given: 今日が 2026-11-24 で、`recurrence: monthly 5th tue` のルーチン
+  - When: 式の列 `recurrence.nextRun()` を見る
+  - Then: 2026-12-29。
+- Acceptance:
+  - Given: 今日が 2026-11-24 で、`recurrence: 毎年 6月 9月 12月 15日` のルーチン
+  - When: 式の列 `recurrence.nextRun()` を見る
+  - Then: 2026-12-15。
+- Acceptance:
+  - Given: 今日が 2026-11-24 で、`start: 2026-11-06`・`recurrence: every 2w fri` のルーチン
+  - When: 式の列 `recurrence.nextRun(start)` を見る
+  - Then: 2026-12-04。
+- Needs: utest
+
+#### 決まりの回の日は、時刻とタイムゾーンを持たない暦の日付だけで数え、夏時間の切り替わりのある地域の設定でも同じ日になるべき
+`req~routine.rule-calendar-days~1` P1
+- Rationale: `every 7d` や `every 2w` を時刻の差で数えると、夏時間の切り替わりで1日ずれることがあるため
+- Acceptance:
+  - Given: 環境のタイムゾーンが America/New_York(2026-03-08 に夏時間が始まる)、今日が 2026-03-10 で、`start: 2026-03-02`・`recurrence: every 7d` のルーチン
+  - When: 回の日を決める
+  - Then: 2026-03-09。
+- Needs: utest
+
+#### 足した形の読めない値(`every 0m`・`monthly 6th tue`・`yearly 13月`・`every 2w` で起点が無いなど)は、routine.rule-unreadable と同じに回を作らず理由を1行出し、式の `nextRun()` は空を返すべき
+`req~routine.rule-more-forms-unreadable~1` P1
+- Rationale: 足した形でも、1つの書き誤りでほかのルーチンを止めず、黙って飛ばさないため
+- Acceptance:
+  - Given: `recurrence: monthly 6th tue` の「会議」と、`recurrence: daily` の「日記」
+  - When: `mdgrid <台帳> --runs`
+  - Then: 「会議」の名前と値を添えた理由を1行出し、「日記」の回は作る。
+- Acceptance:
+  - Given: 起点の列 `start` の無い、`recurrence: 3ヶ月ごと` のルーチン
+  - When: 式の列 `recurrence.nextRun(start)` を見る
+  - Then: 空。
+- Needs: utest
+
 #### 決まりの読めないルーチン(知らない形・`every` で起点の無いもの・空の値)は回を作らず、ノートの名前と値を添えた理由を1行出し、ほかのルーチンの回は作るべき
 `req~routine.rule-unreadable~1` P1
 - Rationale: 1つの書き誤りで、ほかのルーチンの回まで止めないため。黙って飛ばすと、人は回が来ないことに気づけない
@@ -307,7 +426,17 @@
 ### 決まりの書き方(英語の短い形と日本語の形の範囲)
 `tbd~routine.rule-syntax`
 - Decider: 人
-- Provisional: routine.rule の形だけ。隔週(`every 2w`)・第2火曜(`monthly 2nd tue`)は次の段
+- Provisional: routine.rule の形に、N 週ごと(routine.rule-every-weeks)・N か月ごと(routine.rule-every-months)・何回目の曜日(routine.rule-nth-weekday)・毎年の月(routine.rule-yearly)を足した(2026-12-19)。どれも RRULE の FREQ・INTERVAL・BYDAY・BYMONTHDAY・BYMONTH の組に1対1で写せる形にしている。1つの値に2つの決まり(「毎月1日と第3金曜」)を並べることは次の段
+
+### 数か月ごとで、起点の日の無い月(31日起点の11月など)をどうするか
+`tbd~routine.rule-short-month`
+- Decider: 人
+- Provisional: 回を作らない(`monthly 31` と RRULE と同じ)。ほかの案は、その月の末日に寄せる(ほかのタスクの道具に多い。カレンダーへ写すと回がずれる)
+
+### 月だけを書いた毎年の決まりの日
+`tbd~routine.rule-yearly-no-day`
+- Decider: 人
+- Provisional: その月の1日。ほかの案は、起点の列 `start` の日(RRULE はこちら。起点が要る)
 
 ### 回を作ったことの無いルーチンで、今の回を作るか
 `tbd~routine.first-run`
