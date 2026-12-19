@@ -265,6 +265,8 @@ mod test_starter_e2e;
 mod test_starter_examples;
 #[path = "test_starter_layer.rs"]
 mod test_starter_layer;
+#[path = "test_starter_tasks_ai.rs"]
+mod test_starter_tasks_ai;
 #[path = "test_switch_e2e.rs"]
 mod test_switch_e2e;
 #[path = "test_table_flag.rs"]

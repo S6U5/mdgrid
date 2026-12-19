@@ -9,6 +9,8 @@ open = "Tasks"
 [display]
 group_gap = true
 note_path = "name"
+# The date at the head of a new task's name (20261124_) is not shown in the name column.
+note_name = '^\d{8}_'
 
 # Column types: dates sort as dates, open a calendar when edited, and mark values of the wrong shape.
 [types]
@@ -16,9 +18,10 @@ start = "date"
 due = "date"
 created = "date"
 done_at = "date"
-next_due = "date"
-last_done = "date"
+date = "date"
 tags = "list"
+# A routine's "make runs". Only routines with it get a note for each run (off by default).
+make_runs = "checkbox"
 
 # Allowed values (CE-36): listed when you edit a cell and in the new note form; other values get a mark.
 # actor is who does the work: human, ai (an agent), or both (an agent prepares, a person finishes).
@@ -51,10 +54,21 @@ chart = [
   { name = "Actor and status", kind = "heatmap", x = "actor", by = "status" },
 ]
 
-# A new task (a, or mdgrid --new-note): asks who does it, the start date, the due date, the priority, tags and a URL, fills the rest, and starts the body from the template.
+# Parent and child: a subtask holds its parent note in parent. Every view lists it indented under the parent. Marking the parent done marks the open descendants done too.
+children = { key = "parent", on_done = "complete", closed = ["done", "dropped"], gantt = "mark" }
+
+# Parent candidates: tasks not yet finished, the ones with the most children first.
+[table.rules.parent.candidates]
+where = { status = ["todo", "doing", "waiting"] }
+sort = "count"
+
+# A new task (a, or mdgrid --new-note): the name starts with today's date (20261124_), which is added in front of the name you type and not shown.
+# It asks who does it, the start date, the due date, the priority, the parent task, tags and a URL, fills the rest, and starts the body from the template.
 [table.new_note]
 folder = "Tasks"
-ask = ["actor", "start", "due", "priority", "tags", "url"]
+name = "{date:YYYYMMDD}_"
+name_head = "hide"
+ask = ["actor", "start", "due", "priority", "parent", "tags", "url"]
 hidden = ["created"]
 body = ".mdgrid/templates/task.md"
 
@@ -67,6 +81,7 @@ filters = { and = ['file.inFolder("Tasks")'] }
 
 # Owner: an agent when actor is ai, both when it is both, a person otherwise (also when actor is missing).
 [table.base.formulas]
+left = 'due.relative()'
 "Owner" = 'if(actor == "ai", "🤖 For an agent", if(actor == "both", "🤝 A person and an agent", "👤 Needs a person"))'
 
 [table.base.properties]
@@ -77,6 +92,8 @@ filters = { and = ['file.inFolder("Tasks")'] }
 "note.priority" = { displayName = "Priority" }
 "note.tags" = { displayName = "Tags" }
 "note.url" = { displayName = "URL" }
+"note.parent" = { displayName = "Parent" }
+"formula.left" = { displayName = "Left" }
 "note.routine" = { displayName = "Routine" }
 "note.created" = { displayName = "Created" }
 "note.done_at" = { displayName = "Done" }
@@ -87,7 +104,7 @@ filters = { and = ['file.inFolder("Tasks")'] }
 type = "table"
 name = "People and AI"
 where = { status = ["todo", "doing", "waiting"] }
-order = ["status", "start", "due", "priority", "tags", "routine", "url"]
+order = ["status", "start", "due", "priority", "parent", "tags", "formula.left", "routine", "url"]
 groupBy = { property = "formula.Owner", direction = "ASC" }
 sort = [{ property = "priority", direction = "ASC" }, { property = "due", direction = "ASC" }]
 
@@ -96,7 +113,7 @@ type = "table"
 name = "People only"
 filters = { and = ['actor != "ai"'] }
 where = { status = ["todo", "doing", "waiting"] }
-order = ["status", "actor", "start", "due", "priority", "tags", "url"]
+order = ["status", "actor", "start", "due", "priority", "parent", "tags", "formula.left", "url"]
 sort = [{ property = "due", direction = "ASC" }, { property = "priority", direction = "ASC" }]
 
 [[table.base.views]]
@@ -104,8 +121,24 @@ type = "table"
 name = "AI only"
 filters = { and = ['actor == "ai" || actor == "both"'] }
 where = { status = ["todo", "doing", "waiting"] }
-order = ["status", "actor", "priority", "start", "due", "tags", "url"]
+order = ["status", "actor", "priority", "start", "due", "parent", "tags", "url"]
 sort = [{ property = "priority", direction = "ASC" }, { property = "due", direction = "ASC" }]
+
+[[table.base.views]]
+type = "table"
+tab_break = true
+name = "This week"
+filters = { and = ['status != "done"', 'status != "dropped"', 'due <= today() + "7d"'] }
+order = ["status", "actor", "start", "due", "priority", "parent", "formula.left"]
+groupBy = { property = "formula.Owner", direction = "ASC" }
+sort = [{ property = "due", direction = "ASC" }, { property = "priority", direction = "ASC" }]
+
+[[table.base.views]]
+type = "table"
+name = "Overdue"
+filters = { and = ['status != "done"', 'status != "dropped"', 'due < today()'] }
+order = ["status", "actor", "start", "due", "priority", "parent", "formula.left"]
+sort = [{ property = "due", direction = "ASC" }]
 
 [[table.base.views]]
 type = "table"
@@ -114,37 +147,82 @@ where = { status = ["done", "dropped"] }
 order = ["status", "formula.Owner", "done_at", "routine"]
 sort = [{ property = "done_at", direction = "DESC" }]
 
-# Routines: the rule in your own words (recurrence), the next date and the last date done. mdgrid does not create
-# the next round: when you add the task for a round, point its routine column at the note here, and update last_done
-# and next_due when it is done (you or an agent).
+# Routines: write the rule in recurrence (daily, weekly mon thu, monthly 1 15, monthly last, every 3d, ...).
+# A routine is normally just a list entry; the view works out the next date (nothing is written to the note).
+# Only routines with "make runs" (make_runs) get each run as a note in the routine runs table:
+# while the ledger is open the bottom bar tells you, and while it is closed `mdgrid <this ledger> --runs` from the OS scheduler makes them.
 [[table]]
 name = "Routines"
+runs = { folder = "Runs", rule = "recurrence", name = "{date:YYYYMMDD}_{routine}", set = { status = "todo" }, copy = ["actor", "tags"], body = ".mdgrid/templates/run.md", where = { make_runs = ["true"] } }
 
-# A new routine: asks the recurrence, who does it, the next date and tags.
 [table.new_note]
 folder = "Routines"
-ask = ["recurrence", "actor", "next_due", "tags"]
+ask = ["recurrence", "actor", "tags", "make_runs"]
 body = ".mdgrid/templates/routine.md"
 
 [table.base]
 filters = { and = ['file.inFolder("Routines")'] }
 
+[table.base.formulas]
+next = 'recurrence.nextRun(start)'
+next_left = 'recurrence.nextRun(start).relative()'
+
 [table.base.properties]
 "note.recurrence" = { displayName = "Recurrence" }
-"note.next_due" = { displayName = "Next" }
-"note.last_done" = { displayName = "Last done" }
+"note.start" = { displayName = "From" }
+"formula.next" = { displayName = "Next" }
+"formula.next_left" = { displayName = "In" }
 "note.actor" = { displayName = "Actor" }
 "note.tags" = { displayName = "Tags" }
+"note.make_runs" = { displayName = "Make runs" }
 
 [[table.base.views]]
 type = "table"
 name = "Next up"
-order = ["recurrence", "next_due", "last_done", "actor", "tags"]
-sort = [{ property = "next_due", direction = "ASC" }]
+order = ["recurrence", "formula.next", "formula.next_left", "actor", "tags", "make_runs"]
+sort = [{ property = "formula.next", direction = "ASC" }]
 
 [[table.base.views]]
 type = "table"
 name = "By actor"
-order = ["recurrence", "next_due", "last_done", "tags"]
+order = ["recurrence", "formula.next", "formula.next_left", "tags", "make_runs"]
 groupBy = { property = "actor", direction = "ASC" }
-sort = [{ property = "next_due", direction = "ASC" }]
+sort = [{ property = "formula.next", direction = "ASC" }]
+
+# Routine runs: the runs made from routines with "make runs". routine links back to the routine, date is the day of the run.
+[[table]]
+name = "Routine runs"
+kanban = { column = "status" }
+
+[table.base]
+filters = { and = ['file.inFolder("Runs")'] }
+
+[table.base.properties]
+"note.routine" = { displayName = "Routine" }
+"note.date" = { displayName = "Date" }
+"note.status" = { displayName = "Status" }
+"note.actor" = { displayName = "Actor" }
+"note.done_at" = { displayName = "Done" }
+"note.tags" = { displayName = "Tags" }
+
+[[table.base.views]]
+type = "table"
+name = "Open"
+where = { status = ["todo", "doing", "waiting"] }
+order = ["routine", "date", "status", "actor", "tags"]
+sort = [{ property = "date", direction = "ASC" }]
+
+[[table.base.views]]
+type = "table"
+name = "Done runs"
+where = { status = ["done", "dropped"] }
+order = ["routine", "date", "status", "done_at", "actor"]
+sort = [{ property = "date", direction = "DESC" }]
+
+# Page "Today": this week's tasks above the open routine runs (mdgrid <ledger> --page Today).
+[[page]]
+name = "Today"
+tables = [
+  { table = "Tasks", view = "This week", height = 2 },
+  { table = "Routine runs", view = "Open" },
+]
