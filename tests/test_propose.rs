@@ -415,7 +415,12 @@ fn test_plain_apply_runs_then_and_shows_it_in_the_diff() {
     assert!(o.status.success(), "{}", err(&o));
     let diff = out(&o);
     assert!(diff.contains("status: done"), "{diff}");
-    assert!(diff.contains("done_at: 2026-12-19"), "{diff}");
+    // 数で比べる(決まりが動かないときに、断言の失敗として落ちるように)。
+    let filled = diff
+        .lines()
+        .filter(|l| l.contains("done_at: 2026-12-19"))
+        .count();
+    assert_eq!(filled, 1, "{diff}");
     assert_eq!(note(&root), A);
     let o = run(&root, &["notes/t", "--apply", "edit.csv", "--yes"]);
     assert!(o.status.success(), "{}", err(&o));
