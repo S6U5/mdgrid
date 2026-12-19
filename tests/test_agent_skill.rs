@@ -421,6 +421,20 @@ fn test_ai_help_lists_mcp_propose_and_agent_guide_in_every_language() {
                 "{lang}: --help に {flag} の説明の行が無い\n{help}"
             );
         }
+        // 旗の説明の一覧より前に、手引きを勧める文の行(書式の行でも旗の説明の行でもない)。
+        let first_option = help
+            .lines()
+            .position(|l| l.trim_start().starts_with("--view"))
+            .unwrap_or_else(|| panic!("{lang}: --view の説明の行が無い"));
+        assert!(
+            help.lines().take(first_option).any(|l| {
+                let t = l.trim_start();
+                t.contains("`mdgrid --agent-guide`")
+                    && !t.starts_with("mdgrid")
+                    && !t.starts_with("--")
+            }),
+            "{lang}: 旗の説明の前に、手引きを勧める行が無い\n{help}"
+        );
         seen.insert(help);
     }
     // 設定の language がどれも効いていること(9つの言語で --help の文が違う)。

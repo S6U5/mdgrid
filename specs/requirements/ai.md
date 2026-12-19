@@ -340,13 +340,17 @@
   - Then: どちらも終了コード 2 で、標準エラーは1行で、その行に `mdgrid --help` と `mdgrid --agent-guide` がある。標準出力は空。
 - Needs: stest
 
-#### `--help` は、`--mcp`・`--propose`・`--agent-guide` を、どの言語でも出すべき
+#### `--help` は、`--mcp`・`--propose`・`--agent-guide` を、どの言語でも出し、旗の説明の一覧より前に、AI エージェントに `mdgrid --agent-guide` を先に読むよう勧める行を置くべき
 `req~ai.help-lists-ai~1` P1
-- Rationale: `--mcp` と `--propose` は旗としては動くのに `--help` に無く、`--help` から使い方を組み立てる AI と人が、AI 向けの口を見つけられなかった(2026-12-18 に見つかった)
+- Rationale: `--mcp` と `--propose` は旗としては動くのに `--help` に無く、`--help` から使い方を組み立てる AI と人が、AI 向けの口を見つけられなかった(2026-12-18 に見つかった)。`--help` は 100 行を超え、旗の説明は終わりの近くに並ぶので、手引きの旗は頭の近くでも勧める(2026-12-19 に人が「エージェントがヘルプから見つけられるか」と言った)
 - Acceptance:
   - Given: 文言の台帳のある言語(9つ)のそれぞれ
   - When: その言語の `mdgrid --help`
   - Then: どの言語でも、`--mcp`・`--propose`・`--agent-guide` で始まる説明の行がある。
+- Acceptance:
+  - Given: 同じ
+  - When: その言語の `mdgrid --help`
+  - Then: どの言語でも、旗の説明の最初の行(`--view`)より前に、`mdgrid --agent-guide` を勧める文の行(使い方の書式の行でも、旗の説明の行でもない行)がある。
 - Needs: stest
 
 ### コネクタ(入れる形)
