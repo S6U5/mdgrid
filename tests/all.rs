@@ -191,6 +191,8 @@ mod test_pages_check;
 mod test_pages_images;
 #[path = "test_paste_e2e.rs"]
 mod test_paste_e2e;
+#[path = "test_perf_e2e.rs"]
+mod test_perf_e2e;
 #[path = "test_pick.rs"]
 mod test_pick;
 #[path = "test_places_e2e.rs"]

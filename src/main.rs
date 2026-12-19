@@ -1784,8 +1784,19 @@ fn run_switching(
     mut resumer: reopen::Resumer,
 ) -> ExitCode {
     let mut opts = opts.clone();
+    // workspace.switch-keep: この起動で開いた表を、移ったあとも覚えておく(戻ったら開き直さない)。
+    let mut kept = ui::keep::Kept::default();
+    // workspace.switch-screen: 表を移るあいだも代替画面を出たままにしない(移るたびにシェルの画面が見えないように)。
+    let mut session = match Session::start(Screen::Stdout) {
+        Ok(s) => s,
+        Err(e) => {
+            resumer.finish();
+            return fail(&Msg::TerminalError.fill(&[&e]));
+        }
+    };
     loop {
-        if let Err(e) = run(&mut app, &editor, Screen::Stdout, &mut |a| resumer.tick(a)) {
+        if let Err(e) = session.run(&mut app, &editor, &mut |a| resumer.tick(a)) {
+            drop(session);
             resumer.finish();
             return fail(&Msg::TerminalError.fill(&[&e]));
         }
@@ -1830,6 +1841,8 @@ fn run_switching(
             continue;
         }
         let Some(place) = app.switch_to.take() else {
+            // 端末を戻してから、終わりのメッセージを出す。
+            drop(session);
             // resume.herdr-release: 自分で終えた窓は Herdr に返す(立て直しで開き直さない)。
             resumer.finish();
             // write-back.git-when: 終了のときに、まだ git に渡していないノートを流す(失敗は1行で知らせる)。
@@ -1855,25 +1868,55 @@ fn run_switching(
             .take()
             .filter(|(p, _)| *p == place.path)
             .map(|(_, w)| w);
+        // workspace.switch-keep: 離れる表の鍵(今の表と、今の `-w`)。
+        let left =
+            ui::drawer::here(&app).map(|p| (ui::keep::KeepKey::new(&p, opts.workspace.clone()), p));
         // WS-2: ワークスペースを開いて移ったら、以後の範囲はそのワークスペース。
         if let Some(ws) = app.switch_workspace.take() {
             opts.workspace = Some(ws);
         } else if std::mem::take(&mut app.switch_leave_workspace) {
             opts.workspace = None;
         }
-        match open_app(
-            std::slice::from_ref(&place.path),
-            None,
-            &opts,
-            false,
-            Vec::new(),
-        ) {
-            Ok((mut next, ed)) => {
+        // workspace.switch-keep: 移った先で何かを選んだり探したりしない、ただの移動なら、覚えておいた表を使う。
+        let plain = select.is_none()
+            && !new_note
+            && new_link.is_none()
+            && back.is_none()
+            && cond.is_none()
+            && search.is_none();
+        let want = ui::keep::KeepKey::new(&place.path, opts.workspace.clone());
+        let stamp_of =
+            |p: &Path| ui::keep::stamp(config_dir().as_deref(), opts.config.as_deref(), p);
+        let reused = if plain {
+            kept.take(&want, &stamp_of(&place.path))
+        } else {
+            kept.forget(&want);
+            None
+        };
+        let opened = match reused {
+            Some((next, ed)) => Ok((next, ed, true)),
+            None => open_app(
+                std::slice::from_ref(&place.path),
+                None,
+                &opts,
+                false,
+                Vec::new(),
+            )
+            .map(|(next, ed)| (next, ed, false)),
+        };
+        match opened {
+            Ok((mut next, ed, was_kept)) => {
                 // 別の表へ移っても、まだ git に渡していないノートは持ち越す。
                 next.git_pending = std::mem::take(&mut app.git_pending);
                 next.visits = visits;
-                app = next;
-                editor = ed;
+                if was_kept {
+                    next.resume_kept();
+                }
+                let old = std::mem::replace(&mut app, next);
+                let old_editor = std::mem::replace(&mut editor, ed);
+                if let Some((key, path)) = left {
+                    kept.put(key, stamp_of(&path), old, old_editor);
+                }
                 app.select_after_load = select;
                 app.new_note_after_load = new_note;
                 app.new_link_after_load = new_link;
@@ -3324,6 +3367,38 @@ struct Restore(Screen);
 impl Drop for Restore {
     fn drop(&mut self) {
         restore(self.0);
+    }
+}
+
+/// workspace.switch-screen: 表を移っても続ける画面。始めに1回だけ raw と代替画面にし、終わり(Drop)で戻す。
+/// `run` と違い、表ごとの `event_loop` のあいだで端末を戻さない。
+struct Session {
+    restore: Restore,
+}
+
+impl Session {
+    fn start(screen: Screen) -> io::Result<Session> {
+        let hook = std::panic::take_hook();
+        std::panic::set_hook(Box::new(move |info| {
+            restore(screen);
+            hook(info);
+        }));
+        terminal::enable_raw_mode()?;
+        // ここから先は、`?` で抜けても Drop で端末を戻す。
+        let restore_guard = Restore(screen);
+        enter(screen)?;
+        Ok(Session {
+            restore: restore_guard,
+        })
+    }
+
+    fn run(&mut self, app: &mut App, editor: &str, tick: &mut dyn FnMut(&App)) -> io::Result<()> {
+        let screen = self.restore.0;
+        // NV-23: `run` と同じ。答えはプロセスで1回だけ問い合わせて覚える。
+        if app.prof.probe.is_some() && ui::bands::wants_term_bg(app) {
+            app.term_bg = ui::termbg::color_once(std::time::Duration::from_millis(200));
+        }
+        event_loop(app, editor, screen, tick)
     }
 }
 

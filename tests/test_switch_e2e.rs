@@ -234,3 +234,96 @@ fn test_crumb_scope_opens_the_switch_list() {
     let s = t.screen();
     assert!(s.contains("╭ work") && !s.contains("2 趣味"), "{s}");
 }
+
+/// 選んでいる行(頭に `>` の付いた行)。
+fn selected_line(s: &str) -> String {
+    s.lines()
+        .find(|l| l.trim_start().starts_with('>'))
+        .unwrap_or_default()
+        .to_string()
+}
+
+/// work の tasks で b の行(done)を選び、切り替えで趣味へ移る。
+fn leave_tasks_with_b_selected(h: &TempDir) -> Tui {
+    let mut t = spawn(h.path(), "notes/tasks", "todo");
+    press_until(&mut t, "j", |s| selected_line(s).contains("done"));
+    press_until(&mut t, "W", |s| s.contains("2 趣味"));
+    t.send("2");
+    t.wait_until("趣味の表", |s| {
+        s.contains("Herbert") && !s.contains("todo")
+    });
+    t
+}
+
+/// 切り替えで work へ戻る。
+fn back_to_work(t: &mut Tui) {
+    t.send("W");
+    t.wait_for("1 work");
+    t.send("1");
+    t.wait_until("work の表", |s| {
+        s.contains("todo") && !s.contains("Herbert")
+    });
+}
+
+#[test]
+fn test_switch_back_keeps_the_selected_row() {
+    // [stest -> req~workspace.switch-keep~1] work の tasks で b の行を選んでから趣味へ移る → 切り替えで work へ戻る →
+    // tasks の b の行が選ばれている。
+    let h = home("switch-keep-row", "favorites = [\"work\", \"趣味\"]");
+    let mut t = leave_tasks_with_b_selected(&h);
+    back_to_work(&mut t);
+    let s = t.screen();
+    assert!(selected_line(&s).contains("done"), "{s}");
+}
+
+#[test]
+fn test_switch_back_reads_notes_changed_while_away() {
+    // [stest -> req~workspace.switch-keep~1] 趣味にいるあいだに、外で tasks/a.md の状態を todo から doing に書き換える →
+    // work へ戻る → a の状態は doing。
+    let h = home("switch-keep-outside", "favorites = [\"work\", \"趣味\"]");
+    let mut t = leave_tasks_with_b_selected(&h);
+    std::fs::write(
+        h.path().join("notes/tasks/a.md"),
+        "---\nstatus: doing\n---\n",
+    )
+    .unwrap();
+    t.send("W");
+    t.wait_for("1 work");
+    t.send("1");
+    t.wait_until("work の表で a が doing", |s| {
+        s.contains("doing") && !s.contains("Herbert")
+    });
+    let s = t.screen();
+    assert!(s.contains("doing") && !s.contains("todo"), "{s}");
+}
+
+#[test]
+fn test_switch_back_after_a_config_change_opens_again() {
+    // [stest -> req~workspace.switch-keep~1] 趣味にいるあいだに config.toml を書き換える → work へ戻る →
+    // tasks を開き直した表(選んでいる行は最初の行)。
+    let h = home("switch-keep-config", "favorites = [\"work\", \"趣味\"]");
+    let mut t = leave_tasks_with_b_selected(&h);
+    std::fs::write(
+        h.path().join("config/mdgrid/config.toml"),
+        "poll_ms = 400\n",
+    )
+    .unwrap();
+    back_to_work(&mut t);
+    let s = t.screen();
+    assert!(selected_line(&s).contains("todo"), "{s}");
+}
+
+#[test]
+fn test_switching_does_not_leave_the_alternate_screen() {
+    // [stest -> req~workspace.switch-screen~1] work の tasks で、切り替えで趣味へ移り、また work へ戻る → 端末には
+    // 起動してから一度も代替画面を出る合図が送られていない。
+    let h = home("switch-screen", "favorites = [\"work\", \"趣味\"]");
+    let mut t = spawn(h.path(), "notes/tasks", "todo");
+    press_until(&mut t, "W", |s| s.contains("2 趣味"));
+    t.send("2");
+    t.wait_until("趣味の表", |s| {
+        s.contains("Herbert") && !s.contains("todo")
+    });
+    back_to_work(&mut t);
+    assert_eq!(t.alt_screen_leaves(), 0, "{}", t.screen());
+}
