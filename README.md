@@ -229,6 +229,8 @@ Ask an AI agent to "move my overdue tasks to next week" and, left alone, it open
 - A note you changed after the AI read it is refused, not overwritten.
 - You decide how much to hand over: list columns under `[ai] write` and changes to any other column wait as proposals that you review as a diff in mdgrid.
 
+It also sits well next to an agent that edits the files itself. Split the terminal: the agent works in one pane and the table stays open in the other. mdgrid re-reads notes that change on disk, so a row changes within a second or so of the agent's edit, and you check it or fix it right there.
+
 mdgrid ships a skill that teaches Claude Code and Codex these commands, and the same plugin connects an MCP server (`mdgrid --mcp`: list tables, read their rules, query, count, check, update, create) for chat tools without a shell.
 
 ```text
