@@ -7,12 +7,12 @@
 
 use crate::diff::{diff, DiffLine};
 use crate::edit::{edit_error_text, parse, save_error_text, Entry};
-use mdgrid::changes::{Changes, Outcome};
+use mdgrid::changes::{Changes, Follow, FollowCell, Outcome};
 use mdgrid::i18n::Msg;
 use mdgrid::print::{value_json, value_plain};
 use mdgrid::source::{NewValue, RowId, Source, Value};
 use mdgrid::types::{self, DateFormat, Kind};
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 /// 読んだ1行(何行目か(CSV はファイルの行、JSON は何番目か)、path、見出しの名前と値)。
 pub(crate) struct Record {
@@ -364,7 +364,52 @@ pub(crate) enum Found {
     Ambiguous,
 }
 
+/// 列 `col` の決まりの `then`(`[rules.<列>.then]`)を、ためる値にする(ai.then-on-write。画面の `App::follow` と同じ
+/// 読み方): 入れる文字は雛形の変数(今日・今の時刻・`{uuid}`・`{uid}`)を埋め、入れる先の列の型で読む。空の文字は
+/// その列を空にする。型に合わない値は入れない。`minutes` は今の地域の時刻(0時からの分)。
+pub(crate) fn follow_of(
+    src: &dyn Source,
+    then: Option<&mdgrid::rules::Then>,
+    today: i64,
+    minutes: i64,
+    fmt: &DateFormat,
+) -> Follow {
+    let Some(then) = then else {
+        return Follow::new();
+    };
+    let vars = mdgrid::newnote::Vars {
+        today,
+        minutes,
+        ..Default::default()
+    };
+    let ids = mdgrid::newnote::Ids::new();
+    then.iter()
+        .map(|(value, sets)| {
+            let cells = sets
+                .iter()
+                .filter_map(|(c, fill)| {
+                    let text = mdgrid::newnote::expand_ids(&fill.text, &vars, &ids);
+                    let value = if text.is_empty() {
+                        NewValue::Null
+                    } else {
+                        to_value(&Cell::Text(text), src.kind(c).kind, None, today, fmt).ok()?
+                    };
+                    Some(FollowCell {
+                        col: c.clone(),
+                        value,
+                        if_empty: fill.if_empty,
+                    })
+                })
+                .collect();
+            (value.clone(), cells)
+        })
+        .collect()
+}
+
 /// 読んだ行をためる変更にする。`find` は path から行を引く。`ids` は `header_ids` の結果。
+/// `follow` は、列の `then` の一緒に入れる値(ai.then-on-write。AI の書き込みのときだけ渡し、ほかは空を返す)。
+/// 1つの行では、`then` のある列を先に当て、入力で直に直したセルをあとに当てる(入力の値が勝つ)。
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn plan(
     src: &dyn Source,
     input: &Input,
@@ -373,6 +418,7 @@ pub(crate) fn plan(
     shown: &dyn Fn(&RowId, &str) -> Option<String>,
     today: i64,
     fmt: &DateFormat,
+    follow: &dyn Fn(&str) -> Follow,
 ) -> Plan {
     let mut changes = Changes::new();
     let mut problems = Vec::new();
@@ -396,6 +442,8 @@ pub(crate) fn plan(
             .as_ref()
             .is_some_and(|rev| *rev != mdgrid::print::row_rev(src, &row));
         let mut told = false;
+        // この行で当てるセル: (列, 値, その列の一緒に入れる値)。
+        let mut sets: Vec<(&String, NewValue, Follow)> = Vec::new();
         for (name, cell) in &r.cells {
             let id = match ids.get(name) {
                 Some(Some(id)) => id,
@@ -448,7 +496,12 @@ pub(crate) fn plan(
                 problems.push(Msg::ApplyLocked.fill(&[&r.line, &r.path, id, &lock]));
                 continue;
             }
-            if let Err(s) = changes.set(src, &row, id, v) {
+            sets.push((id, v, follow(id)));
+        }
+        // `then` のある列を先に(並びは保つ)。あとから当てる入力のセルが、一緒に入れた値に勝つ。
+        sets.sort_by_key(|(_, _, f)| f.is_empty());
+        for (id, v, f) in sets {
+            if let Err(s) = changes.set_then(src, &row, id, v, &f) {
                 problems.push(Msg::ApplyLocked.fill(&[&r.line, &r.path, id, &s.reason]));
             }
         }
@@ -550,31 +603,43 @@ fn new_value_json(v: &NewValue) -> serde_json::Value {
 
 /// ai.propose-command: ためた変更のうち、`allowed`(設定 ai.write)に無い列のセルをためる変更から外し、案の直しにして返す。
 /// `allowed` に `"*"` があれば全部の列を直に書く(ai.write-columns の既定)。
+/// `then` は列の `[rules.<列>.then]`: 案にした列の `then` が入れる先の列は、任せた列でも同じ行では案にする
+/// (ai.then-on-write。もとの直しを書かずに、一緒に入れる値だけを書かないため)。
 /// 残ったセルが直に書くもの。案の `path` は台帳の根 `root` からのパス(CSV の台帳の行は位置の印つき)。
 pub(crate) fn split_proposal(
     plan: &mut Plan,
     src: &dyn Source,
     allowed: &[String],
+    then: &BTreeMap<String, mdgrid::rules::Then>,
     root: &std::path::Path,
 ) -> Vec<mdgrid::proposals::Change> {
     let mut out = Vec::new();
     let all = allowed.iter().any(|a| a == "*");
+    let direct = |col: &str| all || allowed.iter().any(|a| a == col);
     for row in plan.changes.rows() {
         let mut set = serde_json::Map::new();
         let mut was = serde_json::Map::new();
-        for (col, v) in plan.changes.row_cells(&row) {
-            if all || allowed.contains(&col) {
+        let cells = plan.changes.row_cells(&row);
+        // 案にする列の `then` が入れる先の列。
+        let held: BTreeSet<&String> = cells
+            .iter()
+            .filter(|(col, _)| !direct(col))
+            .filter_map(|(col, _)| then.get(col))
+            .flat_map(|t| t.values().flat_map(|sets| sets.keys()))
+            .collect();
+        for (col, v) in &cells {
+            if direct(col) && !held.contains(col) {
                 continue;
             }
-            set.insert(col.clone(), new_value_json(&v));
+            set.insert(col.clone(), new_value_json(v));
             let now = src
-                .get(&row, &col)
+                .get(&row, col)
                 .value
                 .map_or(serde_json::Value::Null, |v| {
                     serde_json::from_str(&value_json(&v)).unwrap_or(serde_json::Value::Null)
                 });
             was.insert(col.clone(), now);
-            let _ = plan.changes.set_each(src, &col, &[(row.clone(), None)]);
+            let _ = plan.changes.set_each(src, col, &[(row.clone(), None)]);
         }
         if set.is_empty() {
             continue;

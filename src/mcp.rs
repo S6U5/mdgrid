@@ -59,7 +59,7 @@ fn tools() -> serde_json::Value {
         },
         {
             "name": "update",
-            "description": "Change values. Each change is an object with path and _rev from query plus the columns to set. Columns allowed by the ledger's ai.write are written (by default every column); when the ledger limits ai.write, a change to any other column is left as a proposal that a person reviews in mdgrid, and the answer says how many. A row whose note changed after your query is refused: query again and redo the change.",
+            "description": "Change values. Each change is an object with path and _rev from query plus the columns to set. Columns allowed by the ledger's ai.write are written (by default every column); when the ledger limits ai.write, a change to any other column is left as a proposal that a person reviews in mdgrid, and the answer says how many. The table's own follow-up rules run as they do on the screen (for example, setting status to done can fill in the done date), so set only what you mean to change. A row whose note changed after your query is refused: query again and redo the change.",
             "inputSchema": {"type": "object", "required": ["reason", "changes"], "properties": {
                 "table": table, "view": view,
                 "reason": {"type": "string", "description": "One line on why, shown to the person who reviews the proposal."},
@@ -501,6 +501,24 @@ fn summary(settings: &str) -> String {
                 "Columns that take only these values: {}.",
                 choices.join(", ")
             ));
+        }
+        // ai.then-on-write: 値を直すと一緒に入る値。
+        for (col, rule) in &rules {
+            let Some(then) = rule.get("then").and_then(toml::Value::as_table) else {
+                continue;
+            };
+            for (value, sets) in then {
+                let targets: Vec<&str> = sets
+                    .as_table()
+                    .map(|t| t.keys().map(String::as_str).collect())
+                    .unwrap_or_default();
+                if !targets.is_empty() {
+                    lines.push(format!(
+                        "Setting {col} to {value} with update also fills in {} for you.",
+                        targets.join(", ")
+                    ));
+                }
+            }
         }
         let needed: Vec<&str> = rules
             .iter()

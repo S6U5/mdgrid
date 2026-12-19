@@ -34,6 +34,7 @@ fn run(root: &Path, args: &[&str]) -> Output {
         .env("XDG_CONFIG_HOME", root.join("cfg"))
         .env("XDG_STATE_HOME", root.join("state"))
         .env("LANG", "en_US.UTF-8")
+        .env("MDGRID_TODAY", "2026-12-19")
         .env_remove("LC_ALL")
         .env_remove("LC_MESSAGES")
         .env_remove("MDGRID_CONFIG")
@@ -303,4 +304,147 @@ fn test_apply_follows_the_marker_open_table_and_reads_display_names() {
     let o = run(&root, &["notes", "--apply", "edit.csv", "--yes"]);
     assert!(o.status.success(), "{}", err(&o));
     assert!(note(&root).contains("status: done"), "{}", note(&root));
+}
+
+// ---- AI の書き込みでも `then` の一緒に入れる値をためる(ai.then-on-write) ----
+
+/// status を done にしたら完了日を今日にする決まりと、done_at の型。
+const THEN_DONE: &str =
+    "[types]\ndone_at = \"date\"\n\n[rules.status.then]\ndone = { done_at = \"{date}\" }\n";
+
+/// `--print --with-path` の CSV の todo を `to` に直して `edit.csv` に書く。
+fn edited_status(root: &Path, to: &str) {
+    let o = run(root, &["notes/t", "--print", "--with-path"]);
+    assert!(o.status.success(), "{}", err(&o));
+    std::fs::write(root.join("edit.csv"), out(&o).replacen("todo", to, 1)).unwrap();
+}
+
+#[test]
+fn test_propose_fills_the_follow_up_value_of_then() {
+    // [stest -> req~ai.then-on-write~1] 今日が 2026-12-19、`then` の done = { done_at = "{date}" } → `--propose` で status を done に
+    // すると done_at も 2026-12-19。書いたセルの数は 2。
+    let root = ledger("then", THEN_DONE);
+    edited_status(&root, "done");
+    let o = run(
+        &root,
+        &["notes/t", "--apply", "edit.csv", "--propose", "完了にする"],
+    );
+    assert!(o.status.success(), "{}", err(&o));
+    let n = note(&root);
+    assert!(n.contains("status: done"), "{n}");
+    assert!(n.contains("done_at: 2026-12-19"), "{n}");
+    assert!(out(&o).contains('2'), "{}", out(&o));
+    assert!(proposals(&root).is_empty());
+}
+
+#[test]
+fn test_propose_then_if_empty_keeps_a_value_already_there() {
+    // [stest -> req~ai.then-on-write~1] `if_empty = true` の start は、もう値があるノートでは変えない。
+    let root = ledger(
+        "then-if-empty",
+        "[types]\nstart = \"date\"\n\n[rules.status.then]\ndoing = { start = { value = \"{date}\", if_empty = true } }\n",
+    );
+    std::fs::write(
+        root.join("notes/t/a.md"),
+        "---\nstatus: todo\nstart: 2026-12-01\n---\nbody a\n",
+    )
+    .unwrap();
+    edited_status(&root, "doing");
+    let o = run(
+        &root,
+        &["notes/t", "--apply", "edit.csv", "--propose", "始める"],
+    );
+    assert!(o.status.success(), "{}", err(&o));
+    let n = note(&root);
+    assert!(n.contains("status: doing"), "{n}");
+    assert!(n.contains("start: 2026-12-01"), "{n}");
+}
+
+#[test]
+fn test_propose_then_loses_to_a_value_in_the_input() {
+    // [stest -> req~ai.then-on-write~1] 入力で done_at も直した → 入力の値(2026-12-01)が勝つ。
+    let root = ledger("then-input", THEN_DONE);
+    std::fs::write(
+        root.join("notes/t/a.md"),
+        "---\nstatus: todo\ndone_at: 2026-11-01\n---\nbody a\n",
+    )
+    .unwrap();
+    std::fs::write(
+        root.join("edit.json"),
+        r#"[{"path": "notes/t/a.md", "done_at": "2026-12-01", "status": "done"}]"#,
+    )
+    .unwrap();
+    let o = run(
+        &root,
+        &["notes/t", "--apply", "edit.json", "--propose", "完了にする"],
+    );
+    assert!(o.status.success(), "{}", err(&o));
+    let n = note(&root);
+    assert!(n.contains("status: done"), "{n}");
+    assert!(n.contains("done_at: 2026-12-01"), "{n}");
+}
+
+#[test]
+fn test_propose_then_goes_to_the_proposal_with_its_trigger() {
+    // [stest -> req~ai.then-on-write~1] status を任せていない(`write = ["done_at"]`)→ ノートは変わらず、status と done_at が1つの案。
+    let root = ledger(
+        "then-held",
+        &format!("[ai]\nwrite = [\"done_at\"]\n\n{THEN_DONE}"),
+    );
+    edited_status(&root, "done");
+    let o = run(
+        &root,
+        &["notes/t", "--apply", "edit.csv", "--propose", "完了にする"],
+    );
+    assert!(o.status.success(), "{}", err(&o));
+    assert_eq!(note(&root), A);
+    let ps = proposals(&root);
+    assert_eq!(ps.len(), 1, "{ps:?}");
+    let set = &json(&ps[0])["changes"][0]["set"];
+    assert_eq!(set["status"].as_str(), Some("done"));
+    assert_eq!(set["done_at"].as_str(), Some("2026-12-19"));
+}
+
+#[test]
+fn test_plain_apply_does_not_run_then() {
+    // [stest -> req~ai.then-on-write~1] `--propose` を付けない `--apply --yes` → status は done、done_at は足されない。
+    let root = ledger("then-plain", THEN_DONE);
+    edited_status(&root, "done");
+    let o = run(&root, &["notes/t", "--apply", "edit.csv", "--yes"]);
+    assert!(o.status.success(), "{}", err(&o));
+    let n = note(&root);
+    assert!(n.contains("status: done"), "{n}");
+    assert!(!n.contains("done_at"), "{n}");
+}
+
+#[test]
+fn test_proposal_path_is_from_the_ledger_root_for_a_marker_table() {
+    // [stest -> req~ai.proposal-file~2] 印に書いた表(`[table.base]`)を `open` で開く台帳 → 案の path は台帳の根からのパス。
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let root = std::env::temp_dir().join(format!(
+        "mdgrid-propose-inline-{}-{nanos}",
+        std::process::id()
+    ));
+    std::fs::create_dir_all(root.join("notes/.mdgrid")).unwrap();
+    std::fs::create_dir_all(root.join("notes/t")).unwrap();
+    std::fs::write(
+        root.join("notes/.mdgrid/workspace.toml"),
+        "open = \"T\"\n\n[ai]\nwrite = []\n\n[[table]]\nname = \"T\"\n\n[table.base]\nfilters = { and = ['file.inFolder(\"t\")'] }\n\n[[table.base.views]]\ntype = \"table\"\nname = \"全部\"\norder = [\"status\", \"due\"]\n",
+    )
+    .unwrap();
+    std::fs::write(root.join("notes/t/a.md"), A).unwrap();
+    let o = run(&root, &["notes", "--print", "--with-path"]);
+    assert!(o.status.success(), "{}", err(&o));
+    std::fs::write(root.join("edit.csv"), out(&o).replacen("todo", "done", 1)).unwrap();
+    let o = run(
+        &root,
+        &["notes", "--apply", "edit.csv", "--propose", "見直す"],
+    );
+    assert!(o.status.success(), "{}", err(&o));
+    let ps = proposals(&root);
+    assert_eq!(ps.len(), 1, "{ps:?}");
+    assert_eq!(json(&ps[0])["changes"][0]["path"].as_str(), Some("t/a.md"));
 }

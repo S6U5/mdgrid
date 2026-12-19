@@ -533,3 +533,26 @@ fn test_mcp_describe_starts_with_a_summary_for_create_and_update() {
     assert!(has("only these values", "status (todo | done)"), "{head:?}");
     assert!(has("ai.write", "status"), "{head:?}");
 }
+
+#[test]
+fn test_mcp_update_fills_the_follow_up_value_of_then() {
+    // [stest -> req~ai.then-on-write~1] 今日が 2026-12-18(この試験の起動)、`then` の done = { done_at = "{date}" } → update で
+    // status を done にすると、done_at も今日になる。
+    let root = ledger(
+        "then",
+        "[table.types]\ndone_at = \"date\"\n\n[table.rules.status.then]\ndone = { done_at = \"{date}\" }\n",
+    );
+    let mut s = Server::start(&root);
+    init(&mut s);
+    let q = s.tool("query", serde_json::json!({}));
+    let rows: Vec<serde_json::Value> = serde_json::from_str(&text(&q)).unwrap();
+    let (path, rev) = (rows[0]["path"].clone(), rows[0]["_rev"].clone());
+    let r = s.tool(
+        "update",
+        serde_json::json!({"reason": "完了にする", "changes": [{"path": path, "_rev": rev, "status": "done"}]}),
+    );
+    assert_eq!(r["result"]["isError"], false, "{r}");
+    let note = std::fs::read_to_string(root.join("notes/t/a.md")).unwrap();
+    assert!(note.contains("status: done"), "{note}");
+    assert!(note.contains("done_at: 2026-12-18"), "{note}");
+}

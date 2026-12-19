@@ -3023,6 +3023,19 @@ fn apply_file(
             .cloned()
             .unwrap_or_else(|| pick_path(paths, Path::new(&r.0)))
     };
+    // ai.then-on-write: AI の書き込み(`--propose`)のときだけ、列の `then` の値も一緒にためる。
+    let follow = |col: &str| {
+        if propose.is_none() {
+            return mdgrid::changes::Follow::new();
+        }
+        apply::follow_of(
+            src.as_ref(),
+            resolved.then.get(col),
+            today,
+            now.rem_euclid(86_400) / 60,
+            &resolved.date_format,
+        )
+    };
     let mut plan = apply::plan(
         src.as_ref(),
         &input,
@@ -3031,6 +3044,7 @@ fn apply_file(
         &shown,
         today,
         &resolved.date_format,
+        &follow,
     );
     let (diff, more, files) = apply::diff_text(&plan, src.as_ref(), &label);
     plan.problems.extend(more);
@@ -3063,7 +3077,13 @@ fn apply_file(
                 secs % 3600 / 60
             )
         };
-        let changes = apply::split_proposal(&mut plan, src.as_ref(), &resolved.ai_write, &root);
+        let changes = apply::split_proposal(
+            &mut plan,
+            src.as_ref(),
+            &resolved.ai_write,
+            &resolved.then,
+            &root,
+        );
         let proposed: usize = changes.iter().map(|c| c.set.len()).sum();
         let written = plan.changes.count();
         let (saved, failed) = apply::save(&mut plan, src.as_mut(), &label);

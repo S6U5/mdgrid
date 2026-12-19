@@ -8,7 +8,7 @@ description: Read, create and change Markdown notes as rows of a table with the 
 mdgrid reads the front matter of Markdown notes as a table: one row per note, one column per key. It also opens Obsidian Bases `.base` files and their views, and works without Obsidian running. Use its CLI instead of reading and editing the Markdown files yourself:
 
 - One command filters and sorts every note in a folder, so you do not open hundreds of files to answer "what is due this week".
-- The folder's own rules apply: column types, allowed values, required columns, and for a new note its folder, the head of its name, the values filled in and the body template. Notes you make look like the ones the user makes on the screen.
+- The folder's own rules apply: column types, allowed values, required columns, follow-up values (marking a task done can fill in its done date), and for a new note its folder, the head of its name, the values filled in and the body template. Notes you make look like the ones the user makes on the screen.
 - Writes are safe: only the changed values are written, a note that changed after you read it is refused, and if the user has limited which columns AI may write, the other changes become proposals for them to review. Nothing changes unless you pass `--new-note`, `--apply ... --propose` or `--apply ... --yes`.
 
 Check that it is installed with `mdgrid --version`. If it is missing, tell the user it can be installed from https://github.com/S6U5/mdgrid (do not install it without asking).
@@ -86,7 +86,7 @@ To make the change yourself, apply it with `--propose` and give the reason in on
 mdgrid tasks --apply done.csv --propose "Mark the tasks in progress as done"
 ```
 
-`--propose` writes the columns the ledger's `ai.write` setting allows (by default all of them), through the same safe path as a save in mdgrid. When the user has limited `ai.write` to some columns, every other changed cell is not written: it goes into a proposal file in the ledger's `.mdgrid/proposals/`, and a person reviews the diff and takes or discards it in mdgrid with **Show AI proposals** (the command palette, or the count in the bottom band). The command prints how many cells it wrote and proposed and the proposal file. Tell the user what was written and that the rest is waiting as a proposal.
+`--propose` writes the columns the ledger's `ai.write` setting allows (by default all of them), through the same safe path as a save in mdgrid. When the user has limited `ai.write` to some columns, every other changed cell is not written: it goes into a proposal file in the ledger's `.mdgrid/proposals/`, and a person reviews the diff and takes or discards it in mdgrid with **Show AI proposals** (the command palette, or the count in the bottom band). With `--propose`, the ledger's follow-up rules (`[rules.<column>.then]`, for example "setting status to done fills in the done date") run as they do on the screen, so change only the column you mean and do not fill in such dates yourself. The command prints how many cells it wrote and proposed and the proposal file. Tell the user what was written and that the rest is waiting as a proposal.
 
 Use `--yes` only when the user asks you to write everything directly: show them the diff from step 3 first and wait for their approval, then run the same command with `--yes` (`mdgrid tasks --apply done.csv --yes`). Never add `--yes` on your own. Either way, mdgrid writes only the changed values and leaves the rest of each note byte for byte as it was.
 
