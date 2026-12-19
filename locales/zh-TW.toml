@@ -1850,6 +1850,7 @@ TypeCheckbox = "核取方塊"
 TypeDate = "日期"
 TypeDateTime = "日期時間"
 TypeList = "清單"
+TypeRecurrence = "重複規則"
 ## {0} は列の名前。
 TypeComputed = "{0} 是計算欄位，無法變更型別"
 ## {0} は列の名前、{1} は型の名前。
@@ -1880,6 +1881,39 @@ RsnThenUnknown = "未知的項目，因此不填這一欄"
 RsnThenNoValue = "沒有 value（要填的文字），因此不填這一欄"
 ## {0} is the name of the type (Date, Number …).
 ProblemType = "型別不符（應為{0}）"
+## {0} is the value of the rule column that cannot be read (routine.rule-type-check).
+ProblemRule = "無法讀取的規則：{0}"
+## {0}…{2} are the next three run dates beside the cell input (routine.rule-type).
+RuleNextDates = "{0}、{1}、{2}"
+RuleUnreadable = "無法讀取"
+## {0} is the month, {1} the day, {2} the weekday of the next run beside the value in the table (routine.rule-type-table).
+RuleNextCell = "{0}/{1}（{2}）"
+## {0} is the value that cannot be written (routine.rule-type-writes).
+RuleWriteBad = "無法讀取的規則：{0}（可寫的形式：monthly 2nd tue、every 3m、yearly jun sep dec 15）"
+## {0} is the column, {1}…{3} the next three run dates (routine.rule-type-writes).
+RuleWriteNext = "{0} 的下幾次：{1}、{2}、{3}"
+## The window that builds a repeat rule (routine.rule-builder).
+RuleBuildTitle = "重複規則"
+RuleBuildUnit = "單位"
+RuleBuildInterval = "間隔"
+RuleBuildHow = "方式"
+RuleBuildWeekday = "星期"
+RuleBuildNth = "第幾"
+RuleBuildDay = "日"
+RuleBuildMonth = "月"
+RuleBuildDays = "天"
+RuleBuildWeeks = "週"
+RuleBuildMonths = "月"
+RuleBuildYears = "年"
+RuleBuildByDate = "按日期"
+RuleBuildByWeekday = "按星期"
+RuleBuildLast = "最後"
+RuleBuildAnyWeekday = "工作日"
+RuleBuildLastDay = "月底"
+RuleBuildKeys = "↓ 視窗 ↑↓ 項目 ←→ 選擇 Space 切換 Enter 登記"
+## {0} is the column heading, {1} the number of rules rewritten (routine.rule-rewrite).
+RuleRewritten = "{0}：改寫了 {1} 條規則"
+RuleRewriteOnly = "僅限 recurrence 類型的欄"
 ProblemRequired = "缺少必填的鍵"
 ProblemNotAllowed = "不是允許的值"
 ## {0} is the column, {1} the reason.
@@ -2485,6 +2519,7 @@ FilterBackDone = "篩選已後退一步(還剩 {0} 步)"
 ## `FilterBackDone` の英語の単数(数が 1 のとき。`Msg::fill` が選ぶ)。
 FilterBackDoneOne = "篩選已後退一步(還剩 {0} 步)"
 CmdRegexReplace = "用正規表示式取代"
+CmdRuleRewrite = "改寫規則"
 AskRegexFind = "在 {0} 中取代的正規表示式："
 AskRegexTo = "將 {0} 取代為($1 表示群組)："
 RegexComputed = "計算欄不能取代"

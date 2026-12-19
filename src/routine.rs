@@ -18,6 +18,8 @@ pub const STATE_FILE: &str = "routine.json";
 const LOCK_FILE: &str = "routine.lock";
 /// routine.rule: 起点の列(`every` の回はこの日から数える)。
 pub const START: &str = "start";
+/// routine.rule-end: 終わりの列(RRULE の `UNTIL`)。その日より後の回は無い。
+pub const END: &str = "end";
 /// routine.run-note: 名前の雛形の既定。
 pub const DEFAULT_NAME: &str = "{routine} {date:YYYY-MM-DD}";
 /// routine.run-note: ルーチンへのリンクと回の日を書く列。
@@ -177,6 +179,8 @@ pub struct Routine {
     pub rule: String,
     /// 起点の列 `start` の値。
     pub start: Option<String>,
+    /// 終わりの列 `end` の値。
+    pub end: Option<String>,
     /// `copy` の列の値(値のある列だけ)。
     pub values: Vec<(String, NewValue)>,
 }
@@ -312,18 +316,21 @@ fn plan(state: &State, tables: &[Loaded], today: i64, now: i64) -> Plan {
                     .push(Msg::RoutineRuleUnreadable.fill(&[&r.name, &text]));
                 continue;
             };
-            let start = r
-                .start
-                .as_deref()
-                .and_then(|s| s.trim().get(..10))
-                .and_then(types::parse_date);
+            let day = |v: &Option<String>| {
+                v.as_deref()
+                    .and_then(|s| s.trim().get(..10))
+                    .and_then(types::parse_date)
+            };
+            let start = day(&r.start);
+            // routine.rule-end: 終わりの日より後の回は無いので、今日と終わりの日の早いほうまでで数える。
+            let until = day(&r.end).map_or(today, |e| e.min(today));
             if rule.needs_start() && start.is_none() {
                 out.problems
                     .push(Msg::RoutineRuleNoStart.fill(&[&r.name, &text, &START]));
                 continue;
             }
             // routine.latest-only: 今日までの一番新しい回だけ。今日より後の回は作らない。
-            let Some(date) = rule.latest(start, today) else {
+            let Some(date) = rule.latest(start, until) else {
                 continue;
             };
             let key = format!("{}\t{}", t.key(), r.path.display());

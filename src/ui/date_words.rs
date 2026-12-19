@@ -48,6 +48,29 @@ pub(crate) fn preview(app: &App, datetime: bool, text: &str) -> Option<String> {
     )
 }
 
+/// routine.rule-type: 決まりの打ち込み `text` の読み: 読めれば今日以後の3回の日(`2026-12-08(火)・…`)、読めなければ
+/// 「読めない」。起点の要る決まりは行の列 `start` から数え、起点が無ければ日は出さない(読めない、とも言わない)。
+/// 空なら None。
+pub(crate) fn rule_preview(app: &App, row: &mdgrid::source::RowId, text: &str) -> Option<String> {
+    let t = text.trim();
+    if t.is_empty() {
+        return None;
+    }
+    let Some(rule) = mdgrid::recurrence::Rule::parse(t) else {
+        return Some(Msg::RuleUnreadable.text().to_string());
+    };
+    let day = |d: i64| Msg::DateWordsDay.fill(&[&types::format_date(d), &types::weekday_short(d)]);
+    let days: Vec<String> = rule
+        .upcoming(super::cell::rule_start(app, row), app.today, 3)
+        .into_iter()
+        .map(day)
+        .collect();
+    match &days[..] {
+        [a, b, c] => Some(Msg::RuleNextDates.fill(&[a, b, c])),
+        _ => None,
+    }
+}
+
 /// 絞り込みの比べる値(`kind` が比べる種類)の読み。日付・日時の列だけ(cell-edit.date-words)。
 pub(crate) fn operand_preview(app: &App, col: &str, kind: TextKind, text: &str) -> Option<String> {
     if !matches!(kind, TextKind::Cmp(_)) {
@@ -66,6 +89,10 @@ fn input_preview(app: &App) -> Option<String> {
         return None;
     }
     let i = app.input.as_ref()?;
+    // routine.rule-type: 繰り返しの決まりの列は、打ったあいだ(開いたときの文字のままでも)次の3回の日を見せる。
+    if i.rb.is_some() {
+        return rule_preview(app, &i.row, &i.text);
+    }
     if !matches!(i.entry, Entry::Date | Entry::DateTime) || i.text == i.initial {
         return None;
     }

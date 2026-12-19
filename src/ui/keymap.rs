@@ -332,6 +332,8 @@ pub enum Action {
     RenameKey,
     /// cell-edit.regex-replace: 今の列の選んだ行の値を正規表現で置き換える。
     RegexReplace,
+    /// routine.rule-rewrite: 型が `recurrence` の列の選んだ行の決まりを、画面の言語の形に書き直す。
+    RuleRewrite,
     /// navigation.filter-stack: 絞り込みを1段前に戻す。
     FilterBack,
     /// CE-34: 選んだ行のノートの名前を変える。
@@ -645,6 +647,7 @@ impl Action {
             Action::AddColumn => "add_column",
             Action::RenameKey => "rename_key",
             Action::RegexReplace => "regex_replace",
+            Action::RuleRewrite => "rule_rewrite",
             Action::FilterBack => "filter_back",
             Action::RenameNote => "rename_note",
             Action::DeleteNote => "delete_note",
@@ -993,6 +996,8 @@ pub const COMMANDS: &[Command] = &[
     cmd(Action::DeleteKey, Msg::CmdDeleteKey, SHAPE),
     // cell-edit.regex-replace: 正規表現で置き換える(既定のキーなし。パレットと操作の一覧から)。
     cmd(Action::RegexReplace, Msg::CmdRegexReplace, EDIT),
+    // routine.rule-rewrite: 決まりを画面の言語の形に書き直す(既定のキーなし。パレットと操作の一覧から)。
+    cmd(Action::RuleRewrite, Msg::CmdRuleRewrite, EDIT),
     // CE-34: ノートの名前の変更(既定のキーなし。パレットと操作の一覧から)。
     cmd(Action::RenameNote, Msg::CmdRenameNote, NOTE),
     // cell-edit.delete-note-menu・cell-edit.trash-restore-list: ノートをごみ箱へ動かす・ごみ箱から戻す(既定のキーなし)。

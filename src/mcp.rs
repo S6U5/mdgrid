@@ -543,6 +543,19 @@ fn summary(settings: &str, extra: &[String]) -> String {
             "Column types (dates are YYYY-MM-DD, a list takes an array): {}.",
             typed.join(", ")
         ));
+        // routine.rule-type-describe: 繰り返しの決まりの列には、書き方の一覧を添える。
+        let rules: Vec<&str> = types
+            .iter()
+            .filter(|(_, v)| v.as_str() == Some("recurrence"))
+            .map(|(k, _)| k.as_str())
+            .collect();
+        if !rules.is_empty() {
+            lines.push(format!(
+                "{} hold(s) a repeat rule; create and update refuse a rule that can't be read. {}",
+                rules.join(", "),
+                mdgrid::recurrence::GUIDE
+            ));
+        }
     }
     if let Some(rules) = table(conf.get("rules")) {
         let choices: Vec<String> = rules

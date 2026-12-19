@@ -1,8 +1,7 @@
 ---
-recurrence: every month, on the 25th
+recurrence: monthly 25
 actor: both
-next_due: {date+1}
-last_done: {date-29}
+make_runs: true
 tags: [billing]
 ---
 # Monthly invoices

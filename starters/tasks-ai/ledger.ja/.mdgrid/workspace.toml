@@ -1,5 +1,6 @@
 # mdgrid のワークスペースの印(WS-7)。組み込みのスターター「タスク(人と AI)」から作った台帳。
-# Tasks/ にタスクを1件1ノート、Routines/ にルーチン(繰り返しの仕事)を1件1ノート。
+# Tasks/ にタスクを1件1ノート、Routines/ にルーチン(繰り返しの仕事)を1件1ノート。ルーチンはふだん一覧として置くだけで、
+# 「回を作る」(make_runs)を付けたルーチンだけ、来るたびに Runs/ にその回を作る。
 # 表「タスク」と「ルーチン」はこの印に書き([table.base]、WS-9)、このフォルダを開くと「タスク」が開く(open)。
 # 表はヘッダーのパンくずか w で切り替える。R で2つの表のつながりを見る(タスクの routine がルーチンへのリンク)。
 # これは自分の写しなので、列の名前・ビュー・値の候補は好きに直してよい。
@@ -9,6 +10,8 @@ open = "タスク"
 [display]
 group_gap = true
 note_path = "name"
+# 新しいタスクの名前の頭に付く日付(20261124_)は欄に出さない。
+note_name = '^\d{8}_'
 
 # 列の型。日付は日付として並び、直すときにカレンダーが開き、形の合わない値に印が付く。
 [types]
@@ -16,9 +19,15 @@ start = "date"
 due = "date"
 created = "date"
 done_at = "date"
-next_due = "date"
-last_done = "date"
+date = "date"
 tags = "list"
+# ルーチンの「回を作る」。付けたルーチンだけ、来るたびに回のノートを作る(既定は作らない)。
+make_runs = "checkbox"
+# ルーチンの繰り返しの決まり。直すあいだ次の3回の日と、決まりを組み立てる窓が出る。表では次の回の日が薄い字で
+# 添えられ、読めない決まりには印が付く。
+recurrence = "recurrence"
+# ルーチンの終わりの日。その日より後の回は作らない。
+end = "date"
 
 # 値の候補(CE-36)。セルを直すときと新しいノートの窓に並び、ほかの値には印が付く。
 # actor は誰がやるか: human(人)・ai(エージェント)・both(エージェントが用意して人が仕上げる)。
@@ -50,10 +59,21 @@ chart = [
   { name = "担当と状態", kind = "heatmap", x = "actor", by = "status" },
 ]
 
-# 新しいタスク(a、または mdgrid --new-note): 担当・開始日・期限・優先度・タグ・URL を聞き、残りを埋め、本文を雛形から始める。
+# 親子: 子タスクは parent に親のノートを入れる。どのビューも親の下に字下げして並ぶ。親を done にすると、終わっていない子孫も done になる。
+children = { key = "parent", on_done = "complete", closed = ["done", "dropped"], gantt = "mark" }
+
+# 親タスクの欄の候補は、まだ済んでいないタスクを子の多い順に。
+[table.rules.parent.candidates]
+where = { status = ["todo", "doing", "waiting"] }
+sort = "count"
+
+# 新しいタスク(a、または mdgrid --new-note): 名前は今日の日付(20261124_)で始め、その日付は欄に出さずに打った名前の前に付ける。
+# 担当・開始日・期限・優先度・親タスク・タグ・URL を聞き、残りを埋め、本文を雛形から始める。
 [table.new_note]
 folder = "Tasks"
-ask = ["actor", "start", "due", "priority", "tags", "url"]
+name = "{date:YYYYMMDD}_"
+name_head = "hide"
+ask = ["actor", "start", "due", "priority", "parent", "tags", "url"]
 hidden = ["created"]
 body = ".mdgrid/templates/task.md"
 
@@ -66,16 +86,20 @@ filters = { and = ['file.inFolder("Tasks")'] }
 
 # 担当: actor が ai ならエージェント、both なら人とエージェント、それ以外(書いていないノートも)は人。
 [table.base.formulas]
+left = 'due.relative()'
 "担当" = 'if(actor == "ai", "🤖 エージェントのタスク", if(actor == "both", "🤝 人とエージェント", "👤 人のタスク"))'
 
 [table.base.properties]
 "note.status" = { displayName = "状態" }
 "note.actor" = { displayName = "誰が" }
 "note.start" = { displayName = "開始" }
+"note.end" = { displayName = "まで" }
 "note.due" = { displayName = "期限" }
 "note.priority" = { displayName = "優先度" }
 "note.tags" = { displayName = "タグ" }
 "note.url" = { displayName = "URL" }
+"note.parent" = { displayName = "親タスク" }
+"formula.left" = { displayName = "残り" }
 "note.routine" = { displayName = "ルーチン" }
 "note.created" = { displayName = "作成" }
 "note.done_at" = { displayName = "完了日" }
@@ -86,7 +110,7 @@ filters = { and = ['file.inFolder("Tasks")'] }
 type = "table"
 name = "人と AI"
 where = { status = ["todo", "doing", "waiting"] }
-order = ["status", "start", "due", "priority", "tags", "routine", "url"]
+order = ["status", "start", "due", "priority", "parent", "tags", "formula.left", "routine", "url"]
 groupBy = { property = "formula.担当", direction = "ASC" }
 sort = [{ property = "priority", direction = "ASC" }, { property = "due", direction = "ASC" }]
 
@@ -95,7 +119,7 @@ type = "table"
 name = "人だけ"
 filters = { and = ['actor != "ai"'] }
 where = { status = ["todo", "doing", "waiting"] }
-order = ["status", "actor", "start", "due", "priority", "tags", "url"]
+order = ["status", "actor", "start", "due", "priority", "parent", "tags", "formula.left", "url"]
 sort = [{ property = "due", direction = "ASC" }, { property = "priority", direction = "ASC" }]
 
 [[table.base.views]]
@@ -103,8 +127,24 @@ type = "table"
 name = "AI だけ"
 filters = { and = ['actor == "ai" || actor == "both"'] }
 where = { status = ["todo", "doing", "waiting"] }
-order = ["status", "actor", "priority", "start", "due", "tags", "url"]
+order = ["status", "actor", "priority", "start", "due", "parent", "tags", "url"]
 sort = [{ property = "priority", direction = "ASC" }, { property = "due", direction = "ASC" }]
+
+[[table.base.views]]
+type = "table"
+tab_break = true
+name = "今週"
+filters = { and = ['status != "done"', 'status != "dropped"', 'due <= today() + "7d"'] }
+order = ["status", "actor", "start", "due", "priority", "parent", "formula.left"]
+groupBy = { property = "formula.担当", direction = "ASC" }
+sort = [{ property = "due", direction = "ASC" }, { property = "priority", direction = "ASC" }]
+
+[[table.base.views]]
+type = "table"
+name = "期限切れ"
+filters = { and = ['status != "done"', 'status != "dropped"', 'due < today()'] }
+order = ["status", "actor", "start", "due", "priority", "parent", "formula.left"]
+sort = [{ property = "due", direction = "ASC" }]
 
 [[table.base.views]]
 type = "table"
@@ -113,36 +153,83 @@ where = { status = ["done", "dropped"] }
 order = ["status", "formula.担当", "done_at", "routine"]
 sort = [{ property = "done_at", direction = "DESC" }]
 
-# ルーチン: 繰り返しの決まり(recurrence は自由な文)と、次にやる日・最後にやった日。mdgrid は次の回を作らない:
-# その回のタスクを作るときに routine の列でこのノートを指し、終えたら last_done と next_due を直す(人かエージェントが)。
+# ルーチン: 繰り返しの決まり(recurrence。毎日・毎週 月 木・毎月 第2火曜・3ヶ月ごと 15日・毎年 6月 9月 12月 15日 など)を書くか、
+# セルを直すときに出る窓で組み立てる。`ごと` の仲間は start から数え、end の日より後の回は作らない。
+# ふだんは一覧として置くだけで、次の回の日はビューが計算して見せる(ノートには書かない)。
+# 「回を作る」(make_runs)を付けたルーチンだけ、来た回を「ルーチンの回」の表に1つずつ作る:
+# 開いている間は下の帯に知らせが出て、閉じているあいだは OS の定期実行から mdgrid <この台帳> --runs で作る。
 [[table]]
 name = "ルーチン"
+runs = { folder = "Runs", rule = "recurrence", name = "{date:YYYYMMDD}_{routine}", set = { status = "todo" }, copy = ["actor", "tags"], body = ".mdgrid/templates/run.md", where = { make_runs = ["true"] } }
 
-# 新しいルーチン: 繰り返し・担当・次にやる日・タグを聞く。
 [table.new_note]
 folder = "Routines"
-ask = ["recurrence", "actor", "next_due", "tags"]
+ask = ["recurrence", "actor", "tags", "make_runs"]
 body = ".mdgrid/templates/routine.md"
 
 [table.base]
 filters = { and = ['file.inFolder("Routines")'] }
 
+[table.base.formulas]
+next = 'recurrence.nextRun(start, end)'
+next_left = 'recurrence.nextRun(start, end).relative()'
+
 [table.base.properties]
 "note.recurrence" = { displayName = "繰り返し" }
-"note.next_due" = { displayName = "次にやる日" }
-"note.last_done" = { displayName = "最後にやった日" }
+"note.start" = { displayName = "起点" }
+"formula.next" = { displayName = "次の回" }
+"formula.next_left" = { displayName = "あと" }
 "note.actor" = { displayName = "誰が" }
 "note.tags" = { displayName = "タグ" }
+"note.make_runs" = { displayName = "回を作る" }
 
 [[table.base.views]]
 type = "table"
-name = "次にやる順"
-order = ["recurrence", "next_due", "last_done", "actor", "tags"]
-sort = [{ property = "next_due", direction = "ASC" }]
+name = "次の回の順"
+order = ["recurrence", "formula.next", "formula.next_left", "actor", "tags", "make_runs"]
+sort = [{ property = "formula.next", direction = "ASC" }]
 
 [[table.base.views]]
 type = "table"
 name = "担当ごと"
-order = ["recurrence", "next_due", "last_done", "tags"]
+order = ["recurrence", "formula.next", "formula.next_left", "tags", "make_runs"]
 groupBy = { property = "actor", direction = "ASC" }
-sort = [{ property = "next_due", direction = "ASC" }]
+sort = [{ property = "formula.next", direction = "ASC" }]
+
+# ルーチンの回: 「回を作る」を付けたルーチンから作った回。routine で元のルーチンを指し、date が回の日。
+[[table]]
+name = "ルーチンの回"
+kanban = { column = "status" }
+
+[table.base]
+filters = { and = ['file.inFolder("Runs")'] }
+
+[table.base.properties]
+"note.routine" = { displayName = "ルーチン" }
+"note.date" = { displayName = "回の日" }
+"note.status" = { displayName = "状態" }
+"note.actor" = { displayName = "誰が" }
+"note.done_at" = { displayName = "完了日" }
+"note.tags" = { displayName = "タグ" }
+
+[[table.base.views]]
+type = "table"
+name = "未完了"
+where = { status = ["todo", "doing", "waiting"] }
+order = ["routine", "date", "status", "actor", "tags"]
+sort = [{ property = "date", direction = "ASC" }]
+
+[[table.base.views]]
+type = "table"
+name = "済んだ回"
+where = { status = ["done", "dropped"] }
+order = ["routine", "date", "status", "done_at", "actor"]
+sort = [{ property = "date", direction = "DESC" }]
+
+# ページ「今日」: 今週のタスクと、まだ済んでいないルーチンの回を縦に並べる(mdgrid <台帳> --page 今日)。
+[[page]]
+name = "今日"
+tables = [
+  { table = "タスク", view = "今週", height = 2 },
+  { table = "ルーチンの回", view = "未完了" },
+]

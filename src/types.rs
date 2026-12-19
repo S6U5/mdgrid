@@ -14,19 +14,30 @@ pub enum Kind {
     Date,
     DateTime,
     List,
+    /// routine.rule-type: 繰り返しの決まり(1行の文字。読み方は recurrence)。
+    Recurrence,
 }
 
 impl Kind {
     /// 設定の `[types]` に書く型の名前(CE-35)。
-    pub const NAMES: [&'static str; 6] = ["text", "number", "checkbox", "date", "datetime", "list"];
+    pub const NAMES: [&'static str; 7] = [
+        "text",
+        "number",
+        "checkbox",
+        "date",
+        "datetime",
+        "list",
+        "recurrence",
+    ];
     /// 全部の型(`NAMES` と同じ並び)。
-    pub const ALL: [Kind; 6] = [
+    pub const ALL: [Kind; 7] = [
         Kind::Text,
         Kind::Number,
         Kind::Checkbox,
         Kind::Date,
         Kind::DateTime,
         Kind::List,
+        Kind::Recurrence,
     ];
 
     /// 設定に書く名前。
@@ -133,6 +144,9 @@ pub fn fits(kind: Kind, v: &Value) -> bool {
         Kind::Date => matches!(v, Value::Str(s) if parse_date(s).is_some()),
         Kind::DateTime => matches!(v, Value::Str(s) if valid_datetime(s)),
         Kind::List => matches!(v, Value::List(_) | Value::Str(_)),
+        Kind::Recurrence => {
+            matches!(v, Value::Str(s) if crate::recurrence::Rule::parse(s).is_some())
+        }
     }
 }
 
@@ -361,7 +375,7 @@ pub fn format_date(days: i64) -> String {
 }
 
 /// 日数の (年, 月, 日)。`format_date` と同じく、とても大きな日数は丸めて計算する。
-pub(crate) fn ymd(days: i64) -> (i64, u32, u32) {
+pub fn ymd(days: i64) -> (i64, u32, u32) {
     civil_from_days(days.clamp(-CALC_LIMIT, CALC_LIMIT))
 }
 

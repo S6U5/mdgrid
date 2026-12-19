@@ -270,15 +270,45 @@ actor: both
 ---
 ```
 
-Write one of these in the rule column. The English and the Japanese forms make the same runs.
+Write one of these in the rule column. The English and the Japanese forms make the same runs, and mdgrid keeps what you typed (it never rewrites one language's form into the other). The last column is the nearest run from today on when today is 2026-11-24 (a Tuesday).
 
-| Rule | Date of the run |
+| Rule | Date of the run | Next run |
+|---|---|---|
+| `daily`, `毎日` | every day | 11-24 |
+| `weekly mon thu`, `毎週 月 木` | those weekdays (`mon` to `sun`, `月` to `日`); list as many as you like | 11-26 |
+| `weekdays`, `平日` | Monday to Friday (the same as `weekly mon tue wed thu fri`) | 11-24 |
+| `monthly 1 15`, `毎月 1日 15日` | those days; a month without a 31st has no run on the 31st | 12-01 |
+| `monthly last`, `毎月 末日` | the last day of the month | 11-30 |
+| `monthly 2nd tue`, `毎月 第2火曜` | that weekday's place in the month (`1st` to `5th` or `last`, `第1` to `第5` or `最終`); a month without a 5th Tuesday has no run | 12-08 |
+| `monthly last weekday`, `毎月 最終平日` | that place among the month's weekdays (Monday to Friday; holidays are not counted) | 11-30 |
+| `yearly jun sep dec 15`, `毎年 6月 9月 12月 15日` | that day (or `last`, `末日`) of the listed months; no day means the 1st; a year without the day (February 29) has no run | 12-15 |
+| `yearly mar last fri`, `毎年 3月 最終金曜` | a weekday's or a weekday's place in the listed months | 2027-03-26 |
+| `every 3d`, `3日ごと` | every 3 days from the date in the `start` column | 11-26 when `start` is 11-20 |
+| `every 2w fri`, `2週ごと 金` | that weekday every 2 weeks, counted from the week (Monday to Sunday) of the `start` date; no weekday means the weekday of `start` | 12-04 when `start` is 11-06 |
+| `every 3m`, `3ヶ月ごと` (also `か月`, `カ月`, `ヵ月`) | the day of `start` every 3 months from the month of `start`; `every 3m 15`, `3ヶ月ごと 15日` for the 15th; a month without that day has no run | 2027-02-15 when `start` is 08-15 |
+| `every 2m`, `隔月`, `quarterly`, `四半期ごと` | every 2 months, every 3 months | 2027-01-10 for `隔月` when `start` is 07-10 |
+| `every 2y`, `2年ごと` | the month and day of `start` every 2 years from the year of `start` | 2027-06-10 when `start` is 2025-06-10 |
+
+The `every` forms (`every 3d`, `every 2w`, `every 3m`, `every 2y`, `隔月`, `quarterly`) need a date in the `start` column. A date in the `end` column stops the runs after it (for appointments until next March, say). Runs are counted in calendar dates without a time, so a change to or from daylight saving time never moves them.
+
+What one rule can't say, split like this:
+
+| You want | Write |
 |---|---|
-| `daily`, `毎日` | every day |
-| `weekly mon thu`, `毎週 月 木` | those weekdays (`mon` to `sun`, `月` to `日`); list as many as you like |
-| `monthly 1 15`, `毎月 1日 15日` | those days; a month without a 31st has no run on the 31st |
-| `monthly last`, `毎月 末日` | the last day of the month |
-| `every 3d`, `3日ごと` | every 3 days from the date in the `start` column |
+| two rules, such as the 1st and the 3rd Friday of each month | two routines |
+| a different day each month, such as Jan 14, Apr 14 and Jun 15 | one routine per month (`yearly jan 14` and so on) |
+| an end after 10 runs | the last date in the `end` column |
+| counting from the day you finished | not handled: routines follow the calendar, so move the task's due date by hand |
+| the business day before a weekend or holiday, or the Nth business day | not handled: mdgrid has no holiday calendar; the first and last weekdays of a month (`1st weekday`, `last weekday`) can be written |
+| a time of day | rules hold dates only; keep the time in another column |
+
+The other repeat patterns we looked at, and why some are not handled, are in [docs/recurrence-patterns.md](../../recurrence-patterns.md) (in Japanese).
+
+**Check a rule as you type it**: set the type of the rule column to `"recurrence"` in the marker's `[types]` (`recurrence = "recurrence"`). While you edit the cell, the next three run dates show beside the input, or "not a rule" when the rule can't be read; Enter still writes what you typed. In the table, a rule that can be read gets its next run date in faint letters after the value (only on screen; the note doesn't change), and one that can't be read gets the `!` mark. `mdgrid <ledger> --check` lists each rule that can't be read as `<path>:<line>: <column>: unreadable rule: <value>`, so you can fix them later. Writes by AI and tools (`--apply`, `--new-note --set`, MCP) refuse a rule that can't be read and say why, and they report the next three run dates of a rule they wrote.
+
+**Pick a rule in the builder**: when you edit a cell of a `recurrence` column (or that field in the new note window), the builder window "Build a repeat rule" opens below the input box. You can still type in the input box. To use the window, press ↓ to enter it, ↑↓ to move between its items (unit, interval, by, weekday, which, day, month) and ←→ to pick. In an item where you can pick several values (weekdays, days, months), ←→ moves the marker and Space picks or drops the value. Each pick rewrites the input box in the form of the screen's language (`every 3m 15`, `monthly 2nd mon` and so on), and Enter saves it (a staged change like any other edit, so the save check shows the diff and `u` undoes it). Opened on a cell whose rule can be read, the window starts with that rule picked. ↑ on the top item goes back to the input box. `every Ny` keeps the month and day of `start`, so with an interval of 2 or more the month and day items go away, and "by weekday" is only for an interval of 1.
+
+**Make the rules read the same way**: mdgrid keeps each rule as it was typed. To turn a ledger that mixes English and Japanese rules into one language, select rows in a `recurrence` column (or stay on one row) and pick **Rewrite repeat rules** (`rule_rewrite`) in the palette (`:`) or the action menu. Each rule that can be read is rewritten in the screen's language with the same runs (`3ヶ月ごと 15日` → `every 3m 15`), as a staged change; rules that can't be read stay as they are. Check the diff before saving, or press `u` to undo.
 
 A note with an empty rule column is a routine that makes no runs. A rule that can't be read (`weekly someday`) gets a reason with the note's name and the value, and the other routines still make their runs.
 
@@ -835,7 +865,9 @@ mdgrid ~/notes/books
 
 In the screen, **Create a ledger from a starter** in the command palette (`:`) does the same: pick a starter, type the folder to create (relative to the open folder; the starter's name by default), answer `y`/`n` for the samples, and the new ledger opens. Esc cancels at any step.
 
-`tasks-ai` is a ledger for work shared between people and AI agents. A task's `actor` (human, ai or both) splits it into the "People only" and "AI only" tabs, and the charts by status and by actor (`P`), the Gantt (`C`) and the Kanban (`B`) open as they are. A new task asks who does it, the start date, the due date, the priority, tags and a URL; setting its status to `doing` fills the start date with today when it is empty, and `done` fills the done date. A second table, "Routines", holds repeating work; the task for one round links to it from its `routine` column (switch tables with `w` or the table name in the breadcrumb, and press `R` to see the links). mdgrid does not create the next round: a person or an agent adds it, for example with `--new-note`.
+`tasks-ai` is a ledger for work shared between people and AI agents. A task's `actor` (human, ai or both) splits it into the "People only" and "AI only" tabs, and the "This week" (due within seven days) and "Overdue" tabs, the charts by status and by actor (`P`), the Gantt (`C`) and the Kanban (`B`) open as they are. A new task's name starts with today's date (`20261124_`), which the name column does not show. It asks who does it, the start date, the due date, the priority, the parent task, tags and a URL; setting its status to `doing` fills the start date with today when it is empty, and `done` fills the done date. A task that points at a parent (`parent`) is listed indented under it, and marking the parent `done` marks its unfinished children `done` too.
+
+A second table, "Routines", keeps repeating work as a list. Write the rule in the `recurrence` column, such as `weekly mon` or `monthly 25`, and the view works out the next date (nothing is written to the note). The `recurrence` column has the type `recurrence`, so editing it opens the window that builds a rule, and a rule that can't be read gets a mark. A date in the `end` column stops the runs after it. Only the routines that need a note for each run get "Make runs" (`make_runs: true`); their runs appear in the "Routine runs" table (`Runs/`, see [Make the runs of a routine](#create-routine-runs)). The "Today" page (`mdgrid <ledger> --page Today`) shows this week's tasks above the routine runs that are still open.
 
 `--init-workspace --starter` copies the whole starter, so editing the starter later does not change a ledger you already made. If you keep improving a starter while you use it, add `--follow`. The marker then holds only the name of the starter it is based on, and the starter's current content is layered under it every time the ledger opens. What you write in the marker always wins, and the starter fills in the rest. When you edit the starter (or, for a built-in one, upgrade mdgrid), the new content takes effect without rewriting the marker, and your own overrides stay.
 

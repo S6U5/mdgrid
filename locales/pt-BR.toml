@@ -1850,6 +1850,7 @@ TypeCheckbox = "Caixa de seleção"
 TypeDate = "Data"
 TypeDateTime = "Data e hora"
 TypeList = "Lista"
+TypeRecurrence = "Regra de repetição"
 ## {0} は列の名前。
 TypeComputed = "{0} é uma coluna calculada, então o tipo dela não pode ser mudado"
 ## {0} は列の名前、{1} は型の名前。
@@ -1880,6 +1881,39 @@ RsnThenUnknown = "item desconhecido; esta coluna não é preenchida"
 RsnThenNoValue = "sem value (o texto a pôr); esta coluna não é preenchida"
 ## {0} is the name of the type (Date, Number …).
 ProblemType = "tipo errado (esperado {0})"
+## {0} is the value of the rule column that cannot be read (routine.rule-type-check).
+ProblemRule = "regra ilegível: {0}"
+## {0}…{2} are the next three run dates beside the cell input (routine.rule-type).
+RuleNextDates = "{0}, {1}, {2}"
+RuleUnreadable = "não é uma regra"
+## {0} is the month, {1} the day, {2} the weekday of the next run beside the value in the table (routine.rule-type-table).
+RuleNextCell = "{1}/{0} ({2})"
+## {0} is the value that cannot be written (routine.rule-type-writes).
+RuleWriteBad = "regra ilegível: {0} (formas possíveis: monthly 2nd tue, every 3m, yearly jun sep dec 15)"
+## {0} is the column, {1}…{3} the next three run dates (routine.rule-type-writes).
+RuleWriteNext = "próximas vezes de {0}: {1}, {2}, {3}"
+## The window that builds a repeat rule (routine.rule-builder).
+RuleBuildTitle = "Regra de repetição"
+RuleBuildUnit = "Unidade"
+RuleBuildInterval = "A cada"
+RuleBuildHow = "Por"
+RuleBuildWeekday = "Dia sem."
+RuleBuildNth = "Qual"
+RuleBuildDay = "Dia"
+RuleBuildMonth = "Mês"
+RuleBuildDays = "dia"
+RuleBuildWeeks = "semana"
+RuleBuildMonths = "mês"
+RuleBuildYears = "ano"
+RuleBuildByDate = "data"
+RuleBuildByWeekday = "dia sem."
+RuleBuildLast = "último"
+RuleBuildAnyWeekday = "dia útil"
+RuleBuildLastDay = "último"
+RuleBuildKeys = "↓ janela ↑↓ campo ←→ escolher Space ✓ Enter OK"
+## {0} is the column heading, {1} the number of rules rewritten (routine.rule-rewrite).
+RuleRewritten = "{0}: {1} regras reescritas"
+RuleRewriteOnly = "Só para colunas do tipo recurrence"
 ProblemRequired = "falta a chave obrigatória"
 ProblemNotAllowed = "não é um dos valores permitidos"
 ## {0} is the column, {1} the reason.
@@ -2485,6 +2519,7 @@ FilterBackDone = "voltou um passo do filtro (mais {0})"
 ## `FilterBackDone` の英語の単数(数が 1 のとき。`Msg::fill` が選ぶ)。
 FilterBackDoneOne = "voltou um passo do filtro (mais {0})"
 CmdRegexReplace = "Substituir com expressão regular"
+CmdRuleRewrite = "Reescrever regras"
 AskRegexFind = "Expressão regular em {0}: "
 AskRegexTo = "Substituir {0} por ($1 para grupos): "
 RegexComputed = "colunas calculadas não podem ser substituídas"

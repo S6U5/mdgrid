@@ -122,6 +122,10 @@ pub(crate) fn items(app: &App) -> Vec<Item> {
                 want.push((Section::Column, Action::DeleteKey, false));
                 // cell-edit.regex-replace: 選んだ行の値を正規表現で置き換える。
                 want.push((Section::Column, Action::RegexReplace, false));
+                // routine.rule-rewrite: 型が `recurrence` の列なら、決まりを画面の言語の形に書き直す。
+                if app.col_type(col) == mdgrid::types::Kind::Recurrence {
+                    want.push((Section::Column, Action::RuleRewrite, false));
+                }
             }
         }
         for a in [

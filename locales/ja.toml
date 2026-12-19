@@ -1849,6 +1849,7 @@ TypeCheckbox = "チェック"
 TypeDate = "日付"
 TypeDateTime = "日時"
 TypeList = "リスト"
+TypeRecurrence = "繰り返しの決まり"
 ## {0} は列の名前。
 TypeComputed = "{0} は計算の列なので、型は変えられない"
 ## {0} は列の名前、{1} は型の名前。
@@ -1879,6 +1880,39 @@ RsnThenUnknown = "知らない項目なので、この列には入れない"
 RsnThenNoValue = "value(入れる文字)が無いので、この列には入れない"
 ## {0} は型の名前(日付・数 など)。
 ProblemType = "型が合わない({0}ではない)"
+## {0} は読めない決まりの列の値(routine.rule-type-check)。
+ProblemRule = "読めない決まり: {0}"
+## {0}〜{2} はセルの入力の欄の横に出す次の3回の日(routine.rule-type)。
+RuleNextDates = "{0}・{1}・{2}"
+RuleUnreadable = "読めない"
+## {0} は月、{1} は日、{2} は曜日。表の値のあとに添える次の回(routine.rule-type-table)。
+RuleNextCell = "{0}/{1}({2})"
+## {0} は書けない値(routine.rule-type-writes)。
+RuleWriteBad = "読めない決まり: {0}(書ける形の例: 毎月 第2火曜・3ヶ月ごと・毎年 6月 9月 12月 15日・monthly 2nd tue)"
+## {0} は列、{1}〜{3} は次の3回の日(routine.rule-type-writes)。
+RuleWriteNext = "{0} の次の回: {1}・{2}・{3}"
+## 繰り返しの決まりの組み立ての窓(routine.rule-builder)。
+RuleBuildTitle = "繰り返しの決まり"
+RuleBuildUnit = "単位"
+RuleBuildInterval = "間隔"
+RuleBuildHow = "決め方"
+RuleBuildWeekday = "曜日"
+RuleBuildNth = "何回目"
+RuleBuildDay = "日"
+RuleBuildMonth = "月"
+RuleBuildDays = "日"
+RuleBuildWeeks = "週"
+RuleBuildMonths = "月"
+RuleBuildYears = "年"
+RuleBuildByDate = "日付で"
+RuleBuildByWeekday = "曜日で"
+RuleBuildLast = "最終"
+RuleBuildAnyWeekday = "平日"
+RuleBuildLastDay = "末日"
+RuleBuildKeys = "↓ 窓へ ↑↓ 項目 ←→ 選ぶ Space 切替 Enter 登録"
+## {0} は列の見出し、{1} は書き直した決まりの数(routine.rule-rewrite)。
+RuleRewritten = "{0}: {1} 件の決まりを書き直した"
+RuleRewriteOnly = "型が recurrence の列だけ"
 ProblemRequired = "必須のキーが無い"
 ProblemNotAllowed = "選べる値ではない"
 ## {0} は列、{1} は理由。
@@ -2484,6 +2518,7 @@ FilterBackDone = "絞り込みを1段戻した(あと {0} 段)"
 ## `FilterBackDone` の英語の単数(数が 1 のとき。`Msg::fill` が選ぶ)。
 FilterBackDoneOne = "絞り込みを1段戻した(あと {0} 段)"
 CmdRegexReplace = "正規表現で置き換える"
+CmdRuleRewrite = "決まりを書き直す"
 AskRegexFind = "{0} で置き換える正規表現: "
 AskRegexTo = "{0} を置き換える文字($1 で組): "
 RegexComputed = "計算の列は置き換えられない"

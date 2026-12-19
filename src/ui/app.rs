@@ -1027,11 +1027,13 @@ impl App {
                 // CE-25・CE-26: 新しいノートの入力の確定と取りやめ(new_note.rs)が先。
                 if !self.new_note_input_action(action)
                     && !self.detail_input_action(action)
+                    && !self.builder_action(action)
                     && !self.calendar_action(action)
                 {
                     self.input_action(action);
                 }
                 self.calendar_follow();
+                self.builder_follow();
             }
             Mode::Confirm | Mode::Quit => self.review_action(action),
             Mode::Settings | Mode::SettingsText => self.settings_action(action),
@@ -1273,6 +1275,7 @@ impl App {
             // ---- キーの名前の変更と削除(native_io.rs。CE-29) ----
             Action::RenameKey => self.start_rename_key(),
             Action::RegexReplace => self.start_regex_replace(),
+            Action::RuleRewrite => self.rule_rewrite(),
             // CE-35: 列の型を選び直す窓。
             Action::ColumnType => self.open_type_menu(),
             // ---- vim モードの写した値を入れる・直前の値をもう一度(vim.rs。screen.vim-paste・screen.vim-repeat) ----

@@ -1850,6 +1850,7 @@ TypeCheckbox = "체크박스"
 TypeDate = "날짜"
 TypeDateTime = "날짜와 시각"
 TypeList = "목록"
+TypeRecurrence = "반복 규칙"
 ## {0} は列の名前。
 TypeComputed = "{0}은(는) 계산 열이라 형식을 바꿀 수 없음"
 ## {0} は列の名前、{1} は型の名前。
@@ -1880,6 +1881,39 @@ RsnThenUnknown = "모르는 항목이라서 이 열은 채우지 않음"
 RsnThenNoValue = "value(넣을 문자열)가 없어서 이 열은 채우지 않음"
 ## {0} is the name of the type (Date, Number …).
 ProblemType = "형식이 맞지 않음(필요한 형식: {0})"
+## {0} is the value of the rule column that cannot be read (routine.rule-type-check).
+ProblemRule = "읽을 수 없는 규칙: {0}"
+## {0}…{2} are the next three run dates beside the cell input (routine.rule-type).
+RuleNextDates = "{0}, {1}, {2}"
+RuleUnreadable = "규칙이 아님"
+## {0} is the month, {1} the day, {2} the weekday of the next run beside the value in the table (routine.rule-type-table).
+RuleNextCell = "{0}/{1}({2})"
+## {0} is the value that cannot be written (routine.rule-type-writes).
+RuleWriteBad = "읽을 수 없는 규칙: {0} (쓸 수 있는 형식: monthly 2nd tue, every 3m, yearly jun sep dec 15)"
+## {0} is the column, {1}…{3} the next three run dates (routine.rule-type-writes).
+RuleWriteNext = "{0}의 다음 회차: {1}, {2}, {3}"
+## The window that builds a repeat rule (routine.rule-builder).
+RuleBuildTitle = "반복 규칙"
+RuleBuildUnit = "단위"
+RuleBuildInterval = "간격"
+RuleBuildHow = "기준"
+RuleBuildWeekday = "요일"
+RuleBuildNth = "몇 번째"
+RuleBuildDay = "일"
+RuleBuildMonth = "월"
+RuleBuildDays = "일"
+RuleBuildWeeks = "주"
+RuleBuildMonths = "월"
+RuleBuildYears = "년"
+RuleBuildByDate = "날짜"
+RuleBuildByWeekday = "요일"
+RuleBuildLast = "마지막"
+RuleBuildAnyWeekday = "평일"
+RuleBuildLastDay = "말일"
+RuleBuildKeys = "↓ 창 ↑↓ 항목 ←→ 선택 Space 전환 Enter 등록"
+## {0} is the column heading, {1} the number of rules rewritten (routine.rule-rewrite).
+RuleRewritten = "{0}: 규칙 {1}개를 다시 씀"
+RuleRewriteOnly = "recurrence 형식의 열만"
 ProblemRequired = "필수 키가 없음"
 ProblemNotAllowed = "허용된 값이 아님"
 ## {0} is the column, {1} the reason.
@@ -2485,6 +2519,7 @@ FilterBackDone = "필터를 한 단계 되돌렸다(남은 단계 {0})"
 ## `FilterBackDone` の英語の単数(数が 1 のとき。`Msg::fill` が選ぶ)。
 FilterBackDoneOne = "필터를 한 단계 되돌렸다(남은 단계 {0})"
 CmdRegexReplace = "정규식으로 바꾸기"
+CmdRuleRewrite = "규칙 다시 쓰기"
 AskRegexFind = "{0}에서 바꿀 정규식: "
 AskRegexTo = "{0}을(를) 바꿀 문자($1은 그룹): "
 RegexComputed = "계산 열은 바꿀 수 없음"
