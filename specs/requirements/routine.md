@@ -113,7 +113,7 @@
 
 #### 決まりの列の値の `every <N>m [<日…>]`(日本語は `Nヶ月ごと [<日…>]`。`Nか月ごと`・`Nカ月ごと`・`Nヵ月ごと` も同じ)は、起点の列 `start` の月から N か月ごとの月の、並べた日(月の末日は `last`・`末日`)を回の日とし、日を書かなければ起点の日の日とし、その日の無い月には回を作らないべき
 `req~routine.rule-every-months~1` P1
-- Rationale: 3か月に1回の点検や半年ごとの更新のように、月をまたいで間をあける仕事を書けるようにするため。日の無い月(31日起点の11月など)に回を作らないのは、`monthly 31` と同じにし、カレンダーの標準(RRULE)と同じ回にするため(仮。tbd~routine.rule-short-month)
+- Rationale: 3か月に1回の点検や半年ごとの更新のように、月をまたいで間をあける仕事を書けるようにするため。日の無い月(31日起点の11月など)に回を作らないのは、`monthly 31` と同じにし、カレンダーの標準(RRULE)と同じ回にするため(2026-12-19 に人が「飛ばす」と決めた。その月の末日に寄せる案は採らない)
 - Acceptance:
   - Given: 今日が 2026-11-24 で、`start: 2026-08-15`・`recurrence: 3ヶ月ごと` のルーチン
   - When: 回の日を決める
@@ -147,7 +147,7 @@
 
 #### 決まりの列の値の `yearly <月…> [<日…> | <何回目> <曜日>]`(`yearly jun sep dec 15`・`yearly mar last fri`。日本語は `毎年 6月 9月 12月 15日`・`毎年 3月 最終金曜`)は、並べた月の、並べた日か何回目の曜日を回の日とし、日も曜日も書かなければその月の1日とし、その日の無い年(2月29日の無い年)には回を作らないべき
 `req~routine.rule-yearly~1` P1
-- Rationale: 6・9・12月の15日の支払いや年に1回の更新のように、決まった月だけに来る仕事を書けるようにするため。3か月ごとでも、月を名指しすれば起点が要らない
+- Rationale: 6・9・12月の15日の支払いや年に1回の更新のように、決まった月だけに来る仕事を書けるようにするため。3か月ごとでも、月を名指しすれば起点が要らない。日を書かないときは1日にする(2026-12-19 に人が決めた。起点の日にする案は、起点が要るので採らない)
 - Acceptance:
   - Given: 今日が 2026-11-24 で、`recurrence: 毎年 6月 9月 12月 15日` のルーチン
   - When: 回の日を決める
@@ -167,7 +167,7 @@
 - Acceptance:
   - Given: 今日が 2026-11-24 で、`recurrence: 毎年 6月 9月 12月` のルーチン
   - When: 回の日を決める
-  - Then: 2026-09-01(日を書かないと1日。仮。tbd~routine.rule-yearly-no-day)。
+  - Then: 2026-09-01(日を書かないと1日)。
 - Needs: utest
 
 #### 足した形(routine.rule-every-weeks・routine.rule-every-months・routine.rule-nth-weekday・routine.rule-yearly)でも、式の `nextRun()` は今日以後の一番近い回の日を返すべき
@@ -215,7 +215,7 @@
 
 #### 足した形の英語の書き方と日本語の書き方(`every 3m` と `3ヶ月ごと`、`monthly 2nd tue` と `毎月 第2火曜` など)は、画面の言語によらず同じ回の日になり、mdgrid は打った値を別の言語の形に書き換えないべき
 `req~routine.rule-both-languages~1` P1
-- Rationale: 英語の画面の人も日本語の画面の人も同じ台帳を開けるようにし、打った人の書き方をそのまま残すため(書き換えると差分が増え、Obsidian で読む人も戸惑う。tbd~routine.rule-stored-form)
+- Rationale: 英語の画面の人も日本語の画面の人も同じ台帳を開けるようにし、打った人の書き方をそのまま残すため(書き換えると差分が増え、Obsidian で読む人も戸惑う。2026-12-19 に人が「打ったまま」と決めた。そろえたい人は routine.rule-rewrite で書き直す)
 - Acceptance:
   - Given: 画面の言語が英語、今日が 2026-11-24 で、`start: 2026-08-15`・`recurrence: every 3m` の「点検A」と、`start: 2026-08-15`・`recurrence: 3ヶ月ごと` の「点検B」
   - When: `mdgrid <台帳> --runs`
@@ -510,21 +510,6 @@
 `tbd~routine.rule-syntax`
 - Decider: 人
 - Provisional: routine.rule の形に、N 週ごと(routine.rule-every-weeks)・N か月ごと(routine.rule-every-months)・何回目の曜日(routine.rule-nth-weekday)・毎年の月(routine.rule-yearly)を足した(2026-12-19)。どれも RRULE の FREQ・INTERVAL・BYDAY・BYMONTHDAY・BYMONTH の組に1対1で写せる形にしている。1つの値に2つの決まり(「毎月1日と第3金曜」)を並べることは次の段
-
-### 数か月ごとで、起点の日の無い月(31日起点の11月など)をどうするか
-`tbd~routine.rule-short-month`
-- Decider: 人
-- Provisional: 回を作らない(`monthly 31` と RRULE と同じ)。ほかの案は、その月の末日に寄せる(ほかのタスクの道具に多い。カレンダーへ写すと回がずれる)
-
-### 月だけを書いた毎年の決まりの日
-`tbd~routine.rule-yearly-no-day`
-- Decider: 人
-- Provisional: その月の1日。ほかの案は、起点の列 `start` の日(RRULE はこちら。起点が要る)
-
-### 決まりの値を、打ったままに残すか、1つの形にそろえるか
-`tbd~routine.rule-stored-form`
-- Decider: 人
-- Provisional: 打ったままに残す(routine.rule-both-languages)。そろえたい人は、操作で画面の言語に書き直す(routine.rule-rewrite)。ほかの案は、保存のときにいつも英語の形にそろえる(AI やほかの道具が読みやすいが、打った人の書き方が消える)
 
 ### 入力ボックスと組み立ての窓のあいだの動き方と、窓の並び
 `tbd~routine.rule-builder-keys`
