@@ -1226,6 +1226,7 @@ impl App {
             Action::OpenEditor => self.request_editor(),
             Action::Copy => self.copy_cell(),
             Action::CopyRow => self.copy_row(),
+            Action::CopyFile => self.copy_file(),
             Action::Detail => self.open_detail(),
             // ---- ビューの設定と帯(settings.rs。NV-13・NV-22) ----
             Action::ViewSettings => self.open_settings(),
