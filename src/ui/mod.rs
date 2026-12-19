@@ -63,6 +63,7 @@ pub mod relations;
 pub mod relmap;
 pub mod review;
 pub(crate) mod rows;
+mod rule_rewrite;
 pub mod screen_menu;
 pub(crate) mod screens;
 pub(crate) mod sessions;

@@ -110,6 +110,34 @@ mdgrid tasks --new-note "Buy milk" --set status=todo --set due=2026-12-20
 - It prints the path of the new note and never overwrites: if the name is taken, nothing is created and it says so. A value that does not fit the column type, or a missing required column, also creates nothing and says which column.
 - A value outside a column's allowed values is still written. Run `mdgrid tasks --check` afterwards; it lists such values (`path:line: column: reason`), and you fix them.
 
+## Repeat rules
+
+A column of type `recurrence` (in `[types]` of the rules) holds a repeat rule on one line. Write it in English or in Japanese; both read the same, and mdgrid keeps the value as you wrote it:
+
+| Rule | English | Japanese |
+|---|---|---|
+| every day | `daily` | `毎日` |
+| those weekdays | `weekly mon thu` | `毎週 月 木` |
+| Monday to Friday | `weekdays` | `平日` |
+| those days of the month | `monthly 1 15`, `monthly last` | `毎月 1日 15日`, `毎月 末日` |
+| a weekday's place in the month | `monthly 2nd tue`, `monthly last fri` | `毎月 第2火曜`, `毎月 最終金曜` |
+| the first or last weekday of the month | `monthly 1st weekday`, `monthly last weekday` | `毎月 第1平日`, `毎月 最終平日` |
+| chosen months | `yearly jun sep dec 15`, `yearly mar last fri` | `毎年 6月 9月 12月 15日`, `毎年 3月 最終金曜` |
+| every N days, weeks, months or years | `every 3d`, `every 2w fri`, `every 3m 15`, `every 2y` | `3日ごと`, `2週ごと 金`, `3ヶ月ごと 15日`, `2年ごと` |
+| every 2 or 3 months | `every 2m`, `quarterly` | `隔月`, `四半期ごと` |
+
+The `every` forms count from the date in the `start` column, and a date in the `end` column stops the runs after it. A rule that can't be read is refused with the column, the value and examples, and a rule you write comes back with its next three dates.
+
+```text
+# CLI: create a routine with a rule, or change the rule of an existing one
+mdgrid routines --new-note "Team meeting" --set repeat="monthly 2nd tue"
+mdgrid routines --apply edited.csv --propose "Move the review to the last Friday"
+```
+
+With MCP, pass the rule as a value: `create` with `{"name": "Team meeting", "values": {"repeat": "monthly 2nd tue"}}`, or `update` with `{"changes": [{"path": "...", "_rev": "...", "repeat": "every 3m 15"}]}`. `describe` lists the columns of type `recurrence` and these forms. Use whichever the user prefers.
+
+Not handled, so don't try to write them: moving a run to the business day before or after a weekend or holiday, the Nth business day, counting from the day a task was finished, ending after N runs (write the last date in `end`), two rules in one value (make two routines), and times of day.
+
 ## Handing results to another AI or a person
 
 For a chat assistant or a person, `--format md` gives a readable table; attach the file or paste it. For a spreadsheet use `csv`. Keep `--with-path` if they should be able to find the notes, and drop it to share less.

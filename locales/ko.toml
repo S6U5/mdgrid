@@ -1911,6 +1911,9 @@ RuleBuildLast = "마지막"
 RuleBuildAnyWeekday = "평일"
 RuleBuildLastDay = "말일"
 RuleBuildKeys = "↓ 창 ↑↓ 항목 ←→ 선택 Space 전환 Enter 등록"
+## {0} is the column heading, {1} the number of rules rewritten (routine.rule-rewrite).
+RuleRewritten = "{0}: 규칙 {1}개를 다시 씀"
+RuleRewriteOnly = "recurrence 형식의 열만"
 ProblemRequired = "필수 키가 없음"
 ProblemNotAllowed = "허용된 값이 아님"
 ## {0} is the column, {1} the reason.
@@ -2516,6 +2519,7 @@ FilterBackDone = "필터를 한 단계 되돌렸다(남은 단계 {0})"
 ## `FilterBackDone` の英語の単数(数が 1 のとき。`Msg::fill` が選ぶ)。
 FilterBackDoneOne = "필터를 한 단계 되돌렸다(남은 단계 {0})"
 CmdRegexReplace = "정규식으로 바꾸기"
+CmdRuleRewrite = "규칙 다시 쓰기"
 AskRegexFind = "{0}에서 바꿀 정규식: "
 AskRegexTo = "{0}을(를) 바꿀 문자($1은 그룹): "
 RegexComputed = "계산 열은 바꿀 수 없음"

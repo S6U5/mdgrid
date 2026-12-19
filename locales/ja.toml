@@ -1910,6 +1910,9 @@ RuleBuildLast = "最終"
 RuleBuildAnyWeekday = "平日"
 RuleBuildLastDay = "末日"
 RuleBuildKeys = "↓ 窓へ ↑↓ 項目 ←→ 選ぶ Space 切替 Enter 登録"
+## {0} は列の見出し、{1} は書き直した決まりの数(routine.rule-rewrite)。
+RuleRewritten = "{0}: {1} 件の決まりを書き直した"
+RuleRewriteOnly = "型が recurrence の列だけ"
 ProblemRequired = "必須のキーが無い"
 ProblemNotAllowed = "選べる値ではない"
 ## {0} は列、{1} は理由。
@@ -2515,6 +2518,7 @@ FilterBackDone = "絞り込みを1段戻した(あと {0} 段)"
 ## `FilterBackDone` の英語の単数(数が 1 のとき。`Msg::fill` が選ぶ)。
 FilterBackDoneOne = "絞り込みを1段戻した(あと {0} 段)"
 CmdRegexReplace = "正規表現で置き換える"
+CmdRuleRewrite = "決まりを書き直す"
 AskRegexFind = "{0} で置き換える正規表現: "
 AskRegexTo = "{0} を置き換える文字($1 で組): "
 RegexComputed = "計算の列は置き換えられない"

@@ -1275,6 +1275,7 @@ impl App {
             // ---- キーの名前の変更と削除(native_io.rs。CE-29) ----
             Action::RenameKey => self.start_rename_key(),
             Action::RegexReplace => self.start_regex_replace(),
+            Action::RuleRewrite => self.rule_rewrite(),
             // CE-35: 列の型を選び直す窓。
             Action::ColumnType => self.open_type_menu(),
             // ---- vim モードの写した値を入れる・直前の値をもう一度(vim.rs。screen.vim-paste・screen.vim-repeat) ----

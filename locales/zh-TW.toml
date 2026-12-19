@@ -1911,6 +1911,9 @@ RuleBuildLast = "最後"
 RuleBuildAnyWeekday = "工作日"
 RuleBuildLastDay = "月底"
 RuleBuildKeys = "↓ 視窗 ↑↓ 項目 ←→ 選擇 Space 切換 Enter 登記"
+## {0} is the column heading, {1} the number of rules rewritten (routine.rule-rewrite).
+RuleRewritten = "{0}：改寫了 {1} 條規則"
+RuleRewriteOnly = "僅限 recurrence 類型的欄"
 ProblemRequired = "缺少必填的鍵"
 ProblemNotAllowed = "不是允許的值"
 ## {0} is the column, {1} the reason.
@@ -2516,6 +2519,7 @@ FilterBackDone = "篩選已後退一步(還剩 {0} 步)"
 ## `FilterBackDone` の英語の単数(数が 1 のとき。`Msg::fill` が選ぶ)。
 FilterBackDoneOne = "篩選已後退一步(還剩 {0} 步)"
 CmdRegexReplace = "用正規表示式取代"
+CmdRuleRewrite = "改寫規則"
 AskRegexFind = "在 {0} 中取代的正規表示式："
 AskRegexTo = "將 {0} 取代為($1 表示群組)："
 RegexComputed = "計算欄不能取代"

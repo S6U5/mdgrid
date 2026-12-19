@@ -1910,6 +1910,9 @@ RuleBuildLast = "最后"
 RuleBuildAnyWeekday = "工作日"
 RuleBuildLastDay = "月末"
 RuleBuildKeys = "↓ 窗口 ↑↓ 项目 ←→ 选择 Space 切换 Enter 登记"
+## {0} is the column heading, {1} the number of rules rewritten (routine.rule-rewrite).
+RuleRewritten = "{0}：改写了 {1} 条规则"
+RuleRewriteOnly = "仅限 recurrence 类型的列"
 ProblemRequired = "缺少必填的键"
 ProblemNotAllowed = "不是允许的值之一"
 ## {0} is the column, {1} the reason.
@@ -2515,6 +2518,7 @@ FilterBackDone = "筛选已后退一步(还剩 {0} 步)"
 ## `FilterBackDone` の英語の単数(数が 1 のとき。`Msg::fill` が選ぶ)。
 FilterBackDoneOne = "筛选已后退一步(还剩 {0} 步)"
 CmdRegexReplace = "用正则表达式替换"
+CmdRuleRewrite = "改写规则"
 AskRegexFind = "在 {0} 中替换的正则表达式："
 AskRegexTo = "将 {0} 替换为($1 表示分组)："
 RegexComputed = "计算列不能替换"

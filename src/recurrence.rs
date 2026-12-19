@@ -20,6 +20,10 @@
 //! 日は時刻とタイムゾーンを持たない暦の日付(1970-01-01 からの日数)で数える(routine.rule-calendar-days)。
 
 use crate::i18n::Msg;
+
+/// routine.rule-type-describe: AI に渡す、繰り返しの決まりの書き方の一覧(MCP の `describe` に添える)。読むのは AI なので
+/// 英語の文で、書き方は英語の形と日本語の形の両方。扱わない繰り返しも並べる。
+pub const GUIDE: &str = "Write a repeat rule on one line, in English or in Japanese (both read the same; the value is kept as written): daily / 毎日; weekly mon thu / 毎週 月 木; weekdays / 平日; monthly 1 15 / 毎月 1日 15日; monthly last / 毎月 末日; monthly 2nd tue / 毎月 第2火曜; monthly last fri / 毎月 最終金曜; monthly last weekday / 毎月 最終平日; yearly jun sep dec 15 / 毎年 6月 9月 12月 15日; yearly mar last fri / 毎年 3月 最終金曜; every 3d / 3日ごと; every 2w fri / 2週ごと 金; every 3m / 3ヶ月ごと; every 3m 15 / 3ヶ月ごと 15日; every 2m / 隔月; quarterly / 四半期ごと; every 2y / 2年ごと. The every forms count from the date in the start column, and a date in the end column stops the runs after it. Not handled: moving a run to the business day before or after a weekend or holiday, the Nth business day, counting from the day a task was finished, ending after N runs (use end), two rules in one value (use two routines), and times of day.";
 use crate::types;
 
 /// routine.rule-type-writes: 書いた決まり `text` の、今日以後の3回の日の1行(`<列> の次の回: …`)。読めない・

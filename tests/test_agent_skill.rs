@@ -469,3 +469,25 @@ fn test_skill_tells_how_to_create_a_note_and_its_description_covers_adding() {
         );
     }
 }
+
+// [utest -> req~routine.rule-type-describe~1]
+#[test]
+fn test_ai_agent_guide_lists_repeat_rule_forms() {
+    // `--agent-guide` に、決まりの書き方の一覧(英語と日本語)と、CLI と MCP のそれぞれで決まりの列を書く例が出る。
+    let root = guide_home("rules");
+    let out = run_plain(&root, "en_US.UTF-8", &["--agent-guide"]);
+    assert_eq!(out.status.code(), Some(0));
+    let got = String::from_utf8(out.stdout).unwrap();
+    for want in [
+        "## Repeat rules",
+        "every 3m",
+        "3ヶ月ごと",
+        "monthly 2nd tue",
+        "毎月 第2火曜",
+        "--new-note \"Team meeting\" --set repeat=",
+        "`create` with",
+        "`update` with",
+    ] {
+        assert!(got.contains(want), "{want}");
+    }
+}

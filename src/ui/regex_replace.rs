@@ -61,7 +61,7 @@ impl App {
     }
 
     /// 置き換える行: 選んだ行(畳んだまとまりの中の行を除く)、選んでいなければ今の行。
-    fn regex_rows(&self) -> Vec<RowId> {
+    pub(crate) fn regex_rows(&self) -> Vec<RowId> {
         let sel = self.selection();
         if sel.is_empty() {
             return self.cur_row().into_iter().collect();
