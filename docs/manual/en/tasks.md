@@ -899,6 +899,25 @@ To paste, select the cell to start from and use your terminal's paste (`Ctrl+V`,
 
 ## Let AI change values
 
+Say you ask an AI to "move the overdue tasks to next week and mark the finished ones done". An AI that does not know mdgrid opens the notes one by one, reads them, and rewrites them one by one: forty notes, forty reads, and it copies the date format and the YAML shape from whatever notes it saw. An AI that uses mdgrid does the same job like this.
+
+| Step | An AI editing the files itself | An AI using mdgrid |
+| --- | --- | --- |
+| Find | Opens every note | One `--print --filter 'due < today() && status != "done"'` returns only the matching rows |
+| Add | Copies the folder, the file name and the first values from other notes | `--new-note` (`create` over MCP) fills in the folder, the head of the name, the first values and the body template from the table's settings |
+| Change | Rewrites the file; whether key order and comments survive is up to the AI | `--apply` (`update` over MCP) writes only the lines of the changed cells. Key order, comments and the body stay as they are |
+| Rules for values | Writes without knowing them | A date of the wrong shape is refused. `--check` lists values outside the allowed ones and empty required columns. Setting done also fills in the done date |
+| Working next to a person | The later write wins | A note a person changed after the export is refused, not overwritten |
+| How much to hand over | Everything | To narrow it, list columns under `[ai] write`. Changes to other columns become proposals a person reviews as a diff on the screen |
+
+The AI can read the table's rules (column types, allowed values, what a new note gets) by itself: `mdgrid <ledger> --print-config --resolved` from a shell, `describe` over MCP. It does not have to ask you which values `status` takes.
+
+There are three ways to put mdgrid in an AI's hands.
+
+- For an AI in a terminal (Claude Code, Codex and the like), install the bundled plugin. Its skill teaches the commands and connects the MCP server too.
+- For an AI without the plugin, ask it to "read `mdgrid --agent-guide` and use it". The top of `mdgrid --help` points AI agents to that flag as well.
+- A chat tool without a shell connects over MCP (`mdgrid <ledger> --mcp`).
+
 For AI agents that run in a terminal, the bundled skill teaches the mdgrid commands. The agent exports the table with `--print --with-path`, edits it, and brings it back with `--apply <file> --propose <reason>`.
 
 For an agent without the skill, ask it to "read `mdgrid --agent-guide` and use it": `mdgrid --agent-guide` prints the same guide and ends by telling the agent that the plugin exists. To avoid saying it every time, put one line in your project's AGENTS.md or CLAUDE.md, such as "Read note tables with mdgrid; see `mdgrid --agent-guide`". An agent that knows nothing and just runs `mdgrid` gets pointed to this flag by the reason line when the screen cannot be shown.
