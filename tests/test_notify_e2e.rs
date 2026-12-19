@@ -326,11 +326,16 @@ mod screen {
         overdue(p, "n");
         let t = Tui::spawn(&["ws/tasks"], p, &[("MDGRID_TODAY", TODAY)]);
         let end = Instant::now() + Duration::from_secs(15);
-        while rung(p).is_empty() && Instant::now() < end {
+        // 画面は鳴らしてから記録を書く。鳴った印(out/n.md)だけを待って止めると、記録を書く前に止めることが
+        // あり、次の --notify がもう一度鳴らす。記録に行が入るまで待つ。
+        let recorded =
+            || std::fs::read_to_string(super::state(p)).is_ok_and(|t| t.contains("n.md"));
+        while !(rung(p) == ["n.md"] && recorded()) && Instant::now() < end {
             std::thread::sleep(Duration::from_millis(100));
         }
         drop(t);
         assert_eq!(rung(p), ["n.md"], "開いたときの確かめで鳴る");
+        assert!(recorded(), "鳴らした行を記録に書く");
         let o = notify(p);
         assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
         assert!(o.stderr.is_empty());
