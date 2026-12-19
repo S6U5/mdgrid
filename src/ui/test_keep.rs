@@ -96,7 +96,7 @@ fn test_table_with_pending_changes_is_not_kept() {
 
 #[test]
 fn test_only_the_newest_tables_are_kept() {
-    // 覚えるのは KEEP_LIMIT までで、超えたらいちばん前に覚えたものから捨てる。
+    // [no-req: 覚える数の上限(KEEP_LIMIT)は実装の決め。超えたらいちばん前に覚えたものから捨てる]
     let mut kept = Kept::default();
     let mut tmps = Vec::new();
     for i in 0..=KEEP_LIMIT {

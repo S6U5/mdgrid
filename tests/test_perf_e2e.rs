@@ -74,6 +74,7 @@ fn ms(d: Duration) -> String {
 #[test]
 #[ignore = "時間を測るだけ(手で回す)"]
 fn perf_switch_between_workspaces() {
+    // [no-req: 時間を出すだけの計測。合否は決めない(tbd~switch-time-target)]
     let n = notes();
     let h = home(n);
     let rows = format!("{n}行");
@@ -99,6 +100,7 @@ fn perf_switch_between_workspaces() {
 #[test]
 #[ignore = "時間を測るだけ(手で回す)"]
 fn perf_editor_handoff() {
+    // [no-req: 時間を出すだけの計測。合否は決めない]
     let n = notes();
     let h = home(n);
     let log = h.path().join("editor.log");
