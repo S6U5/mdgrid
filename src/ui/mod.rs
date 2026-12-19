@@ -41,6 +41,7 @@ pub mod help;
 pub mod hyperlink;
 pub mod input;
 pub mod kanban;
+pub mod keep;
 pub(crate) mod key_ledger;
 pub(crate) mod key_notice;
 pub mod keymap;
@@ -593,6 +594,8 @@ mod test_help_run;
 mod test_hwheel;
 #[cfg(test)]
 mod test_input;
+#[cfg(test)]
+mod test_keep;
 #[cfg(test)]
 mod test_keys_doc;
 #[cfg(test)]

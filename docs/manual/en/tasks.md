@@ -740,7 +740,7 @@ On any screen (table, relation map, tree, gantt, kanban or chart), `W` (or **Swi
 
 ![Switch workspace](images/switch.svg)
 
-You land on the table and view you last had open in that workspace during this run. The first time, it opens the table named in the marker's `open`, or the first table.
+You land on the table and view you last had open in that workspace during this run. The first time, it opens the table named in the marker's `open`, or the first table. Going back to a workspace you already opened does not open the table again, so the row you had selected and your filters are still there and the switch is quick. Only notes changed outside while you were away are read again, and if you edited the settings files or the workspace marker in the meantime, the table is opened afresh.
 
 Once you have moved away from where you started (a plain folder, a `.base`, a detected root folder or a workspace), the list starts with **Where you started**, numbered `0`. Pressing `0` or choosing it takes you back to the table you started with, in the view you last had on it. Wherever you go, unsaved changes are offered for saving or discarding first.
 
