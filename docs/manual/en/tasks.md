@@ -899,13 +899,34 @@ To paste, select the cell to start from and use your terminal's paste (`Ctrl+V`,
 
 ## Let AI change values
 
+Say you ask an AI to "move the overdue tasks to next week and mark the finished ones done". An AI that does not know mdgrid opens the notes one by one, reads them, and rewrites them one by one: forty notes, forty reads, and it copies the date format and the YAML shape from whatever notes it saw. An AI that uses mdgrid does the same job like this.
+
+| Step | An AI editing the files itself | An AI using mdgrid |
+| --- | --- | --- |
+| Find | Opens every note | One `--print --filter 'due < today() && status != "done"'` returns only the matching rows |
+| Add | Copies the folder, the file name and the first values from other notes | `--new-note` (`create` over MCP) fills in the folder, the head of the name, the first values and the body template from the table's settings |
+| Change | Rewrites the file; whether key order and comments survive is up to the AI | `--apply` (`update` over MCP) writes only the lines of the changed cells. Key order, comments and the body stay as they are |
+| Rules for values | Writes without knowing them | A date of the wrong shape is refused. `--check` lists values outside the allowed ones and empty required columns. Setting done also fills in the done date |
+| Working next to a person | The later write wins | A note a person changed after the export is refused, not overwritten |
+| How much to hand over | Everything | To narrow it, list columns under `[ai] write`. Changes to other columns become proposals a person reviews as a diff on the screen |
+
+The AI can read the table's rules (column types, allowed values, what a new note gets) by itself: `mdgrid <ledger> --print-config --resolved` from a shell, `describe` over MCP. It does not have to ask you which values `status` takes.
+
+There are three ways to put mdgrid in an AI's hands.
+
+- For an AI in a terminal (Claude Code, Codex and the like), install the bundled plugin. Its skill teaches the commands and connects the MCP server too.
+- For an AI without the plugin, ask it to "read `mdgrid --agent-guide` and use it". The top of `mdgrid --help` points AI agents to that flag as well.
+- A chat tool without a shell connects over MCP (`mdgrid <ledger> --mcp`).
+
 For AI agents that run in a terminal, the bundled skill teaches the mdgrid commands. The agent exports the table with `--print --with-path`, edits it, and brings it back with `--apply <file> --propose <reason>`.
+
+For an agent without the skill, ask it to "read `mdgrid --agent-guide` and use it": `mdgrid --agent-guide` prints the same guide and ends by telling the agent that the plugin exists. To avoid saying it every time, put one line in your project's AGENTS.md or CLAUDE.md, such as "Read note tables with mdgrid; see `mdgrid --agent-guide`". An agent that knows nothing and just runs `mdgrid` gets pointed to this flag by the reason line when the screen cannot be shown.
 
 ```sh
 mdgrid Tasks --apply edited.csv --propose "Review the overdue tasks"
 ```
 
-`--propose` writes only the columns you let AI change in this ledger, and does not write the rest. The changes it did not write are left as a proposal, one file in `.mdgrid/proposals/` at the ledger root. List the columns AI may change under `[ai]` in the marker or the config (by default, none):
+`--propose` normally writes the changes as they are. To limit what AI may change, list the columns under `[ai]` in the marker or the config. Then it writes only those columns, and leaves the other changes as a proposal, one file in `.mdgrid/proposals/` at the ledger root (`write = []` lets AI change no column, so everything becomes a proposal). If the ledger has a follow-up rule such as "setting the status to done fills in the done date" (`[rules.<column>.then]`), it runs with `--apply` (with or without `--propose`) and through MCP just as it does on the screen, so only the status needs changing:
 
 ```toml
 [ai]
@@ -924,7 +945,7 @@ Chat tools without a shell connect through MCP. Add `mdgrid <ledger> --mcp` to t
 }
 ```
 
-It offers six tools: list the tables (`tables`), show a table's settings (`describe`), read rows (`query`), count (`count`), check (`check`) and change values (`update`). `update` works like `--propose`: it writes only the columns you let AI change and leaves the rest as a proposal. The server runs on your machine only, never goes online, and never reads or writes outside the ledger you gave it.
+It offers seven tools: list the tables (`tables`), show a table's settings (`describe`), read rows (`query`), count (`count`), check (`check`), change values (`update`) and create a note (`create`). `create` works like `--new-note`: given a name and values, it makes one note by the table's new-note settings (folder, head of the name, preset values, body template) and never overwrites a note. The AI reads column types and allowed values with `describe`. `update` works like `--propose`: it writes only the columns you let AI change and leaves the rest as a proposal. The server runs on your machine only, never goes online, and never reads or writes outside the ledger you gave it.
 
 Start it with no path, `mdgrid --mcp`, and it connects to the tables you registered ([Register the tables you use and switch between them](#register-the-tables-you-use-and-switch-between-them)) instead of one ledger. `tables` lists the registered names and groups, and the other tools take a registered name ("Tasks", "Reading") as `table` and read or change that table. When two groups hold the same name, pick one with "group/name". Only the columns each ledger lets AI change are written. With nothing registered, it opens the current folder.
 

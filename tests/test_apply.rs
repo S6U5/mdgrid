@@ -68,7 +68,7 @@ fn printed(root: &Path, format: &str) -> String {
     out(&o)
 }
 
-// [stest -> req~cli.apply-changed-cells~2, req~cli.apply-dry-run~1, req~cli.apply-yes-write~2, req~cli.apply-empty-cell~1]
+// [stest -> req~cli.apply-changed-cells~3, req~cli.apply-dry-run~1, req~cli.apply-yes-write~2, req~cli.apply-empty-cell~1]
 #[test]
 fn test_cli_17_json_dry_run_shows_diff_and_writes_nothing() {
     let root = vault("dry");
@@ -86,7 +86,7 @@ fn test_cli_17_json_dry_run_shows_diff_and_writes_nothing() {
     assert!(err(&o).contains("--yes"), "{}", err(&o));
 }
 
-// [stest -> req~cli.apply-changed-cells~2, req~cli.apply-yes-write~2]
+// [stest -> req~cli.apply-changed-cells~3, req~cli.apply-yes-write~2]
 #[test]
 fn test_cli_17_yes_writes_only_changed_cells() {
     let root = vault("yes");
@@ -101,7 +101,7 @@ fn test_cli_17_yes_writes_only_changed_cells() {
     assert_eq!(read(&root, "b.md"), B);
 }
 
-// [stest -> req~cli.apply-changed-cells~2, req~cli.apply-list-cell~1]
+// [stest -> req~cli.apply-changed-cells~3, req~cli.apply-list-cell~1]
 #[test]
 fn test_cli_17_csv_round_trip_from_stdin() {
     let root = vault("csv");
@@ -156,7 +156,7 @@ fn test_cli_17_any_problem_writes_nothing() {
     assert_eq!(read(&root, "b.md"), B);
 }
 
-// [stest -> req~cli.apply-changed-cells~2, req~cli.apply-dry-run~1, req~cli.apply-yes-write~2]
+// [stest -> req~cli.apply-changed-cells~3, req~cli.apply-dry-run~1, req~cli.apply-yes-write~2]
 #[test]
 fn test_cli_17_locked_cell_is_a_problem() {
     let root = vault("lock");
@@ -169,7 +169,7 @@ fn test_cli_17_locked_cell_is_a_problem() {
     assert_eq!(std::fs::read(root.join("notes/c.md")).unwrap(), bom);
 }
 
-// [stest -> req~cli.apply-changed-cells~2, req~cli.apply-dry-run~1, req~cli.apply-yes-write~2, req~cli.apply-reject-all~2, req~cli.apply-list-cell~1]
+// [stest -> req~cli.apply-changed-cells~3, req~cli.apply-dry-run~1, req~cli.apply-yes-write~2, req~cli.apply-reject-all~2, req~cli.apply-list-cell~1]
 #[test]
 fn test_cli_17_flag_combinations() {
     let root = vault("flags");
@@ -179,4 +179,52 @@ fn test_cli_17_flag_combinations() {
     assert_eq!(o.status.code(), Some(2));
     let o = run(&root, &["notes", "--apply", "missing.json"], None);
     assert_eq!(o.status.code(), Some(2));
+}
+
+#[test]
+fn test_apply_unusual_inputs() {
+    // [cli.apply] ふだんと違う入力: オブジェクト1つ(配列でない)→ 配列でないことを言って何も書かない。空の入力・空の配列・
+    // 見出しだけの CSV → 何も書かず終了コード 0。列の数の合わない行 → 何も書かない。BOM と CRLF の CSV → 書ける。
+    let root = vault("unusual");
+    let o = run(
+        &root,
+        &["notes", "--apply", "-", "--yes"],
+        Some(r#"{"path": "notes/a.md", "status": "done"}"#),
+    );
+    assert_eq!(o.status.code(), Some(2));
+    let e = String::from_utf8_lossy(&o.stderr).into_owned();
+    assert!(e.contains("JSON") && e.contains("array"), "{e}");
+    for input in ["", "[]", "path,status\n"] {
+        let o = run(&root, &["notes", "--apply", "-", "--yes"], Some(input));
+        assert_eq!(o.status.code(), Some(0), "{input:?}");
+    }
+    let o = run(
+        &root,
+        &["notes", "--apply", "-", "--yes"],
+        Some("path,status\nnotes/a.md,done,extra\n"),
+    );
+    assert_eq!(o.status.code(), Some(2));
+    assert_eq!(std::fs::read_to_string(root.join("notes/a.md")).unwrap(), A);
+    let o = run(
+        &root,
+        &["notes", "--apply", "-", "--yes"],
+        Some("\u{feff}path,status\r\nnotes/a.md,done\r\n"),
+    );
+    assert_eq!(o.status.code(), Some(0));
+    let a = std::fs::read_to_string(root.join("notes/a.md")).unwrap();
+    assert!(a.contains("status: done"), "{a}");
+    assert!(!a.contains('\r'), "{a:?}");
+}
+
+#[test]
+fn test_apply_the_same_note_twice() {
+    // [cli.apply] 同じノートの同じ列を2行で違う値に → どちらの行かを言って、何も書かない。
+    let root = vault("twice");
+    let o = run(
+        &root,
+        &["notes", "--apply", "-", "--yes"],
+        Some("path,status\nnotes/a.md,done\nnotes/a.md,waiting\n"),
+    );
+    assert_eq!(o.status.code(), Some(2));
+    assert_eq!(std::fs::read_to_string(root.join("notes/a.md")).unwrap(), A);
 }
