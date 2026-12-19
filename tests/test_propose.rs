@@ -460,3 +460,20 @@ fn test_proposal_path_is_from_the_ledger_root_for_a_marker_table() {
     assert_eq!(ps.len(), 1, "{ps:?}");
     assert_eq!(json(&ps[0])["changes"][0]["path"].as_str(), Some("t/a.md"));
 }
+
+#[test]
+fn test_then_keeps_a_value_given_on_another_row_of_the_same_note() {
+    // [ai.then-on-write] 同じノートの直しが2行に分かれている(1行目に done_at、2行目に status = done)→ 入力の done_at が
+    // 決まりの値(今日)に勝つ。
+    let root = ledger("then-two-rows", THEN_DONE);
+    std::fs::write(
+        root.join("edit.json"),
+        r#"[{"path": "notes/t/a.md", "done_at": "2026-12-01"}, {"path": "notes/t/a.md", "status": "done"}]"#,
+    )
+    .unwrap();
+    let o = run(&root, &["notes/t", "--apply", "edit.json", "--yes"]);
+    assert!(o.status.success(), "{}", err(&o));
+    let n = note(&root);
+    assert!(n.contains("status: done"), "{n}");
+    assert!(n.contains("done_at: 2026-12-01"), "{n}");
+}

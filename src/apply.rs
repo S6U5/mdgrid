@@ -38,7 +38,9 @@ pub(crate) struct Input {
 /// 中身から形を決めて読む: 最初の空白でない文字が `[` なら JSON(オブジェクトの配列)、ほかは CSV(見出しつき)。
 pub(crate) fn read_input(text: &str) -> Result<Input, String> {
     let text = text.strip_prefix('\u{feff}').unwrap_or(text);
-    if text.trim_start().starts_with('[') {
+    // `{` で始まるもの(オブジェクト1つ)も JSON として読み、配列でない理由を返す(CSV として読むと、理由が
+    // 「path の列が無い」になって、直し方が分からない)。
+    if text.trim_start().starts_with(['[', '{']) {
         read_json(text)
     } else {
         read_csv(text)
@@ -49,7 +51,7 @@ fn read_json(text: &str) -> Result<Input, String> {
     let v: serde_json::Value =
         serde_json::from_str(text).map_err(|e| Msg::ApplyBadJson.fill(&[&e]))?;
     let Some(items) = v.as_array() else {
-        return Err(Msg::ApplyBadJson.fill(&[&"not an array"]));
+        return Err(Msg::ApplyBadJson.fill(&[&"not an array (wrap the objects in [ ])"]));
     };
     let mut records = Vec::new();
     let mut headers: Vec<String> = Vec::new();
@@ -424,6 +426,9 @@ pub(crate) fn plan(
     let mut problems = Vec::new();
     let mut done: HashMap<(RowId, String), usize> = HashMap::new();
     let mut ignored = (0usize, Vec::<String>::new());
+    // 当てるセル: (ノートが初めて出た順, ノート, 入力の行, 列, 値, その列の一緒に入れる値)。
+    let mut sets = Vec::new();
+    let mut first_seen: HashMap<RowId, usize> = HashMap::new();
     for r in &input.records {
         let row = match find(&r.path) {
             Found::Row(row) => row,
@@ -442,8 +447,6 @@ pub(crate) fn plan(
             .as_ref()
             .is_some_and(|rev| *rev != mdgrid::print::row_rev(src, &row));
         let mut told = false;
-        // この行で当てるセル: (列, 値, その列の一緒に入れる値)。
-        let mut sets: Vec<(&String, NewValue, Follow)> = Vec::new();
         for (name, cell) in &r.cells {
             let id = match ids.get(name) {
                 Some(Some(id)) => id,
@@ -496,14 +499,17 @@ pub(crate) fn plan(
                 problems.push(Msg::ApplyLocked.fill(&[&r.line, &r.path, id, &lock]));
                 continue;
             }
-            sets.push((id, v, follow(id)));
+            let order = first_seen.len();
+            let at = *first_seen.entry(row.clone()).or_insert(order);
+            sets.push((at, row.clone(), r, id, v, follow(id)));
         }
-        // `then` のある列を先に(並びは保つ)。あとから当てる入力のセルが、一緒に入れた値に勝つ。
-        sets.sort_by_key(|(_, _, f)| f.is_empty());
-        for (id, v, f) in sets {
-            if let Err(s) = changes.set_then(src, &row, id, v, &f) {
-                problems.push(Msg::ApplyLocked.fill(&[&r.line, &r.path, id, &s.reason]));
-            }
+    }
+    // ノートごとに、`then` のある列を先に(ほかの並びは保つ)。あとから当てる入力のセルが、一緒に入れた値に勝つ
+    // (同じノートの直しが2行に分かれていても同じ)。
+    sets.sort_by_key(|(at, _, _, _, _, f)| (*at, f.is_empty()));
+    for (_, row, r, id, v, f) in sets {
+        if let Err(s) = changes.set_then(src, &row, id, v, &f) {
+            problems.push(Msg::ApplyLocked.fill(&[&r.line, &r.path, id, &s.reason]));
         }
     }
     Plan {
