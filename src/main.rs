@@ -89,7 +89,7 @@ enum Command {
     /// WS-3・WS-7: ワークスペースの操作(画面を出さない)。
     Workspace(ws_cli::Op),
     /// cli.new-note-create: 画面を出さずに新しいノートを作る(開くフォルダと名前と `列=値` の並び)。
-    NewNote(Vec<PathBuf>, String, Vec<String>),
+    NewNote(Vec<PathBuf>, String, Vec<String>, Option<String>),
     /// cli.recent-cli: 画面を出さずに、最近開いた表を出す。
     Recent,
     Run(Vec<PathBuf>),
@@ -275,6 +275,9 @@ struct Cli {
     /// --new-note で、その列の値を入れる(列=値。何度でも。リストの列は , で区切る)
     #[arg(long, value_name = Msg::ValueSet.ja(), requires = "new_note", allow_hyphen_values = true)]
     set: Vec<String>,
+    /// --new-note で、列の値を JSON のオブジェクトで入れる(MCP の `create` が使う内向きの旗。数・真偽・並びを型のまま渡す)
+    #[arg(long, value_name = "JSON", requires = "new_note", hide = true)]
+    set_json: Option<String>,
     /// 設定の全項目を既定値と説明付きの TOML で出す
     #[arg(long)]
     print_config: bool,
@@ -498,7 +501,7 @@ impl Cli {
                     }),
                 ))
             } else if let Some(name) = self.new_note {
-                Command::NewNote(paths, name, self.set)
+                Command::NewNote(paths, name, self.set, self.set_json)
             } else if self.check {
                 Command::Check(paths)
             } else if let Some(file) = self.apply {
@@ -603,6 +606,9 @@ impl Cli {
         }
         for s in &self.set {
             out.push(format!("--set={s}").into());
+        }
+        if let Some(j) = &self.set_json {
+            out.push(format!("--set-json={j}").into());
         }
         if let Some(s) = self.completions.and_then(|s| s.to_possible_value()) {
             out.push("--completions".into());
@@ -1284,8 +1290,16 @@ fn main() -> ExitCode {
             let paths = md_to_folder(p).0;
             return print_view(&paths, &opts, false, out, &[], &[], &only);
         }
-        Ok(Command::NewNote(p, name, sets)) => {
-            return new_note_cli(&p, &opts, use_marker, &name, &sets, table.as_deref())
+        Ok(Command::NewNote(p, name, sets, json)) => {
+            return new_note_cli(
+                &p,
+                &opts,
+                use_marker,
+                &name,
+                &sets,
+                json.as_deref(),
+                table.as_deref(),
+            )
         }
         Ok(Command::Apply(p, file, yes, propose)) => {
             // cli.table-commands: `--table` ならその表(`--view` が無ければその表の view)に当てる。
@@ -2627,6 +2641,7 @@ fn new_note_cli(
     use_marker: bool,
     name: &str,
     sets: &[String],
+    json: Option<&str>,
     named: Option<&str>,
 ) -> ExitCode {
     use mdgrid::newnote;
@@ -2727,6 +2742,73 @@ fn new_note_cli(
             key: col.to_string(),
             value,
         });
+    }
+    // ai.mcp-create-typed: MCP の `create` の値(JSON)。数と真偽は、型の決まっていない列でもその型のまま入れ、並びは
+    // 要素をそのまま(`,` で分けずに)入れる。文字の値は `--set` と同じに列の型で読む。
+    if let Some(json) = json {
+        let Ok(serde_json::Value::Object(map)) = serde_json::from_str::<serde_json::Value>(json)
+        else {
+            return fail(&Msg::NewNoteCliBadSet.fill(&[&json]));
+        };
+        for (col, v) in &map {
+            let col = col.trim();
+            if col.is_empty() || newnote::not_a_key(col) {
+                return fail(&Msg::NewNoteCliBadSet.fill(&[&col]));
+            }
+            let k = kind(col);
+            let shown = match v {
+                serde_json::Value::String(s) => s.clone(),
+                other => other.to_string(),
+            };
+            let bad = || fail(&Msg::NewNoteCliBadValue.fill(&[&col, &shown]));
+            let value = match v {
+                serde_json::Value::Null => continue,
+                serde_json::Value::Array(items) => {
+                    let mut list = Vec::new();
+                    for item in items {
+                        match item {
+                            serde_json::Value::String(s) => list.push(s.clone()),
+                            serde_json::Value::Number(n) => list.push(n.to_string()),
+                            serde_json::Value::Bool(b) => list.push(b.to_string()),
+                            _ => return bad(),
+                        }
+                    }
+                    if k != Kind::List && k != Kind::Text {
+                        return bad();
+                    }
+                    NewValue::List(list)
+                }
+                serde_json::Value::Object(_) => return bad(),
+                serde_json::Value::Bool(b) if matches!(k, Kind::Text | Kind::Checkbox) => {
+                    NewValue::Bool(*b)
+                }
+                serde_json::Value::Number(n) if matches!(k, Kind::Text | Kind::Number) => {
+                    match (n.as_i64(), n.as_f64()) {
+                        (Some(i), _) => NewValue::Int(i),
+                        (None, Some(f)) if f.is_finite() => NewValue::Float(f),
+                        _ => return bad(),
+                    }
+                }
+                _ if shown.trim().is_empty() => NewValue::Null,
+                _ if k == Kind::List => NewValue::List(
+                    shown
+                        .split(',')
+                        .map(str::trim)
+                        .filter(|x| !x.is_empty())
+                        .map(String::from)
+                        .collect(),
+                ),
+                _ => match newnote::typed(k, &shown) {
+                    Some(x) => x,
+                    None => return bad(),
+                },
+            };
+            answers.retain(|e| e.key != col);
+            answers.push(Edit {
+                key: col.to_string(),
+                value,
+            });
+        }
     }
     let mut rule = resolved.new_note.clone();
     // cli.new-note-table-folder: 表のフォルダを渡したら、そのフォルダの中に作る(設定のフォルダがその中ならそのまま)。
@@ -2958,7 +3040,23 @@ fn apply_file(
                 })
             })
     };
-    let ids = match apply::header_ids(&input.headers, &cols, &src.columns()) {
+    // cli.apply-declared-columns: 表を作った人が置いた列(`.base` の `properties` と、どれかのビューの `order` の列。型か
+    // 決まりを書いた列)は、今のビューに無くても、まだどのノートに値が無くても、見出しの名前でもキーでも当てる。
+    let mut cols = cols;
+    let mut keys = src.columns();
+    if let Some((b, _, _)) = &target.base {
+        for c in b.declared_columns() {
+            if !cols.iter().any(|(id, _)| *id == c) {
+                cols.push((c.clone(), b.column_title(&c)));
+            }
+        }
+    }
+    for k in resolved.types.keys().chain(resolved.rules.keys()) {
+        if !keys.contains(k) {
+            keys.push(k.clone());
+        }
+    }
+    let ids = match apply::header_ids(&input.headers, &cols, &keys) {
         Ok(ids) => ids,
         Err(problems) => {
             for p in &problems {

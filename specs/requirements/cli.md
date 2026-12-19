@@ -1018,6 +1018,23 @@ mdgrid の起動のしかたと設定ファイル。設定が無くても既定�
   - When: views.toml の mdgrid のビューを `--view` で選んで `--filter 'status != "done"'`
   - Then: 理由1行と終了コード 2。
 
+#### `--apply` は、表を作った人が置いた列(`.base` の `properties` か、どれかのビューの `order` の列。型か決まりを書いた列)を、今のビューに無くても、まだどのノートに値が無くても、見出しの名前でもキーでも受けるべき
+`req~cli.apply-declared-columns~1` P1
+- Rationale: 見出しの名前がビューの列にもノートのキーにも無いと、`--apply` は綴りの誤りとして止める(打ち間違いのキーを足さないため)。けれど、新しい台帳では「タグ」「済んだ日」の列に、まだどのノートも値を持たない。そこへ AI や表計算から最初の値を入れようとすると止まった(2026-12-19 の見直しで、MCP の `update` で起きた)。表を作った人が置いた列は綴りの誤りではないので受ける。置いていない名前は今までどおり止める
+- Acceptance:
+  - Given: `[table.types] tags = "list"` の表で、どのノートにも `tags` が無い
+  - When: `tags` に値を入れた JSON を `--apply --yes` で渡す
+  - Then: 終了コード 0 で、そのノートに tags が入る。
+- Acceptance:
+  - Given: `.base` の `properties` に `"note.done_at" = { displayName = "Done" }` があり、開いたビューの `order` に done_at が無く、どのノートにも `done_at` が無い表
+  - When: 見出しの名前 `Done` に日付を入れた JSON を `--apply --yes` で渡す
+  - Then: そのノートに `done_at` が入る(キー `Done` はできない)。
+- Acceptance:
+  - Given: 同じ表
+  - When: 表に置いていない名前 `nosuch` に値を入れた JSON を `--apply --yes` で渡す
+  - Then: 終了コード 0 でなく、何も書かない。
+- Needs: stest
+
 #### `mdgrid [<.base | フォルダ> …] --apply <ファイル>`(`-` で標準入力)は、`--print --with-path` の形の CSV か JSON(`path` の列とノートのキーの列。見出しは列の id か表示名)を読み、各行の `path` のノートの、値が今と違うセルだけを変えるべき(直した列の `then` が一緒に入れる値は、同じ行に足す。ai.then-on-write)
 `req~cli.apply-changed-cells~3` P0
 - Rationale: 表計算の道具で直して戻すときや、AI やスクリプトがまとめて直すときに、触っていないセルを書き換えないため

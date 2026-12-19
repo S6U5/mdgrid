@@ -99,8 +99,21 @@ pub(crate) fn serve(
     let stdin = std::io::stdin();
     let mut out = std::io::stdout().lock();
     for line in stdin.lock().lines() {
-        let Ok(line) = line else {
-            break;
+        let line = match line {
+            Ok(l) => l,
+            // UTF-8 でない行は、JSON として読めない行と同じに答えて続ける(口を黙って終わらせない)。
+            Err(e) if e.kind() == std::io::ErrorKind::InvalidData => {
+                let reply = error(
+                    serde_json::Value::Null,
+                    -32700,
+                    "parse error: the line is not UTF-8",
+                );
+                if writeln!(out, "{reply}").and_then(|()| out.flush()).is_err() {
+                    break;
+                }
+                continue;
+            }
+            Err(_) => break,
         };
         if line.trim().is_empty() {
             continue;
@@ -492,7 +505,7 @@ fn summary(settings: &str, extra: &[String]) -> String {
                 "create puts the head {head} before the name for you: pass the name without it."
             )),
             (Some(head), _) => lines.push(format!(
-                "Names in this table start with {head}: put that head on the name you pass to create."
+                "Names in this table start with {head} (a part in braces is a template, such as {{date:YYYYMMDD}} for today's date): create does not add it, so write that head, filled in, on the name you pass."
             )),
             _ => {}
         }
@@ -604,40 +617,33 @@ fn plain(v: &toml::Value) -> String {
     }
 }
 
-/// `create` の `values`(列 → 値のオブジェクト)を、`--set 列=値` の引数にする。並びは `,` でつなぎ(リストの列)、
-/// null は飛ばす。オブジェクトでない `values` と、入れ子の値は理由を返す。
+/// `create` の `values`(列 → 値のオブジェクト)を、`--set-json <JSON>` の引数にする(数・真偽・並びを型のまま渡す)。
+/// 無い・null・空なら引数なし。オブジェクトでない `values` と、入れ子の値は理由を返す。
 fn set_args(values: Option<&serde_json::Value>) -> Result<Vec<OsString>, String> {
     let map = match values {
         None | Some(serde_json::Value::Null) => return Ok(Vec::new()),
         Some(serde_json::Value::Object(m)) => m,
         Some(_) => return Err("values must be an object of column names and values".into()),
     };
-    let scalar = |v: &serde_json::Value| match v {
-        serde_json::Value::String(s) => Some(s.clone()),
-        serde_json::Value::Number(n) => Some(n.to_string()),
-        serde_json::Value::Bool(b) => Some(b.to_string()),
-        _ => None,
-    };
-    let mut out = Vec::new();
-    for (column, v) in map {
-        let text = match v {
-            serde_json::Value::Null => continue,
-            serde_json::Value::Array(items) => items
-                .iter()
-                .map(scalar)
-                .collect::<Option<Vec<_>>>()
-                .map(|x| x.join(",")),
-            other => scalar(other),
+    for (k, v) in map {
+        let nested = match v {
+            serde_json::Value::Object(_) => true,
+            serde_json::Value::Array(a) => a.iter().any(|x| x.is_array() || x.is_object()),
+            _ => false,
         };
-        let Some(text) = text else {
+        if nested {
             return Err(format!(
-                "values.{column} must be a string, a number, true/false or an array of them"
+                "the value of {k} must be text, a number, true or false, or an array of those"
             ));
-        };
-        out.push("--set".into());
-        out.push(format!("{column}={text}").into());
+        }
     }
-    Ok(out)
+    if map.is_empty() {
+        return Ok(Vec::new());
+    }
+    Ok(vec![
+        "--set-json".into(),
+        serde_json::Value::Object(map.clone()).to_string().into(),
+    ])
 }
 
 /// mdgrid 自身を `args` で走らせる(シェルを通さない)。`input` は標準入力に渡す。終了コード 0(`ok1` なら 1 も)のほかは誤り。

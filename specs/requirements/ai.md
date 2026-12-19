@@ -210,6 +210,19 @@
   - Then: `notes/t/x.md` ができ(`notes/x.md` はできない)、フロントマターに `status: todo`。続けて `query` を `{"table": "T"}` で呼ぶと、その行がある。
 - Needs: stest
 
+#### MCP の `create` は、`values` の数・真偽・並びを、JSON の型のままノートに書くべき
+`req~ai.mcp-create-typed~1` P1
+- Rationale: 2026-12-19 の見直しで、型の決まっていない列(まだどのノートにも無い列)に数 3 を渡すと文字 `"3"` で書かれ、あとの `count > 2` の絞り込みに当たらないと分かった。並びの要素の中の `,` は2つに割れ、名前に `=` のある列は別の列になった。AI は JSON の型で意図を渡しているので、そのまま書く。列の型が決まっていて JSON の型が合わないとき(日付の列に数など)は、作らずに止める(ai.mcp-create の「型に合わない値は作らない」と同じ)。文字の値は今までどおり列の型で読む(`--set` と同じ)。渡し方は、内向きの旗 `--new-note … --set-json <JSON>`(`--help` には出さない)
+- Acceptance:
+  - Given: 型を決めていない表
+  - When: `create` を `{"name": "x", "values": {"count": 3, "ok": true, "tags": ["home", "a,b"], "code": "3"}}` で呼ぶ
+  - Then: できたノートの count は数の 3、ok は真偽の true、tags は home と `a,b` の2つの要素、code は文字の 3。続けて `query` を filter `count > 2` で呼ぶと、その行が返る。
+- Acceptance:
+  - Given: `[table.types] due = "date"` の表
+  - When: `create` を `{"name": "bad", "values": {"due": 20261220}}` で呼ぶ
+  - Then: `isError` が真で、ノートはできない。
+- Needs: stest
+
 #### MCP の `create` は、見出しの名前(`query` が返す名前)で渡した列をノートのキーに直して書き、表が置いた列のどれでもない名前は、新しいキーとして書いたことを答えで知らせるべき
 `req~ai.mcp-create-columns~1` P1
 - Rationale: `query` は列を見出しの名前(`Due`)で返すので、AI はその名前のまま `create` に渡しやすい。そのまま書くと別のキー `Due:` ができ、表の期限は空のままで、答えは成功になる(2026-12-19 の試しで起きた)。`update` は見出しの名前を受けるので、`create` も揃える。綴りの違う名前(`deadline`)は、作るのを止めずに知らせる(新しいキーを足したいこともあるため)。表の `.base` が無い表(素のフォルダの表)は、置いた列が分からないので今までどおり

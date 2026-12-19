@@ -599,6 +599,7 @@ filters = { and = ['file.inFolder("Tasks")'] }
 [table.base.properties]
 "note.status" = { displayName = "Status" }
 "note.due" = { displayName = "Due" }
+"note.done_at" = { displayName = "Done" }
 
 [[table.base.views]]
 type = "table"
@@ -772,4 +773,424 @@ fn test_mcp_create_puts_the_note_in_the_folder_of_a_folder_table() {
     assert!(note.contains("status: todo"), "{note}");
     let t = text(&s.tool("query", serde_json::json!({"table": "T"})));
     assert!(t.contains("x.md"), "{t}");
+}
+
+/// 1行をそのまま送り、答えの1行を読む(JSON として読めない行を送る試験のため)。
+fn raw(s: &mut Server, line: &str) -> serde_json::Value {
+    let input = s.input.as_mut().unwrap();
+    writeln!(input, "{line}").unwrap();
+    input.flush().unwrap();
+    let mut out = String::new();
+    s.output.read_line(&mut out).unwrap();
+    serde_json::from_str(&out).unwrap()
+}
+
+#[test]
+fn test_mcp_bad_lines_and_unknown_tool() {
+    // [ai.mcp-server] JSON でない行 → -32700 で、口は生きたまま次の要求に答える。空の行は飛ばす。知らない道具 → -32602。
+    let root = ledger("bad-lines", "");
+    let mut s = Server::start(&root);
+    init(&mut s);
+    let r = raw(&mut s, "{not json");
+    assert_eq!(r["error"]["code"], -32700, "{r}");
+    writeln!(s.input.as_mut().unwrap()).unwrap();
+    // UTF-8 でない行も -32700 で、口は生きたまま。
+    s.input.as_mut().unwrap().write_all(b"\xff\xfe\n").unwrap();
+    s.input.as_mut().unwrap().flush().unwrap();
+    let mut out = String::new();
+    s.output.read_line(&mut out).unwrap();
+    let r: serde_json::Value = serde_json::from_str(&out).unwrap();
+    assert_eq!(r["error"]["code"], -32700, "{r}");
+    let r = s.tool("nosuch", serde_json::json!({}));
+    assert_eq!(r["error"]["code"], -32602, "{r}");
+    let r = s.tool("count", serde_json::json!({}));
+    assert_eq!(text(&r), "1", "{r}");
+}
+
+#[test]
+fn test_mcp_update_needs_a_reason_and_changes() {
+    // [ai.mcp-update] reason が無い・空、changes が無い・並びでない → 誤りで、ノートは変わらない。
+    let root = ledger("update-args", "");
+    let mut s = Server::start(&root);
+    init(&mut s);
+    for args in [
+        serde_json::json!({"changes": []}),
+        serde_json::json!({"reason": "  ", "changes": []}),
+        serde_json::json!({"reason": "r"}),
+        serde_json::json!({"reason": "r", "changes": {"path": "a.md"}}),
+    ] {
+        let r = s.tool("update", args.clone());
+        assert_eq!(r["result"]["isError"], true, "{args} → {r}");
+    }
+    assert_eq!(
+        std::fs::read_to_string(root.join("notes/t/a.md")).unwrap(),
+        A
+    );
+}
+
+#[test]
+fn test_mcp_update_the_same_value_and_an_unknown_path() {
+    // [ai.mcp-update] 今と同じ値 → 何も書かない(誤りでない)。台帳に無いパス・台帳の外のパス → 誤りで何も書かない。
+    let root = ledger("update-noop", "");
+    std::fs::write(root.join("outside.md"), A).unwrap();
+    let mut s = Server::start(&root);
+    init(&mut s);
+    let r = s.tool(
+        "update",
+        serde_json::json!({"reason": "r", "changes": [{"path": "notes/t/a.md", "status": "todo"}]}),
+    );
+    assert_eq!(
+        std::fs::read_to_string(root.join("notes/t/a.md")).unwrap(),
+        A,
+        "{r}"
+    );
+    for path in [
+        "notes/t/nosuch.md",
+        "outside.md",
+        "notes/t/../../outside.md",
+    ] {
+        let r = s.tool(
+            "update",
+            serde_json::json!({"reason": "r", "changes": [{"path": path, "status": "done"}]}),
+        );
+        assert_eq!(r["result"]["isError"], true, "{path} → {r}");
+    }
+    assert_eq!(std::fs::read_to_string(root.join("outside.md")).unwrap(), A);
+}
+
+#[test]
+fn test_mcp_update_two_notes_one_bad_writes_nothing() {
+    // [ai.mcp-update] 2つのノートの直しの片方が型に合わない → 誤りで、どちらも書かない。
+    let root = ledger("update-atomic", "[table.types]\ndue = \"date\"\n");
+    std::fs::write(root.join("notes/t/b.md"), A).unwrap();
+    let mut s = Server::start(&root);
+    init(&mut s);
+    let r = s.tool(
+        "update",
+        serde_json::json!({"reason": "r", "changes": [
+            {"path": "notes/t/a.md", "status": "done"},
+            {"path": "notes/t/b.md", "due": "来週"},
+        ]}),
+    );
+    assert_eq!(r["result"]["isError"], true, "{r}");
+    assert_eq!(
+        std::fs::read_to_string(root.join("notes/t/a.md")).unwrap(),
+        A
+    );
+    assert_eq!(
+        std::fs::read_to_string(root.join("notes/t/b.md")).unwrap(),
+        A
+    );
+}
+
+#[test]
+fn test_mcp_update_writes_lists_numbers_and_empties() {
+    // [ai.mcp-update] リストの列に並び → リストで書く。数 → 数で書く。null → 値を空にする。
+    let root = ledger(
+        "update-kinds",
+        "[table.types]\ntags = \"list\"\nn = \"number\"\n",
+    );
+    std::fs::write(
+        root.join("notes/t/a.md"),
+        "---\nstatus: todo\ndue: 2026-12-01\ntags: [x]\nn: 1\n---\n",
+    )
+    .unwrap();
+    let mut s = Server::start(&root);
+    init(&mut s);
+    let r = s.tool(
+        "update",
+        serde_json::json!({"reason": "r", "changes": [
+            {"path": "notes/t/a.md", "tags": ["home", "shop"], "n": 5, "due": null},
+        ]}),
+    );
+    assert_eq!(r["result"]["isError"], false, "{r}");
+    let rows: Vec<serde_json::Value> = serde_json::from_str(
+        text(&s.tool("query", serde_json::json!({})))
+            .lines()
+            .next()
+            .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(
+        rows[0]["tags"],
+        serde_json::json!(["home", "shop"]),
+        "{rows:?}"
+    );
+    assert_eq!(rows[0]["n"], 5, "{rows:?}");
+    assert!(rows[0]["due"].is_null(), "{rows:?}");
+}
+
+#[test]
+fn test_mcp_create_value_shapes() {
+    // [ai.mcp-create] values がオブジェクトでない・値が入れ子 → 誤りで作らない。null の値は飛ばす。数と真偽は値として入る。
+    let root = ledger(
+        "create-shapes",
+        "[table.types]\ncount = \"number\"\nok = \"checkbox\"\ntags = \"list\"\n",
+    );
+    let mut s = Server::start(&root);
+    init(&mut s);
+    for values in [
+        serde_json::json!(["a"]),
+        serde_json::json!("a=b"),
+        serde_json::json!({"k": {"x": 1}}),
+    ] {
+        let r = s.tool(
+            "create",
+            serde_json::json!({"name": "bad", "values": values}),
+        );
+        assert_eq!(r["result"]["isError"], true, "{values} → {r}");
+    }
+    assert!(!root.join("notes/t/bad.md").exists());
+    let r = s.tool(
+        "create",
+        serde_json::json!({"name": "ok", "values": {"count": 3, "ok": true, "tags": ["a", "b"], "skip": null}}),
+    );
+    assert_eq!(r["result"]["isError"], false, "{r}");
+    let note = std::fs::read_to_string(root.join("notes/t/ok.md")).unwrap();
+    assert!(note.contains("count: 3"), "{note}");
+    assert!(note.contains("ok: true"), "{note}");
+    assert!(note.contains("- a") && note.contains("- b"), "{note}");
+    assert!(!note.contains("skip"), "{note}");
+}
+
+#[test]
+fn test_mcp_create_values_with_marks_are_kept_as_text() {
+    // [ai.mcp-create] 値の中の `=`・`,`・`:`・`#`・先頭の `-` は、そのまま1つの文字の値として入る(引数や YAML として読まれない)。
+    let root = ledger("create-marks", "");
+    let mut s = Server::start(&root);
+    init(&mut s);
+    let r = s.tool(
+        "create",
+        serde_json::json!({"name": "m", "values": {"a": "x=y", "b": "--yes", "c": "k: v # c", "d": "one, two"}}),
+    );
+    assert_eq!(r["result"]["isError"], false, "{r}");
+    let rows: Vec<serde_json::Value> = serde_json::from_str(
+        text(&s.tool("query", serde_json::json!({"filter": "a == \"x=y\""})))
+            .lines()
+            .next()
+            .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(rows.len(), 1, "{rows:?}");
+    assert_eq!(rows[0]["a"], "x=y", "{rows:?}");
+    assert_eq!(rows[0]["b"], "--yes", "{rows:?}");
+    assert_eq!(rows[0]["c"], "k: v # c", "{rows:?}");
+    assert_eq!(rows[0]["d"], "one, two", "{rows:?}");
+}
+
+#[test]
+fn test_mcp_create_key_wins_over_the_shown_name() {
+    // [ai.mcp-create-columns] 同じ列をキー due と見出し Due の両方で渡す → キーで渡した値が入り、Due のキーはできない。
+    let root = base_ledger("create-both");
+    let mut s = Server::start_in(&root, &root, &["notes", "--mcp"]);
+    init(&mut s);
+    let r = s.tool(
+        "create",
+        serde_json::json!({"name": "x", "values": {"Due": "2026-12-30", "due": "2026-12-25"}}),
+    );
+    assert_eq!(r["result"]["isError"], false, "{r}");
+    let note = std::fs::read_to_string(root.join("notes/Tasks/x.md")).unwrap();
+    assert!(note.contains("due: 2026-12-25"), "{note}");
+    assert!(
+        !note.contains("Due") && !note.contains("2026-12-30"),
+        "{note}"
+    );
+}
+
+#[test]
+fn test_mcp_query_limit_filters_and_sorts() {
+    // [ai.mcp-tools] limit より行が多い → limit 行と、全部の数を言う行。filter・sort は並びでも渡せる。知らないビュー → 誤りでビューの名前。
+    let root = base_ledger("query-args");
+    for (name, due) in [("c", "2026-12-05"), ("d", "2026-12-03")] {
+        std::fs::write(
+            root.join(format!("notes/Tasks/{name}.md")),
+            format!("---\nstatus: todo\ndue: {due}\n---\n"),
+        )
+        .unwrap();
+    }
+    let mut s = Server::start_in(&root, &root, &["notes", "--mcp"]);
+    init(&mut s);
+    let t = text(&s.tool(
+        "query",
+        serde_json::json!({"limit": 2, "sort": ["due:desc"]}),
+    ));
+    let rows: Vec<serde_json::Value> = serde_json::from_str(t.lines().next().unwrap()).unwrap();
+    assert_eq!(rows.len(), 2, "{t}");
+    assert_eq!(rows[0]["Due"], "2026-12-05", "{t}");
+    assert!(t.lines().nth(1).unwrap().contains("2 of 3"), "{t}");
+    let t = text(&s.tool(
+        "query",
+        serde_json::json!({"filter": ["status == \"todo\"", "due > \"2026-12-02\""], "sort": "due"}),
+    ));
+    let rows: Vec<serde_json::Value> = serde_json::from_str(t.lines().next().unwrap()).unwrap();
+    assert_eq!(rows.len(), 2, "{t}");
+    assert_eq!(rows[0]["Due"], "2026-12-03", "{t}");
+    let r = s.tool("query", serde_json::json!({"view": "nosuch"}));
+    assert_eq!(r["result"]["isError"], true, "{r}");
+    assert!(
+        text(&r).contains("Open") && text(&r).contains("Done"),
+        "{r}"
+    );
+    let r = s.tool("describe", serde_json::json!({"table": "nosuch"}));
+    assert_eq!(r["result"]["isError"], true, "{r}");
+}
+
+#[test]
+fn test_mcp_on_a_base_file() {
+    // [ai.mcp-views-shown] `.base` のファイルで起動 → describe のまとめにビュー、絞り込みの無いビューは every row。
+    // 先頭のビューに絞り込みが無ければ、query は JSON の行だけ。
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let root = std::env::temp_dir().join(format!(
+        "mdgrid-mcp-basefile-{}-{nanos}",
+        std::process::id()
+    ));
+    std::fs::create_dir_all(root.join("v/T")).unwrap();
+    std::fs::write(root.join("v/T/a.md"), A).unwrap();
+    std::fs::write(
+        root.join("v/T.base"),
+        "filters:\n  and:\n    - file.inFolder(\"T\")\nviews:\n  - type: table\n    name: All\n    order:\n      - status\n  - type: table\n    name: Todo\n    filters: status == \"todo\"\n    order:\n      - status\n",
+    )
+    .unwrap();
+    let mut s = Server::start_in(&root, &root, &["v/T.base", "--mcp"]);
+    init(&mut s);
+    let t = text(&s.tool("describe", serde_json::json!({})));
+    assert!(t.contains("All (every row)"), "{t}");
+    assert!(
+        t.contains("Todo (only rows where status == \"todo\")"),
+        "{t}"
+    );
+    let t = text(&s.tool("query", serde_json::json!({})));
+    assert_eq!(t.lines().count(), 1, "{t}");
+    let rows: Vec<serde_json::Value> = serde_json::from_str(&t).unwrap();
+    assert_eq!(rows.len(), 1, "{t}");
+}
+
+#[test]
+fn test_mcp_describe_summary_other_lines() {
+    // [ai.mcp-describe-rules] まとめに、名前の頭(name_head が hide でない表)・必須の列・空にできない列・then で一緒に入る値・
+    // ai.write が空のときの行。
+    let root = ledger(
+        "describe-more",
+        "[table.new_note]\nname = \"T-\"\nrequired = [\"due\"]\n[table.rules.status]\nrequired = true\n[table.rules.status.then]\ndone = { done_at = \"{date}\" }\n[table.ai]\nwrite = []\n",
+    );
+    let mut s = Server::start(&root);
+    init(&mut s);
+    let t = text(&s.tool("describe", serde_json::json!({})));
+    let head: String = t
+        .lines()
+        .take_while(|l| l.starts_with('#'))
+        .collect::<Vec<_>>()
+        .join("\n");
+    assert!(head.contains("T-"), "{head}");
+    assert!(head.contains("create needs a value for: due"), "{head}");
+    assert!(head.contains("must not be empty: status"), "{head}");
+    assert!(
+        head.contains("Setting status to done with update also fills in done_at"),
+        "{head}"
+    );
+    assert!(head.contains("ai.write is empty"), "{head}");
+}
+
+#[test]
+fn test_mcp_create_keeps_numbers_booleans_and_list_items_as_given() {
+    // [stest -> req~ai.mcp-create-typed~1] 型の決まっていない列に数 3・真偽 true・並び ["home", "a,b"] → ノートに数・真偽・
+    // 2つの要素のリストで入る。文字 "3" は文字のまま。続く query の filter `count > 2` に当たる。
+    let root = ledger("create-typed", "");
+    let mut s = Server::start(&root);
+    init(&mut s);
+    let r = s.tool(
+        "create",
+        serde_json::json!({"name": "x", "values": {
+            "count": 3, "ratio": 1.5, "ok": true, "tags": ["home", "a,b"], "code": "3", "a=b": "c",
+        }}),
+    );
+    assert_eq!(r["result"]["isError"], false, "{r}");
+    let rows: Vec<serde_json::Value> = serde_json::from_str(
+        text(&s.tool("query", serde_json::json!({"filter": "count > 2"})))
+            .lines()
+            .next()
+            .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(rows.len(), 1, "{rows:?}");
+    assert_eq!(rows[0]["count"], 3, "{rows:?}");
+    assert_eq!(rows[0]["ratio"], 1.5, "{rows:?}");
+    assert_eq!(rows[0]["ok"], true, "{rows:?}");
+    assert_eq!(
+        rows[0]["tags"],
+        serde_json::json!(["home", "a,b"]),
+        "{rows:?}"
+    );
+    assert_eq!(rows[0]["code"], "3", "{rows:?}");
+    assert_eq!(rows[0]["a=b"], "c", "{rows:?}");
+}
+
+#[test]
+fn test_mcp_create_refuses_a_value_of_the_wrong_json_type() {
+    // [stest -> req~ai.mcp-create-typed~1] 日付の列に数、数の列に真偽、チェックの列に並び → 誤りで作らない。
+    let root = ledger(
+        "create-typed-bad",
+        "[table.types]\ndue = \"date\"\ncount = \"number\"\nok = \"checkbox\"\n",
+    );
+    let mut s = Server::start(&root);
+    init(&mut s);
+    for values in [
+        serde_json::json!({"due": 20_261_220}),
+        serde_json::json!({"count": true}),
+        serde_json::json!({"ok": ["a"]}),
+    ] {
+        let r = s.tool(
+            "create",
+            serde_json::json!({"name": "bad", "values": values}),
+        );
+        assert_eq!(r["result"]["isError"], true, "{values} → {r}");
+    }
+    assert!(!root.join("notes/t/bad.md").exists());
+}
+
+#[test]
+fn test_mcp_update_sets_a_declared_column_no_note_has_yet() {
+    // [stest -> req~cli.apply-declared-columns~1] どのノートにも無い、型を書いた列 tags に update → 入る。
+    // 表に置いていない名前 nosuch → 誤りで書かない。
+    let root = ledger("update-declared", "[table.types]\ntags = \"list\"\n");
+    let mut s = Server::start(&root);
+    init(&mut s);
+    let r = s.tool(
+        "update",
+        serde_json::json!({"reason": "r", "changes": [{"path": "notes/t/a.md", "tags": ["a", "b"]}]}),
+    );
+    assert_eq!(r["result"]["isError"], false, "{r}");
+    let note = std::fs::read_to_string(root.join("notes/t/a.md")).unwrap();
+    assert!(
+        note.contains("tags:") && note.contains("- a") && note.contains("- b"),
+        "{note}"
+    );
+    let r = s.tool(
+        "update",
+        serde_json::json!({"reason": "r", "changes": [{"path": "notes/t/a.md", "nosuch": "x"}]}),
+    );
+    assert_eq!(r["result"]["isError"], true, "{r}");
+    assert_eq!(
+        std::fs::read_to_string(root.join("notes/t/a.md")).unwrap(),
+        note
+    );
+}
+
+#[test]
+fn test_mcp_update_takes_the_shown_name_of_a_column_outside_the_view() {
+    // [stest -> req~cli.apply-declared-columns~1] ビューに無く、どのノートにも無い列 done_at を、見出しの名前 Done で update → done_at が入る。
+    let root = base_ledger("update-shown");
+    let mut s = Server::start_in(&root, &root, &["notes", "--mcp"]);
+    init(&mut s);
+    let r = s.tool(
+        "update",
+        serde_json::json!({"reason": "r", "changes": [{"path": "notes/Tasks/a.md", "Done": "2026-12-10"}]}),
+    );
+    assert_eq!(r["result"]["isError"], false, "{r}");
+    let note = std::fs::read_to_string(root.join("notes/Tasks/a.md")).unwrap();
+    assert!(note.contains("done_at: 2026-12-10"), "{note}");
+    assert!(!note.contains("Done"), "{note}");
 }
