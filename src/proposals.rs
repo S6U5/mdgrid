@@ -40,11 +40,12 @@ impl Proposal {
 }
 
 /// 開いたもの(フォルダ・`.base`・ノート)から台帳の根: 印のある上のフォルダ、無ければ開いたフォルダ。
+/// フォルダでないもの(ファイルと、印に書いた表のようにファイルの無いパス)は、その親のフォルダから探す。
 pub fn root_of(opened: &Path) -> PathBuf {
-    let dir = if opened.is_file() {
-        opened.parent().unwrap_or(opened).to_path_buf()
-    } else {
+    let dir = if opened.is_dir() {
         opened.to_path_buf()
+    } else {
+        opened.parent().unwrap_or(opened).to_path_buf()
     };
     let dir = std::fs::canonicalize(&dir).unwrap_or(dir);
     find_marker(&dir).unwrap_or(dir)
