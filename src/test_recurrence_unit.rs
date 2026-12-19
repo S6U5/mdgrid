@@ -405,3 +405,40 @@ fn test_rule_type_writes_read_only_readable_rules() {
         None
     );
 }
+
+// ---- 決まりを書く形(組み立ての窓と書き直しが使う) ----
+
+#[test]
+fn test_rule_text_reads_back_as_the_same_rule() {
+    // routine.rule-builder・routine.rule-rewrite の下ごしらえ: 決まりの日本語の形と英語の形は、読み直すと同じ決まり。
+    // 答えの表の決まりと、受け入れの例の形を全部。
+    let table = include_str!("../tests/golden/recurrence.tsv");
+    let mut rules: Vec<&str> = table
+        .lines()
+        .filter(|l| !l.starts_with('#') && !l.is_empty())
+        .filter_map(|l| l.split('\t').next())
+        .collect();
+    rules.extend([
+        "毎月 末日",
+        "monthly 31",
+        "毎年 9月 末日",
+        "every 2w",
+        "every 6m last",
+    ]);
+    for text in rules {
+        let r = rule(text);
+        for ja in [true, false] {
+            let out = r.text(ja);
+            assert_eq!(Rule::parse(&out).as_ref(), Some(&r), "{text} → {out}");
+        }
+    }
+    assert_eq!(rule("every 3m 15").text(true), "3ヶ月ごと 15日");
+    assert_eq!(rule("3ヶ月ごと 15日").text(false), "every 3m 15");
+    assert_eq!(rule("monthly 2nd mon").text(true), "毎月 第2月曜");
+    assert_eq!(
+        rule("毎年 6月 9月 12月 15日").text(false),
+        "yearly jun sep dec 15"
+    );
+    assert_eq!(rule("毎年 6月").text(true), "毎年 6月");
+    assert_eq!(rule("weekly mon tue wed thu fri").text(true), "平日");
+}

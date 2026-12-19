@@ -287,6 +287,125 @@ impl Rule {
         }
     }
 
+    /// routine.rule-builder・routine.rule-rewrite: 同じ回の日になる1行の形。`ja` なら日本語の形、ほかは英語の形
+    /// (`3ヶ月ごと 15日`・`every 3m 15`)。読み直すと同じ決まりになる(`Rule::parse(&r.text(ja)) == Some(r)`)。
+    pub fn text(&self, ja: bool) -> String {
+        let wd = |d: &u32| {
+            if ja {
+                JA_WEEKDAYS[*d as usize].to_string()
+            } else {
+                EN_WEEKDAYS[*d as usize].to_string()
+            }
+        };
+        let days = |days: &[u32], last: bool| -> Vec<String> {
+            let mut v: Vec<String> = days
+                .iter()
+                .map(|d| {
+                    if ja {
+                        format!("{d}{JA_DAY}")
+                    } else {
+                        d.to_string()
+                    }
+                })
+                .collect();
+            if last {
+                v.push(if ja { JA_LAST } else { EN_LAST }.to_string());
+            }
+            v
+        };
+        let spec = |spec: &DaySpec| -> Vec<String> {
+            let nth = |k: i32| match (ja, k) {
+                (true, -1) => JA_FINAL.to_string(),
+                (true, k) => format!("{JA_NTH}{k}"),
+                (false, -1) => EN_LAST.to_string(),
+                (false, k) => EN_ORDINALS[(k.clamp(1, 5) - 1) as usize].to_string(),
+            };
+            match spec {
+                DaySpec::Days { days: d, last } => days(d, *last),
+                DaySpec::Nth { nth: k, weekday } if ja => {
+                    vec![format!(
+                        "{}{}{}",
+                        nth(*k),
+                        JA_WEEKDAYS[*weekday as usize],
+                        JA_WEEKDAY_TAILS[1]
+                    )]
+                }
+                DaySpec::Nth { nth: k, weekday } => {
+                    vec![nth(*k), EN_WEEKDAYS[*weekday as usize].to_string()]
+                }
+                DaySpec::NthWeekday(k) if ja => vec![format!("{}{JA_WEEKDAYS_WORD}", nth(*k))],
+                DaySpec::NthWeekday(k) => vec![nth(*k), EN_WEEKDAY_WORD.to_string()],
+            }
+        };
+        let join = |head: String, rest: Vec<String>| {
+            if rest.is_empty() {
+                head
+            } else {
+                format!("{head} {}", rest.join(" "))
+            }
+        };
+        let every = |n: i64, ja_unit: &str, en_unit: char| {
+            if ja {
+                format!("{n}{ja_unit}")
+            } else {
+                format!("{EN_EVERY} {n}{en_unit}")
+            }
+        };
+        match self {
+            Rule::Daily => if ja { JA_DAILY } else { EN_DAILY }.to_string(),
+            Rule::Weekly(d) if d[..] == WEEKDAYS => if ja {
+                JA_WEEKDAYS_WORD
+            } else {
+                EN_WEEKDAYS_WORD
+            }
+            .to_string(),
+            Rule::Weekly(d) => join(
+                if ja { JA_WEEKLY } else { EN_WEEKLY }.to_string(),
+                d.iter().map(wd).collect(),
+            ),
+            Rule::Monthly { days: d, last } => join(
+                if ja { JA_MONTHLY } else { EN_MONTHLY }.to_string(),
+                days(d, *last),
+            ),
+            Rule::Every(n) => every(*n, JA_EVERY, EN_UNIT_DAYS),
+            Rule::EveryWeeks { n, days: d } => join(
+                every(*n, JA_EVERY_WEEKS, EN_UNIT_WEEKS),
+                d.iter().map(wd).collect(),
+            ),
+            Rule::EveryMonths { n, days: d, last } => join(
+                every(*n, JA_EVERY_MONTHS[0], EN_UNIT_MONTHS),
+                days(d, *last),
+            ),
+            Rule::EveryYears(n) => every(*n, JA_EVERY_YEARS, EN_UNIT_YEARS),
+            Rule::Calendar { months, spec: sp } if months.is_empty() => join(
+                if ja { JA_MONTHLY } else { EN_MONTHLY }.to_string(),
+                spec(sp),
+            ),
+            Rule::Calendar { months, spec: sp } => {
+                let mut rest: Vec<String> = months
+                    .iter()
+                    .map(|m| {
+                        if ja {
+                            format!("{m}{JA_MONTH}")
+                        } else {
+                            EN_MONTHS[(*m - 1) as usize].to_string()
+                        }
+                    })
+                    .collect();
+                // 日を書かない毎年の形は1日(routine.rule-yearly)。
+                if *sp
+                    != (DaySpec::Days {
+                        days: vec![1],
+                        last: false,
+                    })
+                {
+                    rest.extend(spec(sp));
+                }
+                join(if ja { JA_YEARLY } else { EN_YEARLY }.to_string(), rest)
+            }
+        }
+    }
+
     /// routine.rule-type: 今日 `today` 以後の回の日を `n` 個まで(小さい順)。起点の要る決まりで起点が無ければ空。
     pub fn upcoming(&self, start: Option<i64>, today: i64, n: usize) -> Vec<i64> {
         let mut out = Vec::new();
