@@ -796,6 +796,27 @@
   - When: `2026-11-03` と打って Enter
   - Then: 打った日がためる変更。打っている間はカレンダーが打った日の月に動く。
 
+#### 列の型が自分の編集の窓を持つとき(日付・日時のカレンダー、`recurrence` の組み立ての窓 routine.rule-builder)、その列のセルと新しいノートの窓の欄を直すときは、入力ボックスに加えてその型の編集の窓を出し、窓で選んで決めても、入力ボックスに直に打っても値を入れられ、どちらで入れてもセルの値は1行の文字のままにするべき
+`req~cell-edit.type-editor~1` P1
+- Rationale: 文字の形を覚えていなくても選ぶだけで入れられるようにしつつ、セルを分けたり列を増やしたりせず、自由に打てるのも残すため。カレンダー(cell-edit.calendar)と同じ形を、型ごとに足せるようにする。窓を持たない型は今までどおり入力ボックスだけ
+- Acceptance:
+  - Given: 型が `recurrence` の列「繰り返し」のセル
+  - When: そのセルで Enter
+  - Then: 入力ボックスと、組み立ての窓が出る。
+- Acceptance:
+  - Given: 型が `recurrence` の列「繰り返し」のセルを直していて、組み立ての窓が出ている
+  - When: 入力ボックスに `毎日` と打って Enter
+  - Then: `毎日` がためる変更になり、ノートの値は `recurrence: 毎日` の1行の文字。
+- Acceptance:
+  - Given: 型が `recurrence` の列を `ask` に入れた `new_note` の表
+  - When: 新しいノートの窓でその欄に移る
+  - Then: 欄の候補の窓の置き場(cell-edit.new-note-form-popup-place の並べ方)に組み立ての窓が出る。
+- Acceptance:
+  - Given: 型を書いていない文字の列のセル
+  - When: そのセルで Enter
+  - Then: 入力ボックスだけが出る。
+- Needs: stest
+
 #### カレンダーは、←→で1日、↑↓で1週、PageUp・PageDown で1か月動かすべき
 `req~cell-edit.calendar-keys-move~2` P1
 - Acceptance:
@@ -2415,3 +2436,8 @@
 `tbd~cell-edit.children-closed-by-name`
 - Decider: 人
 - Provisional: 既定は無し(`closed_by` を書いた表だけが書く。ノートに列が黙って増えないように)
+
+### 編集の窓を設定で書けるようにするか
+`tbd~cell-edit.config-editor`
+- Decider: 人
+- Provisional: 次の段。今は mdgrid に組み込んだ型(日付・日時・`recurrence`)だけが編集の窓を持つ。設定で欄と選択肢を並べて、決めると1行の文字に組み立てる窓(フォーム)を書けるようにするかは、組み込みの窓を2つ使ってから決める
