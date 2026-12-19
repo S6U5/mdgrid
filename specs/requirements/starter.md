@@ -186,9 +186,62 @@
   - When: 状態を `done` にして保存する
   - Then: ノートの `done_at` は `2026-10-06`。
 
+#### 組み込みのスターター `tasks-ai` のルーチンは、ふだん一覧として置くだけで次の回の日を式で見せ、「回を作る」(`make_runs`)を付けたルーチンだけ、来た回を表「ルーチンの回」(英語は Routine runs)の `Runs/` に作るべき
+`req~starter.tasks-ai-routine-list~1` P1
+- Rationale: ルーチンのたびに回のタスクを作って済にするのは手間なので、要るルーチンだけ回を作り、ほかは一覧で次の日を見るだけにする(2026-12-19 に人が「毎回作られるのだるい」「フラグで作るか作らないか指定する形式がいい」と決めた)。次にやる日・最後にやった日を手で直す列はやめ、決まり(routine.rule)と起点から計算する
+- Acceptance:
+  - Given: 今日が 2026-11-24 で、`tasks-ai` から見本つきで作った台帳(`make_runs: true` は「毎月の請求」だけ)
+  - When: `mdgrid <台帳> --runs`
+  - Then: 「毎月の請求」の回のノートが `Runs/` に1つだけでき、ほかのルーチンの回はできない。
+- Acceptance:
+  - Given: 今日が 2026-11-24 で、`tasks-ai` から見本つきで作った台帳
+  - When: ルーチンの表の最初のタブを `--print` する
+  - Then: どのルーチンの行にも次の回の日(「毎月の請求」は 2026-11-25)が出て、ルーチンのノートに次の日の列は無い。`LANG=en_US.UTF-8` で作った台帳でも同じ。
+- Needs: stest
+
+#### 組み込みのスターター `tasks-ai` の新しいタスクは、名前を今日の日付(`20261124_`)で始め、その日付は名前の欄に出さないべき
+`req~starter.tasks-ai-dated-names~1` P1
+- Rationale: ファイルの並びが作った順になり、同じ名前のタスクを別の日に作れるようにしつつ、表では題だけを読めるようにするため(dotfiles の自分のスターターで使っていた形を組み込みに入れた)
+- Acceptance:
+  - Given: 今日が 2026-11-24 で、`tasks-ai` から作った台帳
+  - When: `mdgrid <台帳> --table タスク --new-note 牛乳を買う`
+  - Then: `Tasks/20261124_牛乳を買う.md` ができる。
+- Needs: stest
+
+#### 組み込みのスターター `tasks-ai` のタスクは、`parent` で親のタスクを指せ、親の候補はまだ済んでいないタスクにし、親を済にすると済んでいない子孫も済にするべき
+`req~starter.tasks-ai-children~1` P1
+- Rationale: 大きなタスクを人の分と AI の分に分けて持てるようにするため
+- Acceptance:
+  - Given: `tasks-ai` から作った台帳の印
+  - When: タスクの表の設定を読む
+  - Then: 親子の列が `parent`、親を済にしたときに子孫も済にし、`parent` の候補は状態が todo・doing・waiting のタスク。
+- Needs: utest
+
+#### 組み込みのスターター `tasks-ai` は、タスクの表に「今週」(期限が7日以内で済んでいない)と「期限切れ」のタブを持ち、ページ「今日」(英語は Today)に今週のタスクと済んでいないルーチンの回を並べるべき
+`req~starter.tasks-ai-today~1` P1
+- Rationale: 毎朝ひらいて、今週の分と期限の過ぎた分、今日来たルーチンの回を1か所で見られるようにするため
+- Acceptance:
+  - Given: 今日が 2026-11-24 で、`tasks-ai` から見本つきで作った台帳
+  - When: タスクの表の「今週」のタブを `--print` する
+  - Then: 期限が 2026-12-01 までで、状態が done・dropped でない行だけが出る。
+- Acceptance:
+  - Given: `tasks-ai` から作った台帳の印
+  - When: ページの設定を読む
+  - Then: ページ「今日」が、タスクの「今週」とルーチンの回の「未完了」を並べる。英語の版では Today が This week と Open を並べる。
+- Needs: utest, stest
+
+#### 組み込みのスターターの言語の変種(`ledger.<言語>/`)は、英語の `ledger/` と、表の数・列のキー・値の候補・決まり・型が同じで、違うのは表・ビュー・ページの名前、列の見出し、値の名前(`labels`)、計算の列の名前、コメントだけにするべき
+`req~starter.lang-same-shape~1` P1
+- Rationale: ノートに書く値(`todo`・`p1`・`human` など)を言語で変えず、どの言語で作った台帳のノートも同じに読めるようにするため。変種を丸ごと持つので、片方だけを直してずれるのを試験で止める
+- Acceptance:
+  - Given: 組み込みの `tasks-ai` の `ledger/` と `ledger.ja/`
+  - When: 2つの印を読み比べる
+  - Then: 名前・見出し・`labels`・コメントを除くと同じ。
+- Needs: utest
+
 #### 組み込みのスターター `tasks`・`tasks-ai` から作った台帳は、新しいタスクの窓で、タブに出しているタグと URL も聞き、`tasks-ai` の新しいルーチンの窓でタグも聞くべき
-`req~starter.tasks-ask-tags~1` P1
-- Rationale: タブにはタグの列があるのに、新しいタスクの窓ではタグを選べず、作ったあとで直すしかなかった(2026-11-27 に人が「タグとかも選べない」と言った)。`tasks-ai` は URL も聞いていなかった。ルーチンのタグは回にも写す
+`req~starter.tasks-ask-tags~2` P1
+- Rationale: タブにはタグの列があるのに、新しいタスクの窓ではタグを選べず、作ったあとで直すしかなかった(2026-11-27 に人が「タグとかも選べない」と言った)。`tasks-ai` は URL も聞いていなかった。ルーチンのタグは回にも写す。2026-12-19 に、タスクに親タスク(starter.tasks-ai-children)、ルーチンに回を作る(starter.tasks-ai-routine-list)を足し、次にやる日を外した
 - Acceptance:
   - Given: `tasks` から作った台帳の表
   - When: 新しいノートの窓を開く
@@ -196,11 +249,11 @@
 - Acceptance:
   - Given: `tasks-ai` から作った台帳のタスクの表
   - When: 新しいノートの窓を開く
-  - Then: 窓の欄は、名前の下に担当・開始日・期限・優先度・タグ・URL の順で並ぶ。
+  - Then: 窓の欄は、名前の下に担当・開始日・期限・優先度・親タスク・タグ・URL の順で並ぶ。
 - Acceptance:
   - Given: `tasks-ai` から作った台帳のルーチンの表
   - When: 新しいノートの窓を開く
-  - Then: 窓の欄は、名前の下に繰り返し・担当・次にやる日・タグの順で並ぶ。`LANG=en_US.UTF-8` で作った台帳では Recurrence・Actor・Next・Tags。
+  - Then: 窓の欄は、名前の下に繰り返し・担当・タグ・回を作るの順で並ぶ。`LANG=en_US.UTF-8` で作った台帳では Recurrence・Actor・Tags・Make runs。
 - Needs: stest
 
 #### ユーザーのスターターは、設定の置き場(cli.config-file)の `starters/<名前>/` に、組み込みと同じ形で置けるべき
