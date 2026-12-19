@@ -23,6 +23,11 @@ date = "date"
 tags = "list"
 # ルーチンの「回を作る」。付けたルーチンだけ、来るたびに回のノートを作る(既定は作らない)。
 make_runs = "checkbox"
+# ルーチンの繰り返しの決まり。直すあいだ次の3回の日と、決まりを組み立てる窓が出る。表では次の回の日が薄い字で
+# 添えられ、読めない決まりには印が付く。
+recurrence = "recurrence"
+# ルーチンの終わりの日。その日より後の回は作らない。
+end = "date"
 
 # 値の候補(CE-36)。セルを直すときと新しいノートの窓に並び、ほかの値には印が付く。
 # actor は誰がやるか: human(人)・ai(エージェント)・both(エージェントが用意して人が仕上げる)。
@@ -88,6 +93,7 @@ left = 'due.relative()'
 "note.status" = { displayName = "状態" }
 "note.actor" = { displayName = "誰が" }
 "note.start" = { displayName = "開始" }
+"note.end" = { displayName = "まで" }
 "note.due" = { displayName = "期限" }
 "note.priority" = { displayName = "優先度" }
 "note.tags" = { displayName = "タグ" }
@@ -147,7 +153,8 @@ where = { status = ["done", "dropped"] }
 order = ["status", "formula.担当", "done_at", "routine"]
 sort = [{ property = "done_at", direction = "DESC" }]
 
-# ルーチン: 繰り返しの決まり(recurrence。毎日・毎週 月 木・毎月 1日 15日・毎月 末日・3日ごと など)を書く。
+# ルーチン: 繰り返しの決まり(recurrence。毎日・毎週 月 木・毎月 第2火曜・3ヶ月ごと 15日・毎年 6月 9月 12月 15日 など)を書くか、
+# セルを直すときに出る窓で組み立てる。`ごと` の仲間は start から数え、end の日より後の回は作らない。
 # ふだんは一覧として置くだけで、次の回の日はビューが計算して見せる(ノートには書かない)。
 # 「回を作る」(make_runs)を付けたルーチンだけ、来た回を「ルーチンの回」の表に1つずつ作る:
 # 開いている間は下の帯に知らせが出て、閉じているあいだは OS の定期実行から mdgrid <この台帳> --runs で作る。
@@ -164,8 +171,8 @@ body = ".mdgrid/templates/routine.md"
 filters = { and = ['file.inFolder("Routines")'] }
 
 [table.base.formulas]
-next = 'recurrence.nextRun(start)'
-next_left = 'recurrence.nextRun(start).relative()'
+next = 'recurrence.nextRun(start, end)'
+next_left = 'recurrence.nextRun(start, end).relative()'
 
 [table.base.properties]
 "note.recurrence" = { displayName = "繰り返し" }

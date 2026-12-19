@@ -22,6 +22,11 @@ date = "date"
 tags = "list"
 # A routine's "make runs". Only routines with it get a note for each run (off by default).
 make_runs = "checkbox"
+# A routine's repeat rule: while you edit it, the next three dates and a window that builds the rule show;
+# the table adds the next date in faint letters, and a rule that can't be read gets a mark.
+recurrence = "recurrence"
+# A routine's last day: no runs after it.
+end = "date"
 
 # Allowed values (CE-36): listed when you edit a cell and in the new note form; other values get a mark.
 # actor is who does the work: human, ai (an agent), or both (an agent prepares, a person finishes).
@@ -147,7 +152,8 @@ where = { status = ["done", "dropped"] }
 order = ["status", "formula.Owner", "done_at", "routine"]
 sort = [{ property = "done_at", direction = "DESC" }]
 
-# Routines: write the rule in recurrence (daily, weekly mon thu, monthly 1 15, monthly last, every 3d, ...).
+# Routines: write the rule in recurrence (daily, weekly mon thu, monthly 2nd tue, every 3m 15, yearly jun sep dec 15, ...),
+# or build it in the window that opens when you edit the cell. The every forms count from start; end stops the runs.
 # A routine is normally just a list entry; the view works out the next date (nothing is written to the note).
 # Only routines with "make runs" (make_runs) get each run as a note in the routine runs table:
 # while the ledger is open the bottom bar tells you, and while it is closed `mdgrid <this ledger> --runs` from the OS scheduler makes them.
@@ -164,12 +170,13 @@ body = ".mdgrid/templates/routine.md"
 filters = { and = ['file.inFolder("Routines")'] }
 
 [table.base.formulas]
-next = 'recurrence.nextRun(start)'
-next_left = 'recurrence.nextRun(start).relative()'
+next = 'recurrence.nextRun(start, end)'
+next_left = 'recurrence.nextRun(start, end).relative()'
 
 [table.base.properties]
 "note.recurrence" = { displayName = "Recurrence" }
 "note.start" = { displayName = "From" }
+"note.end" = { displayName = "Until" }
 "formula.next" = { displayName = "Next" }
 "formula.next_left" = { displayName = "In" }
 "note.actor" = { displayName = "Actor" }

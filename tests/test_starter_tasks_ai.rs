@@ -145,6 +145,43 @@ fn test_tasks_ai_routine_list_shows_next_date() {
 }
 
 #[test]
+fn test_tasks_ai_routine_rules_are_typed_and_readable() {
+    // [stest -> req~starter.tasks-ai-routine-list~1] ルーチンの決まりの列は型 `recurrence` で、見本の決まりはどれも読める
+    // (`--check` に読めない決まりの行が出ない)。新しいルーチンに読めない決まりを渡すと作らない。
+    for (lang, table, bad) in [
+        ("ja_JP.UTF-8", "ルーチン", "読めない決まり"),
+        ("en_US.UTF-8", "Routines", "unreadable rule"),
+    ] {
+        let home = TempDir::new("tasks-ai-rule-type");
+        let h = home.path();
+        let led = make(h, lang);
+        let o = run(h, lang, &["led", "--table", table, "--check"]);
+        let out = String::from_utf8_lossy(&o.stdout);
+        assert!(!out.contains(bad), "{lang}: {out}");
+        let o = run(
+            h,
+            lang,
+            &[
+                "led",
+                "--table",
+                table,
+                "--new-note",
+                "x",
+                "--set",
+                "recurrence=weekly someday",
+            ],
+        );
+        assert!(!o.status.success(), "{lang}");
+        assert!(
+            String::from_utf8_lossy(&o.stderr).contains(bad),
+            "{lang}: {}",
+            String::from_utf8_lossy(&o.stderr)
+        );
+        assert!(!led.join("Routines/x.md").exists(), "{lang}");
+    }
+}
+
+#[test]
 fn test_tasks_ai_new_task_name_starts_with_date() {
     // [stest -> req~starter.tasks-ai-dated-names~1] 新しいタスクの名前は今日の日付で始まる。
     let home = TempDir::new("tasks-ai-dated");
