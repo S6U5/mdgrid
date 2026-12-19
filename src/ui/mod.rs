@@ -3,6 +3,7 @@
 
 pub mod app;
 pub mod bands;
+pub mod builder;
 pub mod calendar;
 mod cands;
 pub mod cell;
@@ -487,6 +488,8 @@ mod test_rich_cells_more;
 mod test_row_lines;
 #[cfg(test)]
 mod test_row_lines_more;
+#[cfg(test)]
+mod test_rule_builder;
 #[cfg(test)]
 mod test_screen_tabs_fixed;
 #[cfg(test)]

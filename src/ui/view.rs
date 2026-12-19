@@ -1785,6 +1785,7 @@ pub fn render(app: &App, w: usize, h: usize) -> Vec<Line<'static>> {
     super::list::overlay(app, &mut lines, w);
     // CE-20: 日付のカレンダーも入力ボックスの下(入らなければ上)に重ねる。
     super::calendar::overlay(app, &mut lines, w);
+    super::builder::overlay(app, &mut lines, w);
     // cell-edit.date-words-preview: 日付の言葉の読みは入力の欄の横に重ねる(date_words.rs)。
     super::date_words::overlay(app, &mut lines, w);
     // CE-16: リストの選択の窓はセルの下(入らなければ上)に重ねる。

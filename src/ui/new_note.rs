@@ -581,6 +581,7 @@ impl App {
             fresh: false,
             mismatch: false,
             cal,
+            rb: None,
         });
         self.set_mode(Mode::Edit);
     }
@@ -755,6 +756,10 @@ impl App {
         if let Some(i) = &mut self.input {
             i.list = list;
             i.fresh = fresh;
+            // routine.rule-builder・cell-edit.type-editor: 型が `recurrence` の欄は、組み立ての窓も出す。
+            if kind == Kind::Recurrence {
+                i.rb = Some(super::builder::Builder::open(&i.text));
+            }
         }
     }
 

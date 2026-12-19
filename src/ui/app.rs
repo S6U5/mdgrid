@@ -1027,11 +1027,13 @@ impl App {
                 // CE-25・CE-26: 新しいノートの入力の確定と取りやめ(new_note.rs)が先。
                 if !self.new_note_input_action(action)
                     && !self.detail_input_action(action)
+                    && !self.builder_action(action)
                     && !self.calendar_action(action)
                 {
                     self.input_action(action);
                 }
                 self.calendar_follow();
+                self.builder_follow();
             }
             Mode::Confirm | Mode::Quit => self.review_action(action),
             Mode::Settings | Mode::SettingsText => self.settings_action(action),

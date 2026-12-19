@@ -235,6 +235,8 @@ mod test_routine_e2e;
 mod test_row_lines_config;
 #[path = "test_row_lines_views.rs"]
 mod test_row_lines_views;
+#[path = "test_rule_builder_e2e.rs"]
+mod test_rule_builder_e2e;
 #[path = "test_rules_config.rs"]
 mod test_rules_config;
 #[path = "test_safety_docs.rs"]

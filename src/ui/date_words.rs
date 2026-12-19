@@ -90,7 +90,7 @@ fn input_preview(app: &App) -> Option<String> {
     }
     let i = app.input.as_ref()?;
     // routine.rule-type: 繰り返しの決まりの列は、打ったあいだ(開いたときの文字のままでも)次の3回の日を見せる。
-    if i.entry == Entry::Text && app.col_type(&i.col) == Kind::Recurrence {
+    if i.rb.is_some() {
         return rule_preview(app, &i.row, &i.text);
     }
     if !matches!(i.entry, Entry::Date | Entry::DateTime) || i.text == i.initial {
