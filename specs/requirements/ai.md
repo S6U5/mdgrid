@@ -201,6 +201,62 @@
   - Then: フォルダ A の台帳にノートができる。
 - Needs: stest
 
+#### MCP の `create` は、フォルダの表では、新しいノートをその表のフォルダ(表の行になる場所)に作るべき
+`req~ai.mcp-create-in-table~1` P1
+- Rationale: 2026-12-19 の見直しで、`[new_note] folder` の無いフォルダの表に `create` すると、ノートが印の根にできて表に出てこないと分かった(答えは成功)。AI は「足した」と人に言い、人の表には無い。画面と、表のフォルダを渡した `--new-note`(cli.new-note-table-folder)は表のフォルダに作るので、`create` も同じ場所に作る。`--new-note --table`(cli.table-new-note)の置き場は変えない
+- Acceptance:
+  - Given: 印に `[[table]] name = "T"`・`path = "t"`・`[table.new_note.set] status = "todo"`(`folder` は無い)の台帳 `notes/`
+  - When: `notes` で起動した `--mcp` に、`create` を `{"table": "T", "name": "x"}` で呼ぶ
+  - Then: `notes/t/x.md` ができ(`notes/x.md` はできない)、フロントマターに `status: todo`。続けて `query` を `{"table": "T"}` で呼ぶと、その行がある。
+- Needs: stest
+
+#### MCP の `create` は、見出しの名前(`query` が返す名前)で渡した列をノートのキーに直して書き、表が置いた列のどれでもない名前は、新しいキーとして書いたことを答えで知らせるべき
+`req~ai.mcp-create-columns~1` P1
+- Rationale: `query` は列を見出しの名前(`Due`)で返すので、AI はその名前のまま `create` に渡しやすい。そのまま書くと別のキー `Due:` ができ、表の期限は空のままで、答えは成功になる(2026-12-19 の試しで起きた)。`update` は見出しの名前を受けるので、`create` も揃える。綴りの違う名前(`deadline`)は、作るのを止めずに知らせる(新しいキーを足したいこともあるため)。表の `.base` が無い表(素のフォルダの表)は、置いた列が分からないので今までどおり
+- Acceptance:
+  - Given: `properties` に `"note.due" = { displayName = "Due" }` を持つ `.base` の表
+  - When: `create` を `{"name": "x", "values": {"Due": "2026-12-30"}}` で呼ぶ
+  - Then: できたノートのフロントマターに `due: 2026-12-30` があり、キー `Due` は無い。
+- Acceptance:
+  - Given: 同じ表
+  - When: `create` を `{"name": "y", "values": {"deadline": "2026-12-30"}}` で呼ぶ
+  - Then: `isError` が偽でノートができ、答えの文に、`deadline` が表の列に無いことと、表の列の名前(due)を知らせる行がある。
+- Needs: stest
+
+#### MCP の `update` は、書いたノートに型と決まりに合わない値があれば、`create` と同じに、その問題の行を答えに添えるべき
+`req~ai.mcp-update-warns~1` P1
+- Rationale: 候補の値の外(`finished`・`Done`)を `update` で書くと、答えは「書いた」だけで、AI も人も気づかない(その行は `then` も動かず、どのビューの「済み」にも入らない)。`create` は作ってから知らせる(tbd~ai.mcp-create-rules)ので、`update` も書いてから知らせる。止めるかどうかは同じ未確定事項で決める
+- Acceptance:
+  - Given: `[table.rules.status] values = ["todo", "done"]` の表の、`status: todo` のノート
+  - When: `update` でそのノートの status を `finished` にする
+  - Then: `isError` が偽でノートの status は finished。答えの文に、そのノートの status が候補に無いことを知らせる行(`--check` の行と同じ)がある。
+- Acceptance:
+  - Given: 同じ表
+  - When: `update` でそのノートの status を `done` にする
+  - Then: 答えの文は、書いたノートのパスと書いた数だけ(問題の行は無い)。
+- Needs: stest
+
+#### MCP は、ビューが行を絞ることを AI に知らせるべき: `tables` は表のビューの名前と選ばないときのビューを、`describe` のまとめはビューごとの絞り込みと列のキーと見出しの名前を持ち、ビューを選ばない `query` は、先頭のビューに絞り込みがあれば、その絞り込みとほかのビューの名前を答えに添える
+`req~ai.mcp-views-shown~1` P1
+- Rationale: ビューを選ばない `query`・`count` は先頭のビューの行だけを読む。先頭が「済みを除く」ビューだと、「済みのタスクは?」に `[]` が返り、AI は「無い」と答える(2026-12-19 の試しで起きた。ビューの名前は、誤ったビューを渡したときの誤りにしか出なかった)。`count` の答えは数だけのままにする(数として読まれるため)。列は、`query` が見出しの名前で返し、絞り込みと並べ替えはキーで書くので、対応をまとめに書く
+- Acceptance:
+  - Given: ビュー `Open`(絞り込み `status != "done"`)と `Done` を、この順に持つ `.base` の表
+  - When: `tables`
+  - Then: その表の `views` が Open・Done、`view` が Open。
+- Acceptance:
+  - Given: 同じ表で、`properties` に `"note.due" = { displayName = "Due" }`
+  - When: `describe`
+  - Then: 答えの頭の `#` の行の中に、ビューの名前 Open とその絞り込み `status != "done"`、ビューの名前 Done、列のキー due と見出しの名前 Due がある。答えの全体は TOML として読める。
+- Acceptance:
+  - Given: 同じ表
+  - When: `query` をビューなしで呼ぶ
+  - Then: 答えの文の JSON の行のあとに、ビューの名前 Open・その絞り込み・ほかのビューの名前 Done を持つ行がある。
+- Acceptance:
+  - Given: 同じ表
+  - When: `query` を `{"view": "Done"}` で呼ぶ
+  - Then: 答えの文は JSON の行だけ(ビューを知らせる行は無い)。
+- Needs: stest
+
 #### MCP の `describe` の答えは、作る・直す前に AI が表の決まりを読めるよう、列の型(`[types]`)・値の決まり(`[rules]`)・新しいノートの決まり(`[new_note]`)を持ち、その頭に、作る・直すときに要る決まり(前もって入る値・必須の列・列の型・候補の値・直に書ける列)のまとめを添えるべき
 `req~ai.mcp-describe-rules~1` P1
 - Rationale: AI が `create`・`update` に渡す値(日付の形・候補の値・必須の列)を、当てずっぽうでなく表の設定から取れるようにする(2026-12-18 に人が「表のルールを取得するなら取得できるように」と言った)。道具の説明も、表を知らないときは先に `describe` を読むよう案内する。設定の全部は長く(見た目の設定が大半)、AI が要る所を見落とすので、頭にまとめを置く。まとめは TOML のコメントの行にして、答えを TOML のまま読めるようにする

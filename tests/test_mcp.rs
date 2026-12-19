@@ -556,3 +556,211 @@ fn test_mcp_update_fills_the_follow_up_value_of_then() {
     assert!(note.contains("status: done"), "{note}");
     assert!(note.contains("done_at: 2026-12-18"), "{note}");
 }
+
+/// 台帳の根 `notes/`: 印に中身を書いた `.base` の表 `Tasks`(ビュー Open・Done、見出しの名前 Due・Status、
+/// status の候補 todo・done)と、ノート `notes/Tasks/a.md`(todo)・`b.md`(done)。
+fn base_ledger(name: &str) -> PathBuf {
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let root =
+        std::env::temp_dir().join(format!("mdgrid-mcp-{name}-{}-{nanos}", std::process::id()));
+    std::fs::create_dir_all(root.join("notes/.mdgrid")).unwrap();
+    std::fs::create_dir_all(root.join("notes/Tasks")).unwrap();
+    std::fs::write(
+        root.join("notes/.mdgrid/workspace.toml"),
+        r#"open = "Tasks"
+
+[types]
+due = "date"
+
+[rules.status]
+values = ["todo", "done"]
+
+[new_note]
+folder = "Tasks"
+
+[[table]]
+name = "Tasks"
+
+[table.base]
+filters = { and = ['file.inFolder("Tasks")'] }
+
+[table.base.properties]
+"note.status" = { displayName = "Status" }
+"note.due" = { displayName = "Due" }
+
+[[table.base.views]]
+type = "table"
+name = "Open"
+filters = 'status != "done"'
+order = ["status", "due"]
+
+[[table.base.views]]
+type = "table"
+name = "Done"
+filters = 'status == "done"'
+order = ["status", "due"]
+"#,
+    )
+    .unwrap();
+    std::fs::write(root.join("notes/Tasks/a.md"), A).unwrap();
+    std::fs::write(
+        root.join("notes/Tasks/b.md"),
+        "---\nstatus: done\ndue: 2026-12-02\n---\n",
+    )
+    .unwrap();
+    root
+}
+
+#[test]
+fn test_mcp_tables_lists_the_views_and_the_default_view() {
+    // [stest -> req~ai.mcp-views-shown~1] ビュー Open・Done の表 → tables の views が Open・Done、view が Open。
+    let root = base_ledger("views-tables");
+    let mut s = Server::start_in(&root, &root, &["notes", "--mcp"]);
+    init(&mut s);
+    let r = s.tool("tables", serde_json::json!({}));
+    let rows: serde_json::Value = serde_json::from_str(&text(&r)).unwrap();
+    assert_eq!(
+        rows[0]["views"],
+        serde_json::json!(["Open", "Done"]),
+        "{rows}"
+    );
+    assert_eq!(rows[0]["view"], "Open", "{rows}");
+}
+
+#[test]
+fn test_mcp_describe_summary_has_the_views_and_the_column_names() {
+    // [stest -> req~ai.mcp-views-shown~1] describe の頭の # の行に、ビュー Open とその絞り込み、ビュー Done、列 due と見出し Due。全体は TOML。
+    let root = base_ledger("views-describe");
+    let mut s = Server::start_in(&root, &root, &["notes", "--mcp"]);
+    init(&mut s);
+    let t = text(&s.tool("describe", serde_json::json!({})));
+    let head: String = t
+        .lines()
+        .take_while(|l| l.starts_with('#'))
+        .collect::<Vec<_>>()
+        .join("\n");
+    assert!(
+        head.contains("Open (only rows where status != \"done\")"),
+        "{head}"
+    );
+    assert!(head.contains("Done ("), "{head}");
+    assert!(head.contains("due (shown as Due)"), "{head}");
+    assert!(toml::from_str::<toml::Value>(&t).is_ok(), "{t}");
+}
+
+#[test]
+fn test_mcp_query_without_a_view_says_which_view_it_read() {
+    // [stest -> req~ai.mcp-views-shown~1] ビューなしの query → JSON の行のあとに、Open・その絞り込み・ほかのビュー Done の行。
+    // `{"view": "Done"}` の query → JSON の行だけ。
+    let root = base_ledger("views-query");
+    let mut s = Server::start_in(&root, &root, &["notes", "--mcp"]);
+    init(&mut s);
+    let t = text(&s.tool("query", serde_json::json!({})));
+    let mut lines = t.lines();
+    let rows: Vec<serde_json::Value> = serde_json::from_str(lines.next().unwrap()).unwrap();
+    assert_eq!(rows.len(), 1, "{t}");
+    let note = lines.next().unwrap_or_default();
+    assert!(note.contains("Open"), "{t}");
+    assert!(note.contains("status != \"done\""), "{t}");
+    assert!(note.contains("Done"), "{t}");
+    let t = text(&s.tool("query", serde_json::json!({"view": "Done"})));
+    assert_eq!(t.lines().count(), 1, "{t}");
+    let rows: Vec<serde_json::Value> = serde_json::from_str(&t).unwrap();
+    assert_eq!(rows.len(), 1, "{t}");
+}
+
+#[test]
+fn test_mcp_update_reports_a_value_outside_the_allowed_values() {
+    // [stest -> req~ai.mcp-update-warns~1] update で status を finished → 書いて、答えにそのノートの status の問題の行。
+    // done にする → 答えはパスと数だけ。
+    let root = base_ledger("update-warns");
+    let mut s = Server::start_in(&root, &root, &["notes", "--mcp"]);
+    init(&mut s);
+    let rows: Vec<serde_json::Value> = serde_json::from_str(
+        text(&s.tool("query", serde_json::json!({})))
+            .lines()
+            .next()
+            .unwrap(),
+    )
+    .unwrap();
+    let path = rows[0]["path"].as_str().unwrap().to_string();
+    let r = s.tool(
+        "update",
+        serde_json::json!({"reason": "r", "changes": [{"path": path, "status": "finished"}]}),
+    );
+    assert_eq!(r["result"]["isError"], false, "{r}");
+    let note = std::fs::read_to_string(root.join("notes/Tasks/a.md")).unwrap();
+    assert!(note.contains("status: finished"), "{note}");
+    let t = text(&r);
+    assert!(
+        t.lines()
+            .any(|l| l.contains("a.md:") && l.contains("status")),
+        "{t}"
+    );
+    let r = s.tool(
+        "update",
+        serde_json::json!({"reason": "r", "changes": [{"path": path, "status": "done"}]}),
+    );
+    let t = text(&r);
+    assert_eq!(t.lines().count(), 2, "{t}");
+    assert!(!t.contains("a.md:"), "{t}");
+}
+
+#[test]
+fn test_mcp_create_takes_the_shown_name_of_a_column() {
+    // [stest -> req~ai.mcp-create-columns~1] create に見出しの名前 Due → ノートに due: 2026-12-30、キー Due は無い。
+    let root = base_ledger("create-shown");
+    let mut s = Server::start_in(&root, &root, &["notes", "--mcp"]);
+    init(&mut s);
+    let r = s.tool(
+        "create",
+        serde_json::json!({"name": "x", "values": {"Due": "2026-12-30"}}),
+    );
+    assert_eq!(r["result"]["isError"], false, "{r}");
+    let note = std::fs::read_to_string(root.join("notes/Tasks/x.md")).unwrap();
+    assert!(note.contains("due: 2026-12-30"), "{note}");
+    assert!(!note.contains("Due"), "{note}");
+}
+
+#[test]
+fn test_mcp_create_names_a_column_the_table_does_not_have() {
+    // [stest -> req~ai.mcp-create-columns~1] create に表に無い列 deadline → ノートはでき、答えに deadline と表の列 due の行。
+    let root = base_ledger("create-unknown");
+    let mut s = Server::start_in(&root, &root, &["notes", "--mcp"]);
+    init(&mut s);
+    let r = s.tool(
+        "create",
+        serde_json::json!({"name": "y", "values": {"deadline": "2026-12-30"}}),
+    );
+    assert_eq!(r["result"]["isError"], false, "{r}");
+    assert!(root.join("notes/Tasks/y.md").exists());
+    let t = text(&r);
+    assert!(
+        t.lines()
+            .skip(1)
+            .any(|l| l.contains("deadline") && l.contains("due")),
+        "{t}"
+    );
+}
+
+#[test]
+fn test_mcp_create_puts_the_note_in_the_folder_of_a_folder_table() {
+    // [stest -> req~ai.mcp-create-in-table~1] folder の無いフォルダの表 T に create → notes/t/x.md(notes/x.md でなく)、
+    // status: todo。続く query にその行。
+    let root = ledger(
+        "create-in-table",
+        "[table.new_note.set]\nstatus = \"todo\"\n",
+    );
+    let mut s = Server::start_in(&root, &root, &["notes", "--mcp"]);
+    init(&mut s);
+    let r = s.tool("create", serde_json::json!({"table": "T", "name": "x"}));
+    assert_eq!(r["result"]["isError"], false, "{r}");
+    assert!(!root.join("notes/x.md").exists(), "{r}");
+    let note = std::fs::read_to_string(root.join("notes/t/x.md")).unwrap();
+    assert!(note.contains("status: todo"), "{note}");
+    let t = text(&s.tool("query", serde_json::json!({"table": "T"})));
+    assert!(t.contains("x.md"), "{t}");
+}

@@ -25,12 +25,12 @@ const QUERY_MAX: usize = 2000;
 /// 道具の定義(`tools/list`)。
 fn tools() -> serde_json::Value {
     let table = serde_json::json!({"type": "string", "description": "Table name in the ledger (see the tables tool). Omit for the table mdgrid was started with."});
-    let view = serde_json::json!({"type": "string", "description": "View name of the table. Omit for the table's default view."});
+    let view = serde_json::json!({"type": "string", "description": "View name of the table. Omit for the table's first view. A view can hide rows (for example finished tasks): tables lists the view names and describe their filters."});
     let filter = serde_json::json!({"type": ["string", "array"], "items": {"type": "string"}, "description": "Obsidian Bases filter expression(s), e.g. status == \"todo\" or due <= today() + \"7d\". Several are all required."});
     serde_json::json!([
         {
             "name": "tables",
-            "description": "List the tables of this ledger (name, path and default view).",
+            "description": "List the tables of this ledger: name, path, views (the view names) and view (the view that query, count and check read when you pass none).",
             "inputSchema": {"type": "object", "properties": {}},
         },
         {
@@ -40,7 +40,7 @@ fn tools() -> serde_json::Value {
         },
         {
             "name": "query",
-            "description": "Read rows as a JSON array of objects: path, the view's columns, and _rev. Keep path and _rev when you send changes to update.",
+            "description": "Read rows of one view as a JSON array of objects: path, the view's columns, and _rev. Keep path and _rev when you send changes to update. Rows the view filters out are not returned; when the view has a filter of its own, a line after the JSON says so and names the other views.",
             "inputSchema": {"type": "object", "properties": {
                 "table": table, "view": view, "filter": filter,
                 "sort": {"type": ["string", "array"], "items": {"type": "string"}, "description": "Column to sort by, column:desc for descending. Several break ties."},
@@ -49,7 +49,7 @@ fn tools() -> serde_json::Value {
         },
         {
             "name": "count",
-            "description": "Count the rows of a table or view, optionally filtered.",
+            "description": "Count the rows of one view (the first view unless you pass view; rows the view filters out are not counted), optionally filtered.",
             "inputSchema": {"type": "object", "properties": {"table": table, "view": view, "filter": filter}},
         },
         {
@@ -59,7 +59,7 @@ fn tools() -> serde_json::Value {
         },
         {
             "name": "update",
-            "description": "Change values. Each change is an object with path and _rev from query plus the columns to set. Columns allowed by the ledger's ai.write are written (by default every column); when the ledger limits ai.write, a change to any other column is left as a proposal that a person reviews in mdgrid, and the answer says how many. The table's own follow-up rules run as they do on the screen (for example, setting status to done can fill in the done date), so set only what you mean to change. A row whose note changed after your query is refused: query again and redo the change.",
+            "description": "Change values. Each change is an object with path and _rev from query plus the columns to set. Columns allowed by the ledger's ai.write are written (by default every column); when the ledger limits ai.write, a change to any other column is left as a proposal that a person reviews in mdgrid, and the answer says how many. The table's own follow-up rules run as they do on the screen (for example, setting status to done can fill in the done date), so set only what you mean to change. A value outside a column's allowed values is written and then listed in the answer: fix it with another update. A row whose note changed after your query is refused: query again and redo the change.",
             "inputSchema": {"type": "object", "required": ["reason", "changes"], "properties": {
                 "table": table, "view": view,
                 "reason": {"type": "string", "description": "One line on why, shown to the person who reviews the proposal."},
@@ -68,7 +68,7 @@ fn tools() -> serde_json::Value {
         },
         {
             "name": "create",
-            "description": "Create one new note (a new row, such as a task) the way the mdgrid screen does: the table's [new_note] settings decide the folder, the head of the name, the values filled in for you and the body template, so pass only the name and the values you want to set. Returns the path of the new note; an existing note is never overwritten. Values are read by the column type (dates as YYYY-MM-DD) and a value of the wrong type creates nothing. If a value is not one of the allowed values, the note is created and the problem is listed in the answer: fix it with update. Call describe first to see the column types, the allowed values and the required columns.",
+            "description": "Create one new note (a new row, such as a task) the way the mdgrid screen does: the table's [new_note] settings decide the folder, the head of the name, the values filled in for you and the body template, so pass only the name and the values you want to set. Returns the path of the new note; an existing note is never overwritten. Values are read by the column type (dates as YYYY-MM-DD) and a value of the wrong type creates nothing. If a value is not one of the allowed values, the note is created and the problem is listed in the answer: fix it with update. Name the columns by their keys (describe lists them; the names query shows are also accepted). A column the table does not have is written as a new key and named in the answer. Call describe first to see the column types, the allowed values and the required columns.",
             "inputSchema": {"type": "object", "required": ["name"], "properties": {
                 "table": table,
                 "name": {"type": "string", "description": "Name of the note without .md, e.g. the task's title. The table may put a head such as today's date before it."},
@@ -331,7 +331,9 @@ fn call(
                 (text, true)
             } else {
                 // ai.mcp-describe-rules: 作る・直すときに要る決まりを、長い設定の頭にまとめて添える。
-                (format!("{}{text}", summary(&text)), false)
+                let base = base_of(paths, get("table").or(table));
+                let extra = base.as_ref().map(table_lines).unwrap_or_default();
+                (format!("{}{text}", summary(&text, &extra)), false)
             }
         }
         "count" => run(&with(&["--count"], filters), None, false),
@@ -355,12 +357,22 @@ fn call(
                 .get("limit")
                 .and_then(serde_json::Value::as_u64)
                 .map_or(QUERY_LIMIT, |n| (n as usize).clamp(1, QUERY_MAX));
+            // ai.mcp-views-shown: ビューを選ばずに読んだ行が、既定のビューの絞り込みを通った行だけなら、そう添える。
+            let note = if get("view").or(view).is_none() {
+                base_of(paths, get("table").or(table))
+                    .as_ref()
+                    .and_then(view_note)
+                    .map(|n| format!("\n{n}"))
+                    .unwrap_or_default()
+            } else {
+                String::new()
+            };
             match serde_json::from_str::<Vec<serde_json::Value>>(&text) {
                 Ok(rows) if rows.len() > limit => {
                     let shown = serde_json::Value::Array(rows[..limit].to_vec());
-                    (format!("{shown}\n(showing {limit} of {} rows; narrow it with filter or raise limit)", rows.len()), false)
+                    (format!("{shown}\n(showing {limit} of {} rows; narrow it with filter or raise limit){note}", rows.len()), false)
                 }
-                Ok(rows) => (serde_json::Value::Array(rows).to_string(), false),
+                Ok(rows) => (format!("{}{note}", serde_json::Value::Array(rows)), false),
                 Err(_) => (text, false),
             }
         }
@@ -371,17 +383,31 @@ fn call(
             let Some(changes) = args.get("changes").filter(|c| c.is_array()) else {
                 return Some(("update needs changes: an array of objects with path, _rev and the columns to set".into(), true));
             };
-            run(
+            let (done, err) = run(
                 &with(&["--apply", "-", "--propose"], vec![reason.into()]),
                 Some(&changes.to_string()),
                 false,
-            )
+            );
+            if err {
+                return Some((done, true));
+            }
+            // ai.mcp-update-warns: 書いたノートの、型と決まりに合わない値を答えに添える(`create` と同じに、書いてから知らせる)。
+            let (problems, _) = run(&with(&["--check"], Vec::new()), None, true);
+            let mine = problems_of(&problems, &done);
+            if mine.is_empty() {
+                (done, false)
+            } else {
+                (format!("{done}\nWritten, but these values in the notes you changed do not fit the table's rules (see describe; fix them with update):\n{}", mine.join("\n")), false)
+            }
         }
         "create" => {
             let Some(note) = get("name").filter(|n| !n.trim().is_empty()) else {
                 return Some(("create needs a non-empty name".into(), true));
             };
-            let sets = match set_args(args.get("values")) {
+            // ai.mcp-create-columns: 見出しの名前(`query` が返す名前)で渡した列は、ノートのキーに直す。
+            let base = base_of(paths, get("table").or(table));
+            let (values, unknown) = keyed(args.get("values"), base.as_ref());
+            let sets = match set_args(values.as_ref()) {
                 Ok(s) => s,
                 Err(why) => return Some((why, true)),
             };
@@ -392,6 +418,21 @@ fn call(
                 a.push(t.into());
             }
             let table_args = a.clone();
+            // ai.mcp-create-in-table: フォルダの表は、そのフォルダを渡して作る(cli.new-note-table-folder の道)。印の根と
+            // 表の名前で作ると、`[new_note] folder` の無い表では印の根にできて、表の行にならない。
+            // 渡したフォルダが印の根かその表のフォルダのとき、渡した書き方のままで表のフォルダを指す(答えのパスの形を変えない)。
+            let folder = paths.first().filter(|p| p.is_dir()).and_then(|start| {
+                let root = mdgrid::workspace::find_marker(start)?;
+                let full = table_path(paths, get("table").or(table)).filter(|p| p.is_dir())?;
+                if mdgrid::workspace::same_path(&full, start) {
+                    return Some(start.clone());
+                }
+                let rel = full.strip_prefix(&root).ok()?.to_path_buf();
+                mdgrid::workspace::same_path(&root, start).then(|| start.join(rel))
+            });
+            if let Some(folder) = folder {
+                a = vec![folder.into_os_string()];
+            }
             a.push("--new-note".into());
             a.push(note.into());
             a.extend(sets);
@@ -403,18 +444,20 @@ fn call(
             let mut check = table_args;
             check.push("--check".into());
             let (problems, _) = run(&check, None, true);
-            let path = made.lines().next().unwrap_or_default();
-            let mine: Vec<&str> = problems
-                .lines()
-                .filter(|l| {
-                    !path.is_empty() && l.strip_prefix(path).is_some_and(|r| r.starts_with(':'))
-                })
-                .collect();
-            if mine.is_empty() {
-                (made, false)
-            } else {
-                (format!("{made}\nCreated, but these values do not fit the table's rules (see describe; fix them with update):\n{}", mine.join("\n")), false)
+            let mine = problems_of(&problems, made.lines().next().unwrap_or_default());
+            let mut out = made;
+            if !mine.is_empty() {
+                out.push_str("\nCreated, but these values do not fit the table's rules (see describe; fix them with update):\n");
+                out.push_str(&mine.join("\n"));
             }
+            if let (false, Some(b)) = (unknown.is_empty(), base.as_ref()) {
+                out.push_str(&format!(
+                    "\nNote: the table has no column named {}, so it was written to the note as a new key. The table's columns: {}.",
+                    unknown.join(", "),
+                    b.declared_columns().join(", ")
+                ));
+            }
+            (out, false)
         }
         _ => return None,
     })
@@ -423,7 +466,7 @@ fn call(
 /// `describe` の答えの頭に添えるまとめ(ai.mcp-describe-rules): 設定の TOML から、新しいノートの決まり(置き場・
 /// 名前の頭・前もって入る値・必須の列)と、列の型・候補の値・直に書ける列を、TOML のコメントの行で書く(答えは
 /// TOML のまま読める)。読めない設定と、書くことが無いときは空。
-fn summary(settings: &str) -> String {
+fn summary(settings: &str, extra: &[String]) -> String {
     let Ok(conf) = toml::from_str::<toml::Value>(settings) else {
         return String::new();
     };
@@ -433,7 +476,7 @@ fn summary(settings: &str) -> String {
             .map(|a| a.iter().map(plain).collect())
             .unwrap_or_default()
     };
-    let mut lines: Vec<String> = Vec::new();
+    let mut lines: Vec<String> = extra.to_vec();
     if let Some(new_note) = table(conf.get("new_note")) {
         let text = |k: &str| {
             new_note
@@ -654,7 +697,12 @@ fn tables_json(paths: &[PathBuf]) -> String {
                 .into_iter()
                 .map(|t| {
                     let rel = t.path.strip_prefix(&root).map_or_else(|_| t.path.clone(), Path::to_path_buf);
-                    serde_json::json!({"name": t.name, "path": rel.to_string_lossy(), "view": t.view})
+                    // ai.mcp-views-shown: 表のビューの名前と、選ばないときのビュー。
+                    let views: Vec<String> = read_base(&t.path)
+                        .map(|b| b.views.into_iter().map(|v| v.name).collect())
+                        .unwrap_or_default();
+                    let view = t.view.clone().or_else(|| views.first().cloned());
+                    serde_json::json!({"name": t.name, "path": rel.to_string_lossy(), "view": view, "views": views})
                 })
                 .collect::<Vec<_>>()
         })
@@ -665,4 +713,142 @@ fn tables_json(paths: &[PathBuf]) -> String {
             .to_string();
     }
     serde_json::Value::Array(tables).to_string()
+}
+
+/// `.base` の表(ファイルか、印に中身を書いた表)を読む。`.base` でない・読めないなら None。
+fn read_base(path: &Path) -> Option<mdgrid::base::Base> {
+    if path.extension().is_none_or(|x| x != "base") {
+        return None;
+    }
+    let text = match mdgrid::workspace::inline_base(path) {
+        Some((text, _)) => text,
+        None => mdgrid::textfile::read_text(path).ok()?,
+    };
+    mdgrid::base::parse(&text).ok()
+}
+
+/// 道具が向く印の表のパス(`.base` かフォルダ): `table` の名前の表、無ければ印の `open` の表。印が無ければ None。
+fn table_path(paths: &[PathBuf], table: Option<&str>) -> Option<PathBuf> {
+    let start = paths.first()?;
+    let dir = if start.is_file() {
+        start.parent()?.to_path_buf()
+    } else {
+        start.clone()
+    };
+    let root = mdgrid::workspace::find_marker(&dir)?;
+    match table {
+        Some(name) => {
+            let (w, _) = mdgrid::workspace::read_marker(&root);
+            Some(w.tables.into_iter().find(|t| t.name == name)?.path)
+        }
+        None => Some(mdgrid::workspace::marker_open(&root).0?.path),
+    }
+}
+
+/// 道具が向く表の `.base`: 起動で渡した `.base`、印の表なら `table` の名前の表(無ければ印の `open` の表)。
+/// 素のフォルダの表は None。
+fn base_of(paths: &[PathBuf], table: Option<&str>) -> Option<mdgrid::base::Base> {
+    let start = paths.first()?;
+    if start.extension().is_some_and(|x| x == "base") {
+        return read_base(start);
+    }
+    read_base(&table_path(paths, table)?)
+}
+
+/// ビューの絞り込みを1つの文にする(無ければ None)。
+fn view_filter(v: &mdgrid::base::View) -> Option<String> {
+    let exprs = v.filter_exprs(&mut Vec::new());
+    (!exprs.is_empty()).then(|| exprs.join(" && "))
+}
+
+/// `describe` のまとめに足す行(ai.mcp-views-shown・ai.mcp-create-columns): ビューとその絞り込み、列のキーと見出しの名前。
+fn table_lines(base: &mdgrid::base::Base) -> Vec<String> {
+    let mut lines = Vec::new();
+    if !base.views.is_empty() {
+        let views: Vec<String> = base
+            .views
+            .iter()
+            .map(|v| match view_filter(v) {
+                Some(f) => format!("{} (only rows where {f})", v.name),
+                None => format!("{} (every row)", v.name),
+            })
+            .collect();
+        lines.push(format!(
+            "Views: {}. query, count and check read one view, the first one unless you pass view, so rows outside it are not in the answer: pick the view that holds the rows you want.",
+            views.join("; ")
+        ));
+    }
+    let named: Vec<String> = base
+        .declared_columns()
+        .into_iter()
+        .filter_map(|c| {
+            let title = base.column_title(&c);
+            (title != c).then(|| format!("{c} (shown as {title})"))
+        })
+        .collect();
+    if !named.is_empty() {
+        lines.push(format!(
+            "Columns by key: {}. query answers with the shown names; write filter and sort with the keys.",
+            named.join(", ")
+        ));
+    }
+    lines
+}
+
+/// ビューを選ばずに `query` した答えに添える行: 先頭のビューに絞り込みがあるときだけ、その絞り込みとほかのビュー。
+fn view_note(base: &mdgrid::base::Base) -> Option<String> {
+    let first = base.views.first()?;
+    let filter = view_filter(first)?;
+    let others: Vec<&str> = base.views[1..].iter().map(|v| v.name.as_str()).collect();
+    Some(if others.is_empty() {
+        format!("(view {}: only rows where {filter})", first.name)
+    } else {
+        format!(
+            "(view {}: only rows where {filter}; other views: {})",
+            first.name,
+            others.join(", ")
+        )
+    })
+}
+
+/// `--check` の答え `problems` から、`paths`(1行に1つのパス。ほかの行は当たらない)のノートの行を取り出す。
+fn problems_of<'a>(problems: &'a str, paths: &str) -> Vec<&'a str> {
+    let paths: Vec<&str> = paths.lines().filter(|l| !l.is_empty()).collect();
+    problems
+        .lines()
+        .filter(|l| {
+            paths
+                .iter()
+                .any(|p| l.strip_prefix(p).is_some_and(|r| r.starts_with(':')))
+        })
+        .collect()
+}
+
+/// `create` の `values` のキーを、表の列のキーに直す(ai.mcp-create-columns): 見出しの名前で渡した列はそのキーにし、
+/// 表が置いた列のどれでもないキーは、名前を2つ目に返す(値はそのまま書く)。表の `.base` が無ければ何もしない。
+fn keyed(
+    values: Option<&serde_json::Value>,
+    base: Option<&mdgrid::base::Base>,
+) -> (Option<serde_json::Value>, Vec<String>) {
+    let (Some(serde_json::Value::Object(map)), Some(base)) = (values, base) else {
+        return (values.cloned(), Vec::new());
+    };
+    let columns = base.declared_columns();
+    let mut out = serde_json::Map::new();
+    let mut unknown = Vec::new();
+    for (k, v) in map {
+        let key = if columns.contains(k) {
+            k.clone()
+        } else if let Some(c) = columns.iter().find(|c| base.column_title(c) == *k) {
+            c.clone()
+        } else {
+            unknown.push(k.clone());
+            k.clone()
+        };
+        // 同じ列をキーと見出しの両方で渡したら、キーで渡した値を残す。
+        if !(out.contains_key(&key) && key != *k) {
+            out.insert(key, v.clone());
+        }
+    }
+    (Some(serde_json::Value::Object(out)), unknown)
 }
