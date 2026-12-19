@@ -304,6 +304,8 @@ What one rule can't say, split like this:
 
 The other repeat patterns we looked at, and why some are not handled, are in [docs/recurrence-patterns.md](../../recurrence-patterns.md) (in Japanese).
 
+**Check a rule as you type it**: set the type of the rule column to `"recurrence"` in the marker's `[types]` (`recurrence = "recurrence"`). While you edit the cell, the next three run dates show beside the input, or "not a rule" when the rule can't be read; Enter still writes what you typed. In the table, a rule that can be read gets its next run date in faint letters after the value (only on screen; the note doesn't change), and one that can't be read gets the `!` mark. `mdgrid <ledger> --check` lists each rule that can't be read as `<path>:<line>: <column>: unreadable rule: <value>`, so you can fix them later. Writes by AI and tools (`--apply`, `--new-note --set`, MCP) refuse a rule that can't be read and say why, and they report the next three run dates of a rule they wrote.
+
 A note with an empty rule column is a routine that makes no runs. A rule that can't be read (`weekly someday`) gets a reason with the note's name and the value, and the other routines still make their runs.
 
 A run note is named like `Runs/Weekly review 2026-11-23.md`. Its frontmatter has the link `routine: "[[Weekly review]]"`, the run's date `date`, and the `set` and `copy` values, and its body starts with a heading of the run's name. The `name` and `body` templates change the name and the body.

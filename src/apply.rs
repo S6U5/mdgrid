@@ -253,7 +253,7 @@ fn entry_of(kind: Kind) -> Entry {
         Kind::Checkbox => Entry::Checkbox,
         Kind::Date => Entry::Date,
         Kind::DateTime => Entry::DateTime,
-        Kind::Text | Kind::List => Entry::Text,
+        Kind::Text | Kind::List | Kind::Recurrence => Entry::Text,
     }
 }
 
@@ -261,6 +261,10 @@ fn entry_of(kind: Kind) -> Entry {
 /// 当てる日で値が変わるので読まない)。
 fn text_value(s: &str, kind: Kind, today: i64, fmt: &DateFormat) -> Result<NewValue, String> {
     let t = s.trim();
+    // routine.rule-type-writes: 繰り返しの決まりの列には、読めない決まりを書かない(打ったままの文字で書く)。
+    if kind == Kind::Recurrence && !t.is_empty() && mdgrid::recurrence::Rule::parse(t).is_none() {
+        return Err(Msg::RuleWriteBad.fill(&[&t]));
+    }
     if matches!(kind, Kind::Date | Kind::DateTime)
         && !t.is_empty()
         && types::parse_date(t).is_none()
@@ -356,6 +360,8 @@ pub(crate) struct Plan {
     pub problems: Vec<String>,
     /// 書けない列(`file.*`・`formula.*`)で、今と違う値の直しの数と列の名前(当てずに知らせる)。
     pub ignored: (usize, Vec<String>),
+    /// routine.rule-type-writes: 書く繰り返しの決まりの、次の3回の日の行(書いたあとに標準エラーに出す)。
+    pub hints: Vec<String>,
 }
 
 /// path から行を引いた結果。
@@ -421,11 +427,13 @@ pub(crate) fn plan(
     today: i64,
     fmt: &DateFormat,
     follow: &dyn Fn(&str) -> Follow,
+    types: &std::collections::BTreeMap<String, Kind>,
 ) -> Plan {
     let mut changes = Changes::new();
     let mut problems = Vec::new();
     let mut done: HashMap<(RowId, String), usize> = HashMap::new();
     let mut ignored = (0usize, Vec::<String>::new());
+    let mut hints = Vec::new();
     // 当てるセル: (ノートが初めて出た順, ノート, 入力の行, 列, 値, その列の一緒に入れる値)。
     let mut sets = Vec::new();
     let mut first_seen: HashMap<RowId, usize> = HashMap::new();
@@ -484,7 +492,13 @@ pub(crate) fn plan(
                 continue;
             }
             let ck = src.kind(id);
-            let v = match to_value(cell, ck.kind, cur.value.as_ref(), today, fmt) {
+            // routine.rule-type-writes: 設定の `[types]` で繰り返しの決まりにした列は、読めない決まりを書かない
+            // (ほかの型は今までどおりノートと types.json の型で読む)。
+            let kind = match types.get(id) {
+                Some(Kind::Recurrence) => Kind::Recurrence,
+                _ => ck.kind,
+            };
+            let v = match to_value(cell, kind, cur.value.as_ref(), today, fmt) {
                 Ok(v) => v,
                 Err(e) => {
                     problems.push(Msg::ApplyBadValue.fill(&[&r.line, &r.path, id, &e]));
@@ -501,6 +515,9 @@ pub(crate) fn plan(
             }
             let order = first_seen.len();
             let at = *first_seen.entry(row.clone()).or_insert(order);
+            if let (Kind::Recurrence, NewValue::Str(s)) = (kind, &v) {
+                hints.extend(mdgrid::recurrence::next_runs_line(id, s, today));
+            }
             sets.push((at, row.clone(), r, id, v, follow(id)));
         }
     }
@@ -516,6 +533,7 @@ pub(crate) fn plan(
         changes,
         problems,
         ignored,
+        hints,
     }
 }
 

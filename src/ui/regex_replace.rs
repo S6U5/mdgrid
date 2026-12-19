@@ -103,7 +103,7 @@ impl App {
             Kind::Checkbox => Entry::Checkbox,
             Kind::Date => Entry::Date,
             Kind::DateTime => Entry::DateTime,
-            Kind::Text | Kind::List => Entry::Text,
+            Kind::Text | Kind::List | Kind::Recurrence => Entry::Text,
         };
         let mut reasons: Vec<String> = Vec::new();
         let mut items: Vec<(RowId, Option<NewValue>)> = Vec::new();

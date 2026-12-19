@@ -213,6 +213,10 @@ mod test_propose;
 mod test_readonly_permission;
 #[path = "test_recent_e2e.rs"]
 mod test_recent_e2e;
+#[path = "test_recurrence_type.rs"]
+mod test_recurrence_type;
+#[path = "test_recurrence_type_e2e.rs"]
+mod test_recurrence_type_e2e;
 #[path = "test_relations_e2e.rs"]
 mod test_relations_e2e;
 #[path = "test_relmap_names_e2e.rs"]

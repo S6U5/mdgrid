@@ -713,6 +713,8 @@ pub fn typed(kind: Kind, s: &str) -> Option<NewValue> {
             .then(|| NewValue::Date(t.to_string()))
         }
         Kind::List => (!s.is_empty()).then(|| NewValue::List(vec![s.to_string()])),
+        // routine.rule-type-writes: 繰り返しの決まりの列は、読める決まりだけ(打ったままの文字で書く)。
+        Kind::Recurrence => crate::recurrence::Rule::parse(s).map(|_| NewValue::Str(s.to_string())),
     }
 }
 

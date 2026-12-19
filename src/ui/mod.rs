@@ -450,6 +450,8 @@ mod test_read_only_reason;
 #[cfg(test)]
 mod test_recent;
 #[cfg(test)]
+mod test_recurrence_type;
+#[cfg(test)]
 mod test_regex_replace;
 #[cfg(test)]
 mod test_relations;

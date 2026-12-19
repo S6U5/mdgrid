@@ -379,3 +379,29 @@ fn test_rule_matches_the_rrule_golden_table() {
         wrong[..wrong.len().min(20)].join("\n")
     );
 }
+
+// ---- routine.rule-type-writes(値の読み) ----
+
+#[test]
+fn test_rule_type_writes_read_only_readable_rules() {
+    // [utest -> req~routine.rule-type-writes~1] 型が `recurrence` の列の書き込みは、読める決まりだけを打ったままの
+    // 文字で書き、読めない決まりは書かない。書いた決まりには次の3回の日の1行を添える。
+    use crate::newnote::typed;
+    use crate::types::Kind;
+    use crate::writeback::NewValue;
+    assert_eq!(
+        typed(Kind::Recurrence, "毎月 第2火曜"),
+        Some(NewValue::Str("毎月 第2火曜".into()))
+    );
+    assert_eq!(typed(Kind::Recurrence, "毎週かも"), None);
+    assert_eq!(typed(Kind::Recurrence, "月の終わりごろ"), None);
+    let line = crate::recurrence::next_runs_line("繰り返し", "毎月 第2火曜", day(TODAY)).unwrap();
+    for d in ["2026-12-08", "2027-01-12", "2027-02-09"] {
+        assert!(line.contains(d) && line.contains("繰り返し"), "{line}");
+    }
+    // 起点の要る決まりは、起点が分からないので日を添えない。
+    assert_eq!(
+        crate::recurrence::next_runs_line("繰り返し", "every 3m", day(TODAY)),
+        None
+    );
+}

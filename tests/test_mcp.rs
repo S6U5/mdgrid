@@ -1194,3 +1194,55 @@ fn test_mcp_update_takes_the_shown_name_of_a_column_outside_the_view() {
     assert!(note.contains("done_at: 2026-12-10"), "{note}");
     assert!(!note.contains("Done"), "{note}");
 }
+
+#[test]
+fn test_mcp_update_refuses_an_unreadable_repeat_rule() {
+    // [stest -> req~routine.rule-type-writes~1] 型が `recurrence` の列 `repeat` に update で `月の終わりごろ` を渡す →
+    // 誤りで、ノートのバイトは変わらず、答えに列の名前・値・読めない理由と書ける形の例。
+    let root = ledger(
+        "update-rule",
+        "[table.types]\nrepeat = \"recurrence\"\n\n[table.ai]\nwrite = [\"repeat\"]\n",
+    );
+    let mut s = Server::start(&root);
+    init(&mut s);
+    let r = s.tool("query", serde_json::json!({}));
+    let rows: serde_json::Value = serde_json::from_str(&text(&r)).unwrap_or_default();
+    let (path, rev) = (rows[0]["path"].clone(), rows[0]["_rev"].clone());
+    let r = s.tool(
+        "update",
+        serde_json::json!({"reason": "繰り返しを足す", "changes": [{"path": path, "_rev": rev, "repeat": "月の終わりごろ"}]}),
+    );
+    assert_eq!(r["result"]["isError"], true, "{r}");
+    let t = text(&r);
+    assert!(
+        t.contains("repeat")
+            && t.contains("月の終わりごろ")
+            && t.contains("unreadable rule")
+            && t.contains("monthly 2nd tue"),
+        "{t}"
+    );
+    assert_eq!(
+        std::fs::read_to_string(root.join("notes/t/a.md")).unwrap(),
+        A
+    );
+    // 読める決まりは書ける。
+    let r = s.tool("query", serde_json::json!({}));
+    let rows: serde_json::Value = serde_json::from_str(&text(&r)).unwrap_or_default();
+    let (path, rev) = (rows[0]["path"].clone(), rows[0]["_rev"].clone());
+    let r = s.tool(
+        "update",
+        serde_json::json!({"reason": "繰り返しを足す", "changes": [{"path": path, "_rev": rev, "repeat": "monthly 2nd tue"}]}),
+    );
+    assert_ne!(r["result"]["isError"], true, "{r}");
+    assert!(
+        std::fs::read_to_string(root.join("notes/t/a.md"))
+            .unwrap()
+            .contains("repeat: monthly 2nd tue"),
+        "{r}"
+    );
+    // 書いた決まりの次の3回の日を答えに添える(今日は 2026-12-18)。
+    let t = text(&r);
+    for d in ["2027-01-12", "2027-02-09", "2027-03-09"] {
+        assert!(t.contains(d), "{d}: {t}");
+    }
+}
