@@ -183,6 +183,65 @@
   - When: `--readonly` の起動で、パレットの「表を書き出す」から `out.csv`
   - Then: 書き出せれば適合で、ノートのファイルは変わらない。
 
+### 写しのファイル
+
+台帳の表を、人に渡す CSV などのファイル(写し)として置き続ける(2026-12-13 に人が出した案。既定はオフ)。正本はノートで、写しは mdgrid が書くだけの一方向。まだ作っていない(P2)。
+
+#### 写しの設定が無いときは、ノートを保存しても、表のファイルを作らず、書き換えないべき
+`req~output.mirror-off-default~1` P2
+- Rationale: CSV や Excel で共有したい人だけが使う機能にし、ほかの人の台帳にファイルを増やさないため(2026-12-13 に人が決めた)
+- Acceptance:
+  - Given: 写しの設定の無い台帳
+  - When: セルを直して保存する
+  - Then: ノートのほかに、作られたファイルも書き換わったファイルも無い。
+
+#### 写しの設定(ビューと書く先のファイル)があるときは、mdgrid がノートを保存するたびに、そのビューの表を書く先に書き直すべき
+`req~output.mirror-on-save~1` P2
+- Rationale: 共有する人が、書き出しを毎回手で頼まなくても、新しい表を渡せるようにするため
+- Acceptance:
+  - Given: ビュー「未完了」を `share/tasks.csv` に写す設定の台帳で、未完了の行が3つ
+  - When: 1つの行の status を done に直して保存する
+  - Then: `share/tasks.csv` は、見出しの行と、未完了の2行。
+- Acceptance:
+  - Given: 同じ台帳で、`share/tasks.csv` がまだ無い
+  - When: セルを直して保存する
+  - Then: `share/tasks.csv` が作られる。
+
+#### 写しの形は書く先の拡張子で選び(output.export-format)、行・列・値の書き方は、同じビューの `--print` の同じ形(cli.print)と同じにするべき
+`req~output.mirror-same-as-print~1` P2
+- Rationale: 書き出しの形を1つに保ち、写しだけ値の書き方が違うことが無いようにするため
+- Acceptance:
+  - Given: ビュー「未完了」を `share/tasks.csv` に写す設定の台帳
+  - When: 保存したあとに `--print --view 未完了` を走らせる
+  - Then: 標準出力と `share/tasks.csv` の中身が同じ。
+
+#### 写しは、画面を出さないコマンドでも書き直せるべき
+`req~output.mirror-command~1` P2
+- Rationale: エディタや Obsidian でノートを直したあとと、OS の定期実行から、写しを新しくできるようにするため
+- Acceptance:
+  - Given: 写しの設定のある台帳で、ノートを mdgrid の外で直した
+  - When: 写しを書き直すコマンドを走らせる
+  - Then: 画面は出ず、写しのファイルが今のノートの値になり、書いたパスが1行ずつ出て、終了コード 0。
+- Acceptance:
+  - Given: 写しの設定の無い台帳
+  - When: 同じコマンドを走らせる
+  - Then: 何も書かず、写しの設定が無いという理由の1行。
+
+#### 写しのファイルが書けなくても、ノートの保存は済ませ、書けなかった写しのパスと理由を知らせるべき
+`req~output.mirror-fail-keeps-save~1` P2
+- Rationale: 写しはノートから作り直せるが、ノートの直しは作り直せないため
+- Acceptance:
+  - Given: 写しの書く先のフォルダに書けない台帳
+  - When: セルを直して保存する
+  - Then: ノートは直した値になり、画面に写しのパスと書けなかった理由が出る。
+
+#### 写しを書き直すとき、ノートを書き換えないべき
+`req~output.mirror-no-note-write~1` P2
+- Acceptance:
+  - Given: 写しの設定のある台帳
+  - When: 写しを書き直すコマンドを走らせる
+  - Then: どのノートのバイトも変わらない。
+
 ### 標準出力
 
 #### `mdgrid [<.base | フォルダ> …] --pick path|<列の名前>` は、画面を端末(`/dev/tty`)に出し、読むだけ(cli.readonly と同じ)で開くべき
@@ -254,3 +313,37 @@
 `tbd~copy-file-key-and-menu`
 - Decider: 人
 - Provisional: どちらもしない。パレットだけ(操作の一覧の中身は screen の要求で決まっていて、足すとその要求を変える)
+
+### 写しの書く先に、mdgrid が前に書いた中身と違うファイルがあるとき(人が写しを直した・別のファイルが同じ名前で置いてある)、上書きするか
+`tbd~mirror-overwrite`
+- Decider: 人
+- Provisional: 上書きしない。前に書いた中身の印(ハッシュ)を見た目の状態の置き場に覚え、違っていたら書かずにパスと理由を知らせる。人が確かめて上書きを頼んだら書く
+- Basis: 既にあるファイルを黙って置き換えるのは、データの消失(P0)に当たる(output.export-path-overwrite は `y` で確かめる)。作ると決まったら P0 の要求にする
+
+### 写しの設定の置き場と書き方
+`tbd~mirror-setting-place`
+- Decider: 人
+- Provisional: 台帳の印に、ビューの名前と書く先の組をいくつでも書ける。書く先は台帳のフォルダからの相対のパス。全体の設定ファイルには置かない(台帳ごとに頼むもの)
+
+### mdgrid の外(エディタ・Obsidian・同期)でノートが変わったとき、写しを追って書き直すか
+`tbd~mirror-outside-edits`
+- Decider: 人
+- Provisional: 追わない。書き直すのは mdgrid が保存したときと、コマンド(output.mirror-command)を走らせたときだけ。画面を開いたときにも書き直さない(開いて見るだけでは書かない)
+- Basis: 追うにはファイルを見張る常駐が要る。追わないと、外で直したあとコマンドを走らせるまで、写しは古いまま
+
+### Excel でそのまま開ける CSV(先頭に BOM・改行は CRLF)を、写しと書き出しで選べるようにするか
+`tbd~mirror-excel-csv`
+- Decider: 人
+- Provisional: 写しの設定ごとに選べる(既定は今の形: BOM なし・LF)
+- Basis: Excel は BOM の無い UTF-8 の CSV を開くと日本語が化ける
+
+### 写しと書き出しの形に xlsx を足すか
+`tbd~mirror-xlsx`
+- Decider: 人
+- Provisional: 足さない(範囲外の「表計算の形式への書き出しは採らない」のまま。Excel で共有する人には tbd~mirror-excel-csv の CSV)
+- Basis: 足すなら xlsx を書く依存が1つ増える。CSV で足りないのは、列の幅・型(日付や数)・複数のシートを Excel の側に伝えたいとき
+
+### 写しに、ノートのパスの列(`path`)と、戻すときに使う列(`_rev`)を入れるか
+`tbd~mirror-path-column`
+- Decider: 人
+- Provisional: 入れない(人に見せる表。直して戻す用には、今の書き出し output.export-shown と `--print --with-path` を使う)
