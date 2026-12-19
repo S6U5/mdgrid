@@ -796,6 +796,27 @@
   - When: `2026-11-03` と打って Enter
   - Then: 打った日がためる変更。打っている間はカレンダーが打った日の月に動く。
 
+#### 列の型が自分の編集の窓を持つとき(日付・日時のカレンダー、`recurrence` の組み立ての窓 routine.rule-builder)、その列のセルと新しいノートの窓の欄を直すときは、入力ボックスに加えてその型の編集の窓を出し、窓で選んで決めても、入力ボックスに直に打っても値を入れられ、どちらで入れてもセルの値は1行の文字のままにするべき
+`req~cell-edit.type-editor~1` P1
+- Rationale: mdgrid はまず YAML のフロントマター(Obsidian のプロパティ)の考え方に寄せる。1つの列に1つのそのままの値で、始まりと終わりのように値が2つあれば列を2つにする。それで表せないものだけを、型と編集の窓で補う。そのうえで、日付や繰り返しの決まりのように1つの値なのに打って表すのが難しいものを、選んで登録するだけで入れられるようにするのが編集の窓の価値。窓は1つの値を組み立てるためのもので、いくつもの値を1つのセルに詰めるためには使わない。セルを分けず、列も増やさず、自由に打てるのも残す。カレンダー(cell-edit.calendar)と同じ形を型ごとに足せるようにし、ゆくゆくは使う人が設定で自分の型と窓を組み立てられるようにする(tbd~cell-edit.config-editor)。AI と道具の書き込みも、同じ型の決まりで確かめる(routine.rule-type-writes)。窓を持たない型は今までどおり入力ボックスだけ
+- Acceptance:
+  - Given: 型が `recurrence` の列「繰り返し」のセル
+  - When: そのセルで Enter
+  - Then: 入力ボックスと、組み立ての窓が出る。
+- Acceptance:
+  - Given: 型が `recurrence` の列「繰り返し」のセルを直していて、組み立ての窓が出ている
+  - When: 入力ボックスに `毎日` と打って Enter
+  - Then: `毎日` がためる変更になり、ノートの値は `recurrence: 毎日` の1行の文字。
+- Acceptance:
+  - Given: 型が `recurrence` の列を `ask` に入れた `new_note` の表
+  - When: 新しいノートの窓でその欄に移る
+  - Then: 欄の候補の窓の置き場(cell-edit.new-note-form-popup-place の並べ方)に組み立ての窓が出る。
+- Acceptance:
+  - Given: 型を書いていない文字の列のセル
+  - When: そのセルで Enter
+  - Then: 入力ボックスだけが出る。
+- Needs: stest
+
 #### カレンダーは、←→で1日、↑↓で1週、PageUp・PageDown で1か月動かすべき
 `req~cell-edit.calendar-keys-move~2` P1
 - Acceptance:
@@ -2415,3 +2436,8 @@
 `tbd~cell-edit.children-closed-by-name`
 - Decider: 人
 - Provisional: 既定は無し(`closed_by` を書いた表だけが書く。ノートに列が黙って増えないように)
+
+### 使う人が設定で型と編集の窓を組み立てる形
+`tbd~cell-edit.config-editor`
+- Decider: 人
+- Provisional: 目標にする(2026-12-19 に人が「自分で設定として組み立てられる概念が大事」と決めた)。タスクのほかの台帳でも、使う人が設定で欄と選択肢を並べ、決めると1つの値の1行の文字に組み立てる型と窓を書けるようにする。作るのは組み込みの窓(日付・日時・`recurrence`)を使ってからで、設定の書き方は人が決める
