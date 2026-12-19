@@ -354,7 +354,7 @@
 - Acceptance:
   - Given: 型が `recurrence` の列「繰り返し」のある表
   - When: `--apply` で「繰り返し」に `毎週かも` を渡す
-  - Then: その行は書かず、理由を1行出し、ほかの行は書く。
+  - Then: 列と値を添えた理由を1行出し、どの行も書かない(cli.apply の決まりと同じに、理由が1つでもあれば書かない)。
 - Needs: utest, stest
 
 #### MCP の `describe` と、同梱のスキルの手引き(`--agent-guide`)は、型が `recurrence` の列について、読める書き方の一覧(英語と日本語の例)と、扱わない繰り返しを伝えるべき
