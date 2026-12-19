@@ -87,6 +87,7 @@ pub(crate) fn rows(t: &Table, today: i64, now: i64) -> Result<Vec<Routine>, Stri
             path: src.locate(r).0,
             rule: text(r, &t.spec.rule).unwrap_or_default(),
             start: text(r, mdgrid::routine::START),
+            end: text(r, mdgrid::routine::END),
             values: t
                 .spec
                 .copy

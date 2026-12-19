@@ -163,7 +163,7 @@ pub(super) fn value_for(app: &App, col: &str, v: &str) -> Result<NewValue, Strin
         Kind::Checkbox => Entry::Checkbox,
         Kind::Date => Entry::Date,
         Kind::DateTime => Entry::DateTime,
-        Kind::Text | Kind::List => Entry::Text,
+        Kind::Text | Kind::List | Kind::Recurrence => Entry::Text,
     };
     parse(entry, v, app.today, app.date_input())
 }
@@ -1077,7 +1077,9 @@ fn card_line(
             let accent = super::look::look(app).map_or(Color::Cyan, |l| l.accent);
             spans.push(Span::styled(fit(&v.text, w, Align::Left), st.fg(accent)));
         }
-        CellPart::None => spans.push(Span::styled(fit(&v.text, w, Align::Left), st)),
+        CellPart::None | CellPart::Hint(_) => {
+            spans.push(Span::styled(fit(&v.text, w, Align::Left), st));
+        }
     }
     spans
 }

@@ -280,7 +280,15 @@ pub(crate) fn layout(app: &App) -> Layout {
             }
             visible
                 .iter()
-                .map(|r| width(&shown(app, r, c).text))
+                .map(|r| {
+                    let s = shown(app, r, c);
+                    // routine.rule-type-table: 添える次の回の日の幅も入れる(` 12/14(月)`)。
+                    let hint = match &s.part {
+                        CellPart::Hint(h) => 1 + width(h),
+                        _ => 0,
+                    };
+                    width(&s.text) + hint
+                })
                 .chain([width(&head_text(app, c))])
                 .chain(summary_text(app, c).map(|t| width(&t)))
                 // base-view.summaries-per-group: まとまりの見出しの小計も列に入れる。
@@ -761,10 +769,11 @@ pub(crate) fn pad(spans: Vec<Span<'static>>, w: usize, style: Style) -> Line<'st
     Line::from(out)
 }
 
-/// (x, y) が列の見出しの行の、列の右の境界(区切りの空白)なら、その列のドラッグ(SR-3)。
-/// ノートの欄の右の境界なら、ノートの欄のドラッグ(screen.note-column-drag-width)。
+/// (x, y) が列の見出しの行か表の行の、列の右の境界(区切りの空白)なら、その列のドラッグ
+/// (SR-3・screen.cell-drag-width)。ノートの欄の右の境界なら、ノートの欄のドラッグ(screen.note-column-drag-width)。
 pub fn boundary_at(app: &App, x: u16, y: u16) -> Option<Drag> {
-    if y as usize != data_y(app) - 1 {
+    let (y, dy) = (y as usize, data_y(app));
+    if y + 1 < dy || y >= dy + app.data_height() {
         return None;
     }
     let (lay, cols) = visible_layout(app);
@@ -1085,7 +1094,26 @@ fn data_row(
                 }
             }
         }
-        cell.push(Span::styled(fit(&cl[0], cw, align), st));
+        // routine.rule-type-table: 添える文字(次の回の日)は、値のあとに薄い字で、入るときだけ。
+        let hint = match &s.part {
+            CellPart::Hint(h) => Some(format!(" {h}")),
+            _ => None,
+        };
+        let used = width(&cl[0]);
+        match hint.filter(|h| used + width(h) <= cw) {
+            Some(h) => {
+                cell.push(Span::styled(cl[0].clone(), st));
+                let faint = super::look::look(app).as_ref().map_or(
+                    Style::default().add_modifier(Modifier::DIM),
+                    super::look::Look::faint,
+                );
+                cell.push(Span::styled(
+                    fit(&h, cw - used, Align::Left),
+                    st.patch(faint),
+                ));
+            }
+            None => cell.push(Span::styled(fit(&cl[0], cw, align), st)),
+        }
         for (n, m) in more.iter_mut().enumerate() {
             m.push(match cl.get(n + 1) {
                 Some(t) => Span::styled(fit(t, cw, align), st),
@@ -1249,7 +1277,7 @@ pub(crate) fn kind_mark(app: &App, kind: Kind, select: bool) -> Option<&'static 
         Kind::Checkbox => Some(super::cell::check_marks(app.style.check).map_or("✓", |m| m.0)),
         Kind::List => Some(glyph(app, Glyph::List)),
         Kind::Text if select => Some(glyph(app, Glyph::Select)),
-        Kind::Text => None,
+        Kind::Text | Kind::Recurrence => None,
     }
 }
 
@@ -1757,6 +1785,7 @@ pub fn render(app: &App, w: usize, h: usize) -> Vec<Line<'static>> {
     super::list::overlay(app, &mut lines, w);
     // CE-20: 日付のカレンダーも入力ボックスの下(入らなければ上)に重ねる。
     super::calendar::overlay(app, &mut lines, w);
+    super::builder::overlay(app, &mut lines, w);
     // cell-edit.date-words-preview: 日付の言葉の読みは入力の欄の横に重ねる(date_words.rs)。
     super::date_words::overlay(app, &mut lines, w);
     // CE-16: リストの選択の窓はセルの下(入らなければ上)に重ねる。

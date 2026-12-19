@@ -164,7 +164,7 @@ Press `u` right after creating a note by mistake and it moves to the trash; `Ctr
 
 Group by status and the groups come in the order of the column's allowed values (todo, doing, waiting, done), not the alphabet. Give those values a glyph and a name (`icons`, `labels`) and the headings, the kanban lanes, the cells and the detail view all read "○ To do". When you edit, each choice shows the value after its name ("○ To do todo"), so you see what gets written. The notes and `--print` keep `todo`. In a grouped table the rows sit one step in from the group heading, so headings and rows are easy to tell apart; with parent and child rows on, children go one step further in.
 
-Change a column's width by dragging its edge in the header, or with `<` and `>`. The note column on the left (the file names) uses `{` and `}`. `=` drops the widths you set by hand and goes back to automatic ones. To fix a width in the ledger itself, say "always give the description more room", write `column_width = { description = 50 }` in the settings. When there are many groups or rows with children, `_` folds them all, and pressing it again unfolds them all.
+Change a column's width by dragging its edge, in the header or in any row, or with `<` and `>`. The note column on the left (the file names) uses `{` and `}`. `=` drops the widths you set by hand and goes back to automatic ones. To fix a width in the ledger itself, say "always give the description more room", write `column_width = { description = 50 }` in the settings. When there are many groups or rows with children, `_` folds them all, and pressing it again unfolds them all.
 
 [Shape a view and save it](tasks.md#shape-a-view-and-save-it), [Column rules](../../config.md#rules), [Column widths](../../config.md#displaycolumn_width)
 
@@ -248,7 +248,7 @@ Pick "Create a ledger from a starter" from the palette (`:`), or run `--init-wor
 
 ![Pick rows for another command](images/pick.svg)
 
-`--print` writes the table as CSV, TSV, JSON or Markdown; edit the CSV in a spreadsheet and bring it back with `--apply`; `--pick` hands the paths of the chosen notes to the next command; `--new-note` adds one note in the same shape as the form. In a ledger with several tables, add a table's name like `--table News` and every command works on that table; opening the table's folder directly gives that table too. A `.csv` or `.tsv` file opens directly as a ledger. For AI agents there is a skill that teaches these commands; an agent writes directly only the columns you let it change and leaves the rest as a proposal, which you review and take with "Show AI proposals".
+`--print` writes the table as CSV, TSV, JSON or Markdown; edit the CSV in a spreadsheet and bring it back with `--apply`; `--pick` hands the paths of the chosen notes to the next command; `--new-note` adds one note in the same shape as the form. In a ledger with several tables, add a table's name like `--table News` and every command works on that table; opening the table's folder directly gives that table too. A `.csv` or `.tsv` file opens directly as a ledger. For AI agents there is a skill that teaches these commands (without it, `mdgrid --agent-guide` prints the same guide); an agent writes directly only the columns you let it change and leaves the rest as a proposal, which you review and take with "Show AI proposals".
 
 [Use with other commands](tasks.md#use-with-other-commands), [Let AI change values](tasks.md#let-ai-change-values), [Open a CSV or TSV as a ledger](tasks.md#open-a-csv-or-tsv-as-a-ledger)
 
