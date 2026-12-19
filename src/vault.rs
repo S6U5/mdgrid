@@ -2,6 +2,7 @@
 //! 少しずつの読み込みと中止(BV-16)、更新時刻と大きさのポーリング(BV-9)、読み直しのあとの選択(BV-10)、
 //! 同期の道具の競合ファイルの印(WB-13)。
 
+use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::fs;
 use std::io;
@@ -460,6 +461,8 @@ pub struct Vault {
     keep: Vec<PathBuf>,
     /// path の昇順
     notes: Vec<Note>,
+    /// `note` の引き当ての索引(`notes` の並びが変わったら捨てる)。
+    lookup: Lookup,
     /// 最初の読み込み。終わるか中止したら None
     load: Option<Scan>,
     /// 最初の読み込みで読めたノートの数の見込み(Progress の total)
@@ -490,6 +493,7 @@ impl Vault {
             keep,
             roots,
             notes: Vec::new(),
+            lookup: Lookup::default(),
             load: Some(load),
             total: None,
             cancelled: false,
@@ -516,6 +520,7 @@ impl Vault {
     pub fn load(&mut self, budget: usize) -> Progress {
         if let Some(mut scan) = self.load.take() {
             let (notes, late) = scan.advance(budget, |_| false);
+            self.lookup.forget();
             for n in notes {
                 insert(&mut self.notes, n);
             }
@@ -548,7 +553,9 @@ impl Vault {
     }
 
     pub fn note(&self, path: &Path) -> Option<&Note> {
-        find(&self.notes, path).ok().map(|i| &self.notes[i])
+        let i = self.lookup.find(&self.notes, path);
+        debug_assert_eq!(i, find(&self.notes, path).ok());
+        i.map(|i| &self.notes[i])
     }
 
     /// 更新時刻と大きさを見て、変わったノートだけ読み直す(BV-9)。止めている間(`pause(true)`)は何もせず空を返す。
@@ -595,6 +602,9 @@ impl Vault {
             }
         }
         gone.sort_unstable();
+        if !gone.is_empty() {
+            self.lookup.forget();
+        }
         for i in gone.into_iter().rev() {
             out.removed.push(self.notes.remove(i).path);
         }
@@ -609,6 +619,9 @@ impl Vault {
             while !scan.finished() && started.elapsed() < POLL_SCAN_TIME {
                 let notes = &self.notes;
                 let (added, late) = scan.advance(POLL_SCAN_STEP, |p| find(notes, p).is_ok());
+                if !added.is_empty() {
+                    self.lookup.forget();
+                }
                 for n in added {
                     out.added.push(n.path.clone());
                     insert(&mut self.notes, n);
@@ -622,6 +635,7 @@ impl Vault {
                     if seen.contains(&self.notes[i].path) {
                         i += 1;
                     } else {
+                        self.lookup.forget();
                         out.removed.push(self.notes.remove(i).path);
                     }
                 }
@@ -644,6 +658,7 @@ impl Vault {
     /// CE-34: 名前を変えたノートの古いパスを忘れる(新しいパスは reload で読む)。
     pub fn forget(&mut self, path: &Path) {
         if let Ok(i) = find(&self.notes, path) {
+            self.lookup.forget();
             self.notes.remove(i);
         }
     }
@@ -663,6 +678,7 @@ impl Vault {
             (rel, found)
         };
         let note = read_note(real, rel, found)?;
+        self.lookup.forget();
         insert(&mut self.notes, note);
         Ok(())
     }
@@ -690,6 +706,43 @@ impl Vault {
                 }
             }
         }
+    }
+}
+
+/// パスから `notes` の添字を引く索引。セルの値を1つ取るたびに引くので、パスを部品ごとに比べる二分探索
+/// (`find`)だけでは、行の多い表の組み直しの時間の大半がここに掛かる。`notes` の並びが変わったら捨て
+/// (`forget`)、そのあと引いた回数がノートの数の 1/16 を超えてから作り直す(作り直しの手間を、それまでの
+/// 二分探索の手間より小さく保つ。足すたびに引く流れでも遅くならない)。答えは `find` と同じ。
+#[derive(Default)]
+struct Lookup {
+    map: RefCell<Option<HashMap<PathBuf, usize>>>,
+    /// 捨ててから引いた回数。
+    asked: Cell<usize>,
+}
+
+impl Lookup {
+    fn forget(&self) {
+        *self.map.borrow_mut() = None;
+        self.asked.set(0);
+    }
+
+    fn find(&self, notes: &[Note], path: &Path) -> Option<usize> {
+        if let Some(map) = self.map.borrow().as_ref() {
+            return map.get(path).copied();
+        }
+        let asked = self.asked.get() + 1;
+        self.asked.set(asked);
+        if asked * 16 < notes.len() {
+            return find(notes, path).ok();
+        }
+        let map: HashMap<PathBuf, usize> = notes
+            .iter()
+            .enumerate()
+            .map(|(i, n)| (n.path.clone(), i))
+            .collect();
+        let found = map.get(path).copied();
+        *self.map.borrow_mut() = Some(map);
+        found
     }
 }
 
