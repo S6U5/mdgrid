@@ -205,12 +205,12 @@
   - Then: 2026-11-10。
 - Needs: utest
 
-#### ルーチンに終わりの日の列 `end` があれば、その日より後には回を作らず、式の `nextRun()` はその日より後の日を返さず空を返すべき
+#### ルーチンに終わりの日の列 `end` があれば、その日より後には回を作らず、式の `nextRun()` は2つめの引数に終わりの日を渡すと、その日より後の日を返さず空を返すべき
 `req~routine.rule-end~1` P1
 - Rationale: 来年の3月までの通院のように、終わりの決まった繰り返しを書けるようにするため。終わりは決まりの文字に詰めず、始まり(`start`)と同じく別の列に持つ(1つの列に1つの値。RRULE の `UNTIL`)
 - Acceptance:
   - Given: 今日が 2026-11-24 で、`start: 2026-10-01`・`end: 2026-11-15`・`recurrence: weekly mon` のルーチン
-  - When: 回の日を決め、式の列 `recurrence.nextRun(start)` を見る
+  - When: 回の日を決め、式の列 `recurrence.nextRun(start, end)` を見る
   - Then: 回の日は 2026-11-09、`nextRun` は空。
 - Needs: utest
 
