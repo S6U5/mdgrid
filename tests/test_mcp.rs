@@ -105,6 +105,15 @@ impl Server {
 
 impl Drop for Server {
     fn drop(&mut self) {
+        // 標準入力を閉じると、口は自分で終わる(ai.mcp-server)。少し待っても終わらなければ止める。
+        drop(self.input.take());
+        let start = std::time::Instant::now();
+        while start.elapsed() < std::time::Duration::from_secs(2) {
+            if let Ok(Some(_)) = self.child.try_wait() {
+                return;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
         let _ = self.child.kill();
         let _ = self.child.wait();
     }
