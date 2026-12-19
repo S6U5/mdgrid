@@ -31,6 +31,7 @@
               ./build.rs
               ./locales
               ./starters
+              ./plugins/mdgrid/skills/mdgrid/SKILL.md
               ./Cargo.toml
               ./Cargo.lock
             ];
