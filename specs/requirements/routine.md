@@ -213,6 +213,53 @@
   - Then: 空。
 - Needs: utest
 
+#### 足した形の英語の書き方と日本語の書き方(`every 3m` と `3ヶ月ごと`、`monthly 2nd tue` と `毎月 第2火曜` など)は、画面の言語によらず同じ回の日になり、mdgrid は打った値を別の言語の形に書き換えないべき
+`req~routine.rule-both-languages~1` P1
+- Rationale: 英語の画面の人も日本語の画面の人も同じ台帳を開けるようにし、打った人の書き方をそのまま残すため(書き換えると差分が増え、Obsidian で読む人も戸惑う。tbd~routine.rule-stored-form)
+- Acceptance:
+  - Given: 画面の言語が英語、今日が 2026-11-24 で、`start: 2026-08-15`・`recurrence: every 3m` の「点検A」と、`start: 2026-08-15`・`recurrence: 3ヶ月ごと` の「点検B」
+  - When: `mdgrid <台帳> --runs`
+  - Then: どちらも 2026-11-15 の回を作り、2つのルーチンのノートのバイトは変わらない。
+- Acceptance:
+  - Given: 画面の言語が日本語、今日が 2026-11-24 で、`recurrence: monthly 2nd tue` の「会議A」と、`recurrence: 毎月 第2火曜` の「会議B」
+  - When: 回の日を決める
+  - Then: どちらも 2026-11-10。
+- Needs: utest
+
+#### 印の `[types]` で列の型を `"recurrence"` にした列は、セルを直すあいだ欄の横に、読める値なら今日以後の3回の日を、読めない値なら「読めない」を出し、読めない値のまま `Enter` を押しても欄を閉じずにノートに何も書かず、表では読めない値のセルに型の合わない印を付けるべき
+`req~routine.rule-type~1` P1
+- Rationale: 決まりを打ちながら正しく読めているかが分かるようにするため。日付の言葉の入力(読めない間は「読めない」と出し、読めないまま書かない)と同じ手触りにする
+- Acceptance:
+  - Given: 型が `recurrence` の列「繰り返し」、画面の言語が日本語、今日が 2026-11-24
+  - When: セルを直して `毎月 第2火曜` と打つ
+  - Then: 欄の横に 2026-12-08(火)・2027-01-12(火)・2027-02-09(火) が出る。
+- Acceptance:
+  - Given: 型が `recurrence` の列「繰り返し」
+  - When: セルを直して `毎月 第6火曜` と打ち、`Enter` を押す
+  - Then: 欄の横に「読めない」が出て、欄は開いたままで、ノートのバイトは変わらない。
+- Acceptance:
+  - Given: 型が `recurrence` の列に `毎週かも` の値のノート
+  - When: 表を開く
+  - Then: そのセルに型の合わない印が付く。
+- Needs: utest, stest
+
+#### 型が `recurrence` の列のセルを直すとき、キーだけで、単位(日・週・月・年)・間隔・曜日・日・何回目・月を選んで決まりを組み立てる窓を開けられ、決めると画面の言語の1行の形が欄に入り、読める値の欄から開くとその値を選んだ状態で開くべき
+`req~routine.rule-builder~1` P1
+- Rationale: 決まりの書き方を覚えていなくても、選ぶだけで入れられるようにするため(日付の列でカレンダーが開くのと同じ)。窓は欄に入れるだけで、書くかどうかはふだんの `Enter` と保存の確かめで決める
+- Acceptance:
+  - Given: 画面の言語が日本語、型が `recurrence` の列の空のセル
+  - When: 組み立ての窓を開き、単位に月、間隔に 3、日に 15 を選んで決める
+  - Then: 欄に `3ヶ月ごと 15日` が入る。
+- Acceptance:
+  - Given: 画面の言語が英語、型が `recurrence` の列の空のセル
+  - When: 組み立ての窓を開き、単位に月、間隔に 3、日に 15 を選んで決める
+  - Then: 欄に `every 3m 15` が入る。
+- Acceptance:
+  - Given: 値が `毎年 6月 9月 12月 15日` のセル
+  - When: セルを直して組み立ての窓を開く
+  - Then: 単位は年、月は 6・9・12、日は 15 が選ばれている。
+- Needs: stest
+
 #### 決まりの読めないルーチン(知らない形・`every` で起点の無いもの・空の値)は回を作らず、ノートの名前と値を添えた理由を1行出し、ほかのルーチンの回は作るべき
 `req~routine.rule-unreadable~1` P1
 - Rationale: 1つの書き誤りで、ほかのルーチンの回まで止めないため。黙って飛ばすと、人は回が来ないことに気づけない
@@ -437,6 +484,16 @@
 `tbd~routine.rule-yearly-no-day`
 - Decider: 人
 - Provisional: その月の1日。ほかの案は、起点の列 `start` の日(RRULE はこちら。起点が要る)
+
+### 決まりの値を、打ったままに残すか、1つの形にそろえるか
+`tbd~routine.rule-stored-form`
+- Decider: 人
+- Provisional: 打ったままに残す(routine.rule-both-languages)。ほかの案は、保存のときに英語の形にそろえる(AI やほかの道具が読みやすいが、打った人の書き方が消える)
+
+### 組み立ての窓を開くキーと、窓の並び
+`tbd~routine.rule-builder-keys`
+- Decider: 人
+- Provisional: 決めていない。実装の PR で、keyboard.md の決まり(キーだけで終えられる・画面の案内で操作できる)に合う案を出す
 
 ### 回を作ったことの無いルーチンで、今の回を作るか
 `tbd~routine.first-run`
