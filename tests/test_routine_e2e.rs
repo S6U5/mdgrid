@@ -311,3 +311,81 @@ fn test_runs_cli_on_the_routines_sample() {
     );
     assert_eq!(out(&o).lines().count(), 4, "{}", out(&o));
 }
+
+#[test]
+fn test_runs_cli_both_languages_make_the_same_run_and_keep_the_notes() {
+    // [utest -> req~routine.rule-both-languages~1] 英語の画面で、`every 3m` の「点検A」と `3ヶ月ごと` の「点検B」
+    // (どちらも `start: 2026-08-15`)は、どちらも 2026-11-15 の回を作り、ルーチンのノートのバイトは変わらない。
+    let h = home("runs-both-languages", MARKER);
+    let dir = h.path().join("ws/ルーチン");
+    std::fs::remove_file(dir.join("週次レビュー.md")).unwrap();
+    std::fs::write(
+        dir.join("点検A.md"),
+        "---\nrecurrence: every 3m\nstart: 2026-08-15\n---\n",
+    )
+    .unwrap();
+    std::fs::write(
+        dir.join("点検B.md"),
+        "---\nrecurrence: 3ヶ月ごと\nstart: 2026-08-15\n---\n",
+    )
+    .unwrap();
+    let before = files(&dir);
+    let o = command(h.path(), &["ws", "--runs"])
+        .env("LANG", "en_US.UTF-8")
+        .output()
+        .unwrap();
+    assert_eq!(o.status.code(), Some(0), "{}", err(&o));
+    for name in ["点検A 2026-11-15.md", "点検B 2026-11-15.md"] {
+        assert!(
+            h.path().join("ws/Runs").join(name).is_file(),
+            "{name}: {}",
+            out(&o)
+        );
+    }
+    assert_eq!(files(&dir), before);
+}
+
+#[test]
+fn test_runs_cli_counts_calendar_days_across_daylight_saving() {
+    // [utest -> req~routine.rule-calendar-days~1] タイムゾーンが America/New_York(2026-03-08 に夏時間が始まる)で、
+    // 今日 2026-03-10 の `start: 2026-03-02`・`every 7d` の回は 2026-03-09。
+    let h = home("runs-dst", MARKER);
+    std::fs::write(
+        h.path().join("ws/ルーチン/週次レビュー.md"),
+        "---\nrecurrence: every 7d\nstart: 2026-03-02\n---\n",
+    )
+    .unwrap();
+    let o = command(h.path(), &["ws", "--runs"])
+        .env("TZ", "America/New_York")
+        .env("MDGRID_TODAY", "2026-03-10")
+        .output()
+        .unwrap();
+    assert_eq!(o.status.code(), Some(0), "{}", err(&o));
+    assert!(
+        h.path()
+            .join("ws/Runs/週次レビュー 2026-03-09.md")
+            .is_file(),
+        "{}",
+        out(&o)
+    );
+}
+
+#[test]
+fn test_runs_cli_end_column_stops_later_runs() {
+    // [utest -> req~routine.rule-end~1] `start: 2026-10-01`・`end: 2026-11-15`・`weekly mon` の回は 2026-11-09。
+    let h = home("runs-end", MARKER);
+    std::fs::write(
+        h.path().join("ws/ルーチン/週次レビュー.md"),
+        "---\nrecurrence: weekly mon\nstart: 2026-10-01\nend: 2026-11-15\n---\n",
+    )
+    .unwrap();
+    let o = runs(h.path());
+    assert_eq!(o.status.code(), Some(0), "{}", err(&o));
+    assert!(
+        h.path()
+            .join("ws/Runs/週次レビュー 2026-11-09.md")
+            .is_file(),
+        "{}",
+        out(&o)
+    );
+}

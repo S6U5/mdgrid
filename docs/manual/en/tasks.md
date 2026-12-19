@@ -270,15 +270,39 @@ actor: both
 ---
 ```
 
-Write one of these in the rule column. The English and the Japanese forms make the same runs.
+Write one of these in the rule column. The English and the Japanese forms make the same runs, and mdgrid keeps what you typed (it never rewrites one language's form into the other). The last column is the nearest run from today on when today is 2026-11-24 (a Tuesday).
 
-| Rule | Date of the run |
+| Rule | Date of the run | Next run |
+|---|---|---|
+| `daily`, `毎日` | every day | 11-24 |
+| `weekly mon thu`, `毎週 月 木` | those weekdays (`mon` to `sun`, `月` to `日`); list as many as you like | 11-26 |
+| `weekdays`, `平日` | Monday to Friday (the same as `weekly mon tue wed thu fri`) | 11-24 |
+| `monthly 1 15`, `毎月 1日 15日` | those days; a month without a 31st has no run on the 31st | 12-01 |
+| `monthly last`, `毎月 末日` | the last day of the month | 11-30 |
+| `monthly 2nd tue`, `毎月 第2火曜` | that weekday's place in the month (`1st` to `5th` or `last`, `第1` to `第5` or `最終`); a month without a 5th Tuesday has no run | 12-08 |
+| `monthly last weekday`, `毎月 最終平日` | that place among the month's weekdays (Monday to Friday; holidays are not counted) | 11-30 |
+| `yearly jun sep dec 15`, `毎年 6月 9月 12月 15日` | that day (or `last`, `末日`) of the listed months; no day means the 1st; a year without the day (February 29) has no run | 12-15 |
+| `yearly mar last fri`, `毎年 3月 最終金曜` | a weekday's or a weekday's place in the listed months | 2027-03-26 |
+| `every 3d`, `3日ごと` | every 3 days from the date in the `start` column | 11-26 when `start` is 11-20 |
+| `every 2w fri`, `2週ごと 金` | that weekday every 2 weeks, counted from the week (Monday to Sunday) of the `start` date; no weekday means the weekday of `start` | 12-04 when `start` is 11-06 |
+| `every 3m`, `3ヶ月ごと` (also `か月`, `カ月`, `ヵ月`) | the day of `start` every 3 months from the month of `start`; `every 3m 15`, `3ヶ月ごと 15日` for the 15th; a month without that day has no run | 2027-02-15 when `start` is 08-15 |
+| `every 2m`, `隔月`, `quarterly`, `四半期ごと` | every 2 months, every 3 months | 2027-01-10 for `隔月` when `start` is 07-10 |
+| `every 2y`, `2年ごと` | the month and day of `start` every 2 years from the year of `start` | 2027-06-10 when `start` is 2025-06-10 |
+
+The `every` forms (`every 3d`, `every 2w`, `every 3m`, `every 2y`, `隔月`, `quarterly`) need a date in the `start` column. A date in the `end` column stops the runs after it (for appointments until next March, say). Runs are counted in calendar dates without a time, so a change to or from daylight saving time never moves them.
+
+What one rule can't say, split like this:
+
+| You want | Write |
 |---|---|
-| `daily`, `毎日` | every day |
-| `weekly mon thu`, `毎週 月 木` | those weekdays (`mon` to `sun`, `月` to `日`); list as many as you like |
-| `monthly 1 15`, `毎月 1日 15日` | those days; a month without a 31st has no run on the 31st |
-| `monthly last`, `毎月 末日` | the last day of the month |
-| `every 3d`, `3日ごと` | every 3 days from the date in the `start` column |
+| two rules, such as the 1st and the 3rd Friday of each month | two routines |
+| a different day each month, such as Jan 14, Apr 14 and Jun 15 | one routine per month (`yearly jan 14` and so on) |
+| an end after 10 runs | the last date in the `end` column |
+| counting from the day you finished | not handled: routines follow the calendar, so move the task's due date by hand |
+| the business day before a weekend or holiday, or the Nth business day | not handled: mdgrid has no holiday calendar; the first and last weekdays of a month (`1st weekday`, `last weekday`) can be written |
+| a time of day | rules hold dates only; keep the time in another column |
+
+The other repeat patterns we looked at, and why some are not handled, are in [docs/recurrence-patterns.md](../../recurrence-patterns.md) (in Japanese).
 
 A note with an empty rule column is a routine that makes no runs. A rule that can't be read (`weekly someday`) gets a reason with the note's name and the value, and the other routines still make their runs.
 
