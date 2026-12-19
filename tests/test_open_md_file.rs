@@ -196,7 +196,7 @@ fn test_cli_15_missing_md_file_fails_with_one_line_and_code_2() {
 
 #[test]
 fn test_cli_15_folder_selects_first_row_for_comparison() {
-    // [stest -> req~cli.launch-marker-headless~1] 比べ: フォルダを開くと最初の行(a.md)が選ばれている。
+    // [stest -> req~cli.launch-marker-headless~2] 比べ: フォルダを開くと最初の行(a.md)が選ばれている。
     let home = make_home("tui-folder");
     let t = open(home.path(), &["notes"]);
     assert_selected(&t, "a.md");

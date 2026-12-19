@@ -396,6 +396,17 @@ fn column_id(s: &str) -> String {
     s.strip_prefix("note.").unwrap_or(s).to_string()
 }
 
+/// 計算の列(`formula.*`・`file.*`)の id か。
+fn computed_id(id: &str) -> bool {
+    id.starts_with("formula.") || id.starts_with("file.")
+}
+
+/// `Base::cell` がノートのキーのセル(`Shown::Prop`)を返す列か。行を見ずに決まるので、行ごとに `cell` を
+/// 引かずに済ませたい所(問題のセルの数え上げ)で使う。
+pub fn shows_prop(col: &str) -> bool {
+    !computed_id(&column_id(col))
+}
+
 /// this の無いところ(`.base` を開いていない・mdgrid のビュー)で this を使う式(BV-22・BV-7)。
 fn no_this() -> ExprError {
     ExprError::Unsupported("this".to_string())
@@ -1316,7 +1327,7 @@ impl Base {
         now: i64,
     ) -> Shown {
         let id = column_id(col);
-        if !(id.starts_with("formula.") || id.starts_with("file.")) {
+        if !computed_id(&id) {
             return Shown::Prop(Cell {
                 value: prop(row, &id),
                 lock: src.get(row, &id).lock,

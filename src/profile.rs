@@ -1446,7 +1446,7 @@ pub struct Resolved {
     pub link_path: LinkPath,
     /// `edit.rename_links`(cell-edit.rename-note-links-setting)。
     pub rename_links: RenameLinks,
-    /// `ai.write`(ai.write-columns): AI の書き込みで直に書いてよい列。
+    /// `ai.write`(ai.write-columns): AI の書き込みで直に書いてよい列。`"*"` は全部の列(既定)、空はどの列も書かない。
     pub ai_write: Vec<String>,
     pub new_note: NewNote,
     /// `[types]`(CE-35): 設定で決めた列の型(`"auto"` の列は無い)。
@@ -1484,7 +1484,8 @@ impl Default for Resolved {
             link_format: LinkFormat::Auto,
             link_path: LinkPath::Shortest,
             rename_links: RenameLinks::Always,
-            ai_write: Vec::new(),
+            // 既定は全部の列(`"*"`)。空の並びはどの列も直に書かない(ai.write-columns)。
+            ai_write: vec!["*".to_string()],
             new_note: NewNote::default(),
             types: BTreeMap::new(),
             rules: BTreeMap::new(),

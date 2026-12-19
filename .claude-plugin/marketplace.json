@@ -10,7 +10,7 @@
     {
       "name": "mdgrid",
       "source": "./plugins/mdgrid",
-      "description": "Query, filter, sort and export the front matter of Markdown notes (Obsidian vaults, task folders, .base views) as CSV, TSV, JSON or Markdown with the mdgrid CLI, and write edited values back after showing a diff."
+      "description": "Read, create and change Markdown notes as rows of a table (Obsidian vaults, task folders, .base views) with the mdgrid CLI: query, filter, sort and export the front matter as CSV, TSV, JSON or Markdown, add notes by the folder's own rules, and write edited values back safely."
     }
   ]
 }

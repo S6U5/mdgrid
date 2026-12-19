@@ -634,7 +634,7 @@ pub const ITEMS: &[Item] = &[
         path: "ai.write",
         ty: "list of strings (column names)",
         ty_ja: "文字列の並び(列の名前)",
-        default: Some("[]"),
+        default: Some("[\"*\"]"),
         example: "[ai]\nwrite = [\"status\", \"tags\"]",
         scope: Scope::Profile,
         en: Msg::CfgAiWrite.en(),
