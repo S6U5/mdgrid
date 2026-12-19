@@ -371,7 +371,7 @@ impl App {
             Kind::Checkbox => Entry::Checkbox,
             Kind::Date => Entry::Date,
             Kind::DateTime => Entry::DateTime,
-            Kind::Text | Kind::List => Entry::Text,
+            Kind::Text | Kind::List | Kind::Recurrence => Entry::Text,
         };
         // 値の候補には、決まりの labels の名前を添える(リンクの列の候補は行き先の名前のまま)。
         let values =
@@ -398,7 +398,7 @@ impl App {
             Kind::Number | Kind::Date | Kind::DateTime => {
                 self.rule_candidates(&col, kind).map(|c| values(&c))
             }
-            Kind::List => None,
+            Kind::List | Kind::Recurrence => None,
         };
         // CE-22: 日付は設定の形で見せる(4桁の年が無い形なら `YYYY-MM-DD`。型の合わない値はそのまま)。
         let raw = initial;

@@ -137,10 +137,10 @@ pub const ITEMS: &[Item] = &[
     },
     Item {
         path: "types",
-        ty: "table (column = \"text\", \"number\", \"checkbox\", \"date\", \"datetime\", \"list\" or \"auto\")",
-        ty_ja: "表(列 = \"text\"・\"number\"・\"checkbox\"・\"date\"・\"datetime\"・\"list\"・\"auto\")",
+        ty: "table (column = \"text\", \"number\", \"checkbox\", \"date\", \"datetime\", \"list\", \"recurrence\" or \"auto\")",
+        ty_ja: "表(列 = \"text\"・\"number\"・\"checkbox\"・\"date\"・\"datetime\"・\"list\"・\"recurrence\"・\"auto\")",
         default: Some("{}"),
-        example: "[types]\ndue = \"date\"\nestimate = \"number\"",
+        example: "[types]\ndue = \"date\"\nestimate = \"number\"\nrepeat = \"recurrence\"",
         scope: Scope::Profile,
         en: Msg::CfgTypes.en(),
         ja: Msg::CfgTypes.ja(),

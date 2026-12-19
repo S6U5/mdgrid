@@ -140,10 +140,12 @@ impl RuleLayer {
 }
 
 /// 問題の理由(CV-9)。
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Reason {
     /// 列の型に合わない(CV-2)。
     Type(Kind),
+    /// routine.rule-type-check: 繰り返しの決まりの列の、読めない決まり(値)。
+    Rule(String),
     /// 必須のキーが無い(空)。
     Required,
     /// 選べる値ではない。
@@ -155,6 +157,7 @@ impl Reason {
     pub fn text(&self) -> String {
         match self {
             Reason::Type(k) => Msg::ProblemType.fill(&[&kind_label(*k)]),
+            Reason::Rule(v) => Msg::ProblemRule.fill(&[v]),
             Reason::Required => Msg::ProblemRequired.text().to_string(),
             Reason::NotAllowed => Msg::ProblemNotAllowed.text().to_string(),
         }
@@ -170,6 +173,7 @@ pub fn kind_label(k: Kind) -> &'static str {
         Kind::Date => Msg::TypeDate.text(),
         Kind::DateTime => Msg::TypeDateTime.text(),
         Kind::List => Msg::TypeList.text(),
+        Kind::Recurrence => Msg::TypeRecurrence.text(),
     }
 }
 
@@ -193,7 +197,10 @@ fn scalar_text(v: &Value) -> Option<String> {
 pub fn problem(kind: Kind, rule: Option<&Rule>, v: Option<&Value>) -> Option<Reason> {
     if let Some(v) = v {
         if !types::fits(kind, v) {
-            return Some(Reason::Type(kind));
+            return Some(match (kind, scalar_text(v)) {
+                (Kind::Recurrence, Some(t)) => Reason::Rule(t),
+                _ => Reason::Type(kind),
+            });
         }
     }
     let rule = rule?;

@@ -19,7 +19,23 @@
 //!
 //! 日は時刻とタイムゾーンを持たない暦の日付(1970-01-01 からの日数)で数える(routine.rule-calendar-days)。
 
+use crate::i18n::Msg;
 use crate::types;
+
+/// routine.rule-type-writes: 書いた決まり `text` の、今日以後の3回の日の1行(`<列> の次の回: …`)。読めない・
+/// 起点の要る決まり(起点は書いた値から分からない)なら None。日は `2026-12-08(火)` の形。
+pub fn next_runs_line(col: &str, text: &str, today: i64) -> Option<String> {
+    let rule = Rule::parse(text)?;
+    let days: Vec<String> = rule
+        .upcoming(None, today, 3)
+        .into_iter()
+        .map(|d| Msg::DateWordsDay.fill(&[&types::format_date(d), &types::weekday_short(d)]))
+        .collect();
+    let [a, b, c] = &days[..] else {
+        return None;
+    };
+    Some(Msg::RuleWriteNext.fill(&[&col, a, b, c]))
+}
 
 /// 決まり。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -269,6 +285,20 @@ impl Rule {
                     .find_map(|(yy, mm)| self.hits(yy, mm, s).into_iter().find(|d| *d >= from))
             }
         }
+    }
+
+    /// routine.rule-type: 今日 `today` 以後の回の日を `n` 個まで(小さい順)。起点の要る決まりで起点が無ければ空。
+    pub fn upcoming(&self, start: Option<i64>, today: i64, n: usize) -> Vec<i64> {
+        let mut out = Vec::new();
+        let mut from = today;
+        while out.len() < n {
+            let Some(d) = self.next(start, from) else {
+                break;
+            };
+            out.push(d);
+            from = d + 1;
+        }
+        out
     }
 
     /// 月ごとに数える決まり(Calendar・EveryMonths・EveryYears)の、その月の回の日(小さい順)。

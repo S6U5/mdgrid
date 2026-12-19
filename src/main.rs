@@ -2734,6 +2734,13 @@ fn new_note_cli(
         } else {
             match newnote::typed(k, v) {
                 Some(x) => x,
+                // routine.rule-type-writes: 読めない決まりは、列と値と書ける形の例を出して作らない。
+                None if k == Kind::Recurrence => {
+                    return fail(&format!(
+                        "--set {col}={v}: {}",
+                        Msg::RuleWriteBad.fill(&[&v])
+                    ))
+                }
                 None => return fail(&Msg::NewNoteCliBadValue.fill(&[&col, &v])),
             }
         };
@@ -2760,7 +2767,13 @@ fn new_note_cli(
                 serde_json::Value::String(s) => s.clone(),
                 other => other.to_string(),
             };
-            let bad = || fail(&Msg::NewNoteCliBadValue.fill(&[&col, &shown]));
+            let bad = || {
+                // routine.rule-type-writes: 読めない決まりは、列と値と書ける形の例を出す。
+                if k == Kind::Recurrence {
+                    return fail(&format!("{col}: {}", Msg::RuleWriteBad.fill(&[&shown])));
+                }
+                fail(&Msg::NewNoteCliBadValue.fill(&[&col, &shown]))
+            };
             let value = match v {
                 serde_json::Value::Null => continue,
                 serde_json::Value::Array(items) => {
@@ -2878,6 +2891,14 @@ fn new_note_cli(
     }
     for w in &warnings {
         eprintln!("mdgrid: {w}");
+    }
+    // routine.rule-type-writes: 書いた繰り返しの決まりの、次の3回の日。
+    for e in &answers {
+        if let (Kind::Recurrence, NewValue::Str(s)) = (kind(&e.key), &e.value) {
+            if let Some(line) = mdgrid::recurrence::next_runs_line(&e.key, s, today) {
+                eprintln!("mdgrid: {line}");
+            }
+        }
     }
     // cli.new-note-report: 渡したフォルダにつないだ形で出す(表のフォルダを渡したときも)。
     let shown = within
@@ -3140,6 +3161,7 @@ fn apply_file(
         today,
         &resolved.date_format,
         &follow,
+        &resolved.types,
     );
     let (diff, more, files) = apply::diff_text(&plan, src.as_ref(), &label);
     plan.problems.extend(more);
@@ -3188,6 +3210,9 @@ fn apply_file(
         for f in &failed {
             eprintln!("mdgrid: {f}");
         }
+        for h in &plan.hints {
+            eprintln!("mdgrid: {h}");
+        }
         let file = if changes.is_empty() {
             String::new()
         } else {
@@ -3214,6 +3239,9 @@ fn apply_file(
     }
     for f in &failed {
         eprintln!("mdgrid: {f}");
+    }
+    for h in &plan.hints {
+        eprintln!("mdgrid: {h}");
     }
     if failed.is_empty() {
         ExitCode::SUCCESS

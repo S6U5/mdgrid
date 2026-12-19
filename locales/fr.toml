@@ -1850,6 +1850,7 @@ TypeCheckbox = "Case à cocher"
 TypeDate = "Date"
 TypeDateTime = "Date et heure"
 TypeList = "Liste"
+TypeRecurrence = "Règle de répétition"
 ## {0} は列の名前。
 TypeComputed = "{0} est une colonne calculée, son type ne peut donc pas être changé"
 ## {0} は列の名前、{1} は型の名前。
@@ -1880,6 +1881,17 @@ RsnThenUnknown = "élément inconnu ; cette colonne n'est pas remplie"
 RsnThenNoValue = "pas de value (le texte à mettre) ; cette colonne n'est pas remplie"
 ## {0} is the name of the type (Date, Number …).
 ProblemType = "mauvais type ({0} attendu)"
+## {0} is the value of the rule column that cannot be read (routine.rule-type-check).
+ProblemRule = "règle illisible : {0}"
+## {0}…{2} are the next three run dates beside the cell input (routine.rule-type).
+RuleNextDates = "{0}, {1}, {2}"
+RuleUnreadable = "pas une règle"
+## {0} is the month, {1} the day, {2} the weekday of the next run beside the value in the table (routine.rule-type-table).
+RuleNextCell = "{1}/{0} ({2})"
+## {0} is the value that cannot be written (routine.rule-type-writes).
+RuleWriteBad = "règle illisible : {0} (formes possibles : monthly 2nd tue, every 3m, yearly jun sep dec 15)"
+## {0} is the column, {1}…{3} the next three run dates (routine.rule-type-writes).
+RuleWriteNext = "prochaines occurrences de {0} : {1}, {2}, {3}"
 ProblemRequired = "clé requise manquante"
 ProblemNotAllowed = "pas une des valeurs autorisées"
 ## {0} is the column, {1} the reason.

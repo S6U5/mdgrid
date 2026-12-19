@@ -707,7 +707,7 @@ impl App {
             Kind::Checkbox => Entry::Checkbox,
             Kind::Date => Entry::Date,
             Kind::DateTime => Entry::DateTime,
-            Kind::Text | Kind::List => Entry::Text,
+            Kind::Text | Kind::List | Kind::Recurrence => Entry::Text,
         };
         let raw = preset.as_ref().map(new_value_text).unwrap_or_default();
         // CE-22: 日付は設定の形で見せる(セルの編集と同じ)。
@@ -746,7 +746,7 @@ impl App {
             Kind::Number | Kind::Date | Kind::DateTime => {
                 self.rule_candidates(&col, kind).map(|c| values(&c))
             }
-            Kind::List => None,
+            Kind::List | Kind::Recurrence => None,
         };
         // CE-3・CE-5・CE-7: セルの編集と同じく、候補・日付・日時・数の入力は、開いた直後に打つと今の値を置き換える。
         let fresh =
@@ -1603,7 +1603,7 @@ fn type_hint(app: &App, col: &str) -> String {
         Kind::Number => Msg::NoteHintKindNumber.text().to_string(),
         Kind::List => Msg::NoteHintKindList.text().to_string(),
         Kind::Checkbox => "[ ]".to_string(),
-        Kind::Text => String::new(),
+        Kind::Text | Kind::Recurrence => String::new(),
     }
 }
 

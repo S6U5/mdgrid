@@ -280,7 +280,15 @@ pub(crate) fn layout(app: &App) -> Layout {
             }
             visible
                 .iter()
-                .map(|r| width(&shown(app, r, c).text))
+                .map(|r| {
+                    let s = shown(app, r, c);
+                    // routine.rule-type-table: 添える次の回の日の幅も入れる(` 12/14(月)`)。
+                    let hint = match &s.part {
+                        CellPart::Hint(h) => 1 + width(h),
+                        _ => 0,
+                    };
+                    width(&s.text) + hint
+                })
                 .chain([width(&head_text(app, c))])
                 .chain(summary_text(app, c).map(|t| width(&t)))
                 // base-view.summaries-per-group: まとまりの見出しの小計も列に入れる。
@@ -1086,7 +1094,26 @@ fn data_row(
                 }
             }
         }
-        cell.push(Span::styled(fit(&cl[0], cw, align), st));
+        // routine.rule-type-table: 添える文字(次の回の日)は、値のあとに薄い字で、入るときだけ。
+        let hint = match &s.part {
+            CellPart::Hint(h) => Some(format!(" {h}")),
+            _ => None,
+        };
+        let used = width(&cl[0]);
+        match hint.filter(|h| used + width(h) <= cw) {
+            Some(h) => {
+                cell.push(Span::styled(cl[0].clone(), st));
+                let faint = super::look::look(app).as_ref().map_or(
+                    Style::default().add_modifier(Modifier::DIM),
+                    super::look::Look::faint,
+                );
+                cell.push(Span::styled(
+                    fit(&h, cw - used, Align::Left),
+                    st.patch(faint),
+                ));
+            }
+            None => cell.push(Span::styled(fit(&cl[0], cw, align), st)),
+        }
         for (n, m) in more.iter_mut().enumerate() {
             m.push(match cl.get(n + 1) {
                 Some(t) => Span::styled(fit(t, cw, align), st),
@@ -1250,7 +1277,7 @@ pub(crate) fn kind_mark(app: &App, kind: Kind, select: bool) -> Option<&'static 
         Kind::Checkbox => Some(super::cell::check_marks(app.style.check).map_or("✓", |m| m.0)),
         Kind::List => Some(glyph(app, Glyph::List)),
         Kind::Text if select => Some(glyph(app, Glyph::Select)),
-        Kind::Text => None,
+        Kind::Text | Kind::Recurrence => None,
     }
 }
 

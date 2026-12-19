@@ -943,16 +943,19 @@ created = "{now}"
 
 ### `types`
 
-- Type: `table (column = "text", "number", "checkbox", "date", "datetime", "list" or "auto")`
+- Type: `table (column = "text", "number", "checkbox", "date", "datetime", "list", "recurrence" or "auto")`
 - Default: `{}`
 - Scope: global, workspace, table, view
 
 The type of single columns. A type written here wins over the root folder's type settings (`.obsidian/types.json`, which mdgrid only reads) and over guessing from the values. `"auto"` goes back to guessing, so a narrower scope can undo a type set in a wider one. The type decides the cell input, the `!` mark on values that do not fit, sorting, and the type mark in the column heading. Notes are never changed. Click the type mark of a column heading, or run `column_type` from the palette or the action menu, to pick a type (or "Auto") for the selected column; the choice is written to the table in `views.toml`. Columns of `file.*` and `formula.*` keep their own types. An unknown type name produces a warning and the column is guessed.
 
+`"recurrence"` is a repeat rule written as one line of text, in the forms of [routine rules](manual/en/tasks.md#create-routine-runs) (`monthly 2nd tue`, `every 3m`, `毎月 第2火曜` …). The value stays as you typed it. While you edit such a cell, the next three run dates show beside the input, or "not a rule" when the rule can't be read, and Enter still writes what you typed. In the table, a rule that can be read gets its next run date in faint letters after the value (only on screen; nothing is added to the note or to the columns), and one that can't be read gets the `!` mark. `--check` lists those as `<path>:<line>: <column>: unreadable rule: <value>`. `--apply`, `--new-note --set` and the MCP `update` and `create` don't write a rule that can't be read and say why, and `--new-note` prints the next three run dates of the rule it wrote on standard error. The `every` forms count from the `start` column of the same note.
+
 ```toml
 [types]
 due = "date"
 estimate = "number"
+repeat = "recurrence"
 ```
 
 ## `[rules]` — column rules
