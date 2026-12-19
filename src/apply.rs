@@ -407,7 +407,7 @@ pub(crate) fn follow_of(
 }
 
 /// 読んだ行をためる変更にする。`find` は path から行を引く。`ids` は `header_ids` の結果。
-/// `follow` は、列の `then` の一緒に入れる値(ai.then-on-write。AI の書き込みのときだけ渡し、ほかは空を返す)。
+/// `follow` は、列の `then` の一緒に入れる値(ai.then-on-write)。
 /// 1つの行では、`then` のある列を先に当て、入力で直に直したセルをあとに当てる(入力の値が勝つ)。
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn plan(

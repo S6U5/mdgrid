@@ -2377,7 +2377,7 @@
 ### 一緒に入れる値(`then`)の置き場と、どこまで効かせるか
 `tbd~then-scope`
 - Decider: 人
-- Provisional: 置き場は `[rules.<列>.then]`。効くのは画面の直し(セル・一括・チェックボックス・空にする・カンバン)で、リストの列の直しと、`--propose` を付けない `--apply` には効かない(AI の書き込みの `--apply … --propose` と MCP の `update` には効く。ai.then-on-write)。入れる先に値があっても上書きする(表の形で `if_empty = true` を書いたときだけ、空の列にだけ入れる。cell-edit.then-if-empty)。入れる文字の `{name}`・`{folder}` は空になる。
+- Provisional: 置き場は `[rules.<列>.then]`。効くのは画面の直し(セル・一括・チェックボックス・空にする・カンバン)で、リストの列の直しには効かない(`--apply` と MCP の `update` には効く。ai.then-on-write)。入れる先に値があっても上書きする(表の形で `if_empty = true` を書いたときだけ、空の列にだけ入れる。cell-edit.then-if-empty)。入れる文字の `{name}`・`{folder}` は空になる。
 - Basis: 2026-11-18 の話: あると便利な機能を探して入れていく。完了にしたら完了日を入れるのを最初に入れた。
 
 ### 新しいノートの名前の空白を、決めた文字に置き換える設定を持つか

@@ -3023,11 +3023,8 @@ fn apply_file(
             .cloned()
             .unwrap_or_else(|| pick_path(paths, Path::new(&r.0)))
     };
-    // ai.then-on-write: AI の書き込み(`--propose`)のときだけ、列の `then` の値も一緒にためる。
+    // ai.then-on-write: `--apply` で直した列の `then` の値も、画面と同じに一緒にためる(`--propose` でも `--yes` でも)。
     let follow = |col: &str| {
-        if propose.is_none() {
-            return mdgrid::changes::Follow::new();
-        }
         apply::follow_of(
             src.as_ref(),
             resolved.then.get(col),

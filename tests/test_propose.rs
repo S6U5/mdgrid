@@ -406,15 +406,22 @@ fn test_propose_then_goes_to_the_proposal_with_its_trigger() {
 }
 
 #[test]
-fn test_plain_apply_does_not_run_then() {
-    // [stest -> req~ai.then-on-write~1] `--propose` を付けない `--apply --yes` → status は done、done_at は足されない。
+fn test_plain_apply_runs_then_and_shows_it_in_the_diff() {
+    // [stest -> req~ai.then-on-write~1, req~cli.apply-changed-cells~3] `--propose` を付けない `--apply` → 差分に status と done_at が出てノートは変わらない。
+    // `--yes` のあと、status は done、done_at は今日(2026-12-19)。
     let root = ledger("then-plain", THEN_DONE);
     edited_status(&root, "done");
+    let o = run(&root, &["notes/t", "--apply", "edit.csv"]);
+    assert!(o.status.success(), "{}", err(&o));
+    let diff = out(&o);
+    assert!(diff.contains("status: done"), "{diff}");
+    assert!(diff.contains("done_at: 2026-12-19"), "{diff}");
+    assert_eq!(note(&root), A);
     let o = run(&root, &["notes/t", "--apply", "edit.csv", "--yes"]);
     assert!(o.status.success(), "{}", err(&o));
     let n = note(&root);
     assert!(n.contains("status: done"), "{n}");
-    assert!(!n.contains("done_at"), "{n}");
+    assert!(n.contains("done_at: 2026-12-19"), "{n}");
 }
 
 #[test]

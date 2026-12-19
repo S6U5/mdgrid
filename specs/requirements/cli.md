@@ -1018,14 +1018,18 @@ mdgrid の起動のしかたと設定ファイル。設定が無くても既定�
   - When: views.toml の mdgrid のビューを `--view` で選んで `--filter 'status != "done"'`
   - Then: 理由1行と終了コード 2。
 
-#### `mdgrid [<.base | フォルダ> …] --apply <ファイル>`(`-` で標準入力)は、`--print --with-path` の形の CSV か JSON(`path` の列とノートのキーの列。見出しは列の id か表示名)を読み、各行の `path` のノートの、値が今と違うセルだけを変えるべき
-`req~cli.apply-changed-cells~2` P0
+#### `mdgrid [<.base | フォルダ> …] --apply <ファイル>`(`-` で標準入力)は、`--print --with-path` の形の CSV か JSON(`path` の列とノートのキーの列。見出しは列の id か表示名)を読み、各行の `path` のノートの、値が今と違うセルだけを変えるべき(直した列の `then` が一緒に入れる値は、同じ行に足す。ai.then-on-write)
+`req~cli.apply-changed-cells~3` P0
 - Rationale: 表計算の道具で直して戻すときや、AI やスクリプトがまとめて直すときに、触っていないセルを書き換えないため
-- Disposition: 踏襲(なぜを足しただけ。題と受け入れ基準と振る舞いは前の版のまま)
+- Disposition: 変更(版 3 で、直した列の then が一緒に入れる値も同じ行に足すようにした。2026-12-19 に人が決めた)
 - Acceptance:
   - Given:
   - When: `--print --with-path --format json` の1行の status だけを done に直して `--apply --yes`
   - Then: そのノートの status のセルだけが変わり、ほかの行のノートのファイルは変わらない。
+- Acceptance:
+  - Given: 今日が 2026-12-19、印に `[rules.status.then] done = { done_at = "{date}" }` のある台帳の、`status: todo` のノート
+  - When: 書き出した CSV の status だけを done に直して `--apply --yes`
+  - Then: そのノートの status は done、done_at は 2026-12-19 になる(ai.then-on-write)。
 
 #### `--apply` は、既定では書かずに差分(write-back.pending-and-diff と同じ形)を標準出力に出すべき
 `req~cli.apply-dry-run~1` P0

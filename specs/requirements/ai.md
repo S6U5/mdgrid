@@ -44,9 +44,9 @@
   - Then: 理由1行と終了コード 2(cli.fail-fast)。
 - Needs: stest
 
-#### AI の書き込み(`--apply … --propose` と MCP の `update`)は、列を `[rules.<列>.then]` のある値に直したとき、画面で直したとき(cell-edit.then-set・cell-edit.then-if-empty)と同じに、同じ行の一緒に入れる値もためるべき(入力で直に直したセルが勝つ。`--propose` を付けない `--apply` では入れない)
+#### `--apply`(`--propose` を付けた AI の書き込みと MCP の `update` も、付けない差分と `--yes` も)は、列を `[rules.<列>.then]` のある値に直したとき、画面で直したとき(cell-edit.then-set・cell-edit.then-if-empty)と同じに、同じ行の一緒に入れる値もためるべき(入力で直に直したセルが勝つ)
 `req~ai.then-on-write~1` P1
-- Rationale: 台帳の持ち主が「status を done にしたら完了日を入れる」と決めていても、AI が直すと status だけが変わり、完了日は空のままだった(AI がファイルを直に書くときと同じ抜け)。人が画面で決めた決まりを AI も同じに通ることが、mdgrid を通して直す理由になる(2026-12-18 に人が進めると決めた)。もとの直しを案にしたのに、一緒に入れる値だけを書くと、ノートがちぐはぐになるので、そのときは一緒に入れる値も同じ案にする。人が表計算で直して戻す `--apply --yes` は、書いていないセルが変わると驚くので、今までどおり入れない
+- Rationale: 台帳の持ち主が「status を done にしたら完了日を入れる」と決めていても、AI が直すと status だけが変わり、完了日は空のままだった(AI がファイルを直に書くときと同じ抜け)。人が画面で決めた決まりを AI も同じに通ることが、mdgrid を通して直す理由になる(2026-12-18 に人が進めると決めた)。もとの直しを案にしたのに、一緒に入れる値だけを書くと、ノートがちぐはぐになるので、そのときは一緒に入れる値も同じ案にする。初めは `--propose` を付けない `--apply` では入れなかったが、何も知らない AI に試させたら、1つが `--apply --yes` で直して完了日が抜けた(2026-12-19)。どの道で直しても同じ結果になるよう、`--apply` の全部で入れる(2026-12-19 に人が決めた)。入れる値は、書く前の差分にも出る
 - Acceptance:
   - Given: 今日が 2026-12-19、印に `[rules.status.then] done = { done_at = "{date}" }`・`[types] done_at = "date"` のある台帳の、`status: todo` のノート
   - When: 書き出した CSV の status を done に直して `--apply <その CSV> --propose "完了にする"`
@@ -69,8 +69,8 @@
   - Then: ノートは変わらず、status と done_at の両方が1つの案になる。
 - Acceptance:
   - Given: 1つ目と同じ台帳
-  - When: status を done に直して `--apply <その CSV> --yes`
-  - Then: status は done になり、done_at は足されない。
+  - When: status を done に直して `--apply <その CSV>`、続けて `--apply <その CSV> --yes`
+  - Then: 初めの差分に status と done_at の両方の行が出て、ノートは変わらない。`--yes` のあと、status は done、done_at は 2026-12-19。
 - Needs: stest
 
 #### 案は、台帳の根(印 `.mdgrid/workspace.toml` のあるフォルダ。無ければ開いたフォルダ)の `.mdgrid/proposals/` に、1つの案を1つの JSON のファイルにして置き、ほかの案のファイルを置き換えてはならない
@@ -412,9 +412,3 @@
 - Decider: 人
 - Provisional: 作ってから、答えの文で知らせる(AI は `update` で直す)。`--new-note --set` が候補に無い値でも作るので、同じ道を通す MCP も作る。型に合わない値は、`--new-note` と同じに作らない
 - Basis: 作らずに断るほうが台帳はきれいに保てるが、`--new-note` と画面(候補の外の値も書けて `!` が付く)とで扱いが割れる。断るなら `--new-note` の側も合わせて決める
-
-### `--propose` を付けない `--apply` で、`then` の一緒に入れる値を入れるか
-`tbd~ai.then-plain-apply`
-- Decider: 人
-- Provisional: 入れない(ai.then-on-write)。人が表計算で直して戻すときに、書いていないセルが変わらないようにする
-- Basis: 入れると、画面・AI・`--apply` のどれで直しても同じ結果になる。入れないと、`--apply --yes` で status を done にしたノートだけ完了日が空になる

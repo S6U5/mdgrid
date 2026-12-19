@@ -907,7 +907,7 @@ For an agent without the skill, ask it to "read `mdgrid --agent-guide` and use i
 mdgrid Tasks --apply edited.csv --propose "Review the overdue tasks"
 ```
 
-`--propose` normally writes the changes as they are. To limit what AI may change, list the columns under `[ai]` in the marker or the config. Then it writes only those columns, and leaves the other changes as a proposal, one file in `.mdgrid/proposals/` at the ledger root (`write = []` lets AI change no column, so everything becomes a proposal). If the ledger has a follow-up rule such as "setting the status to done fills in the done date" (`[rules.<column>.then]`), it runs when AI writes with `--propose` or through MCP just as it does on the screen, so the AI only changes the status:
+`--propose` normally writes the changes as they are. To limit what AI may change, list the columns under `[ai]` in the marker or the config. Then it writes only those columns, and leaves the other changes as a proposal, one file in `.mdgrid/proposals/` at the ledger root (`write = []` lets AI change no column, so everything becomes a proposal). If the ledger has a follow-up rule such as "setting the status to done fills in the done date" (`[rules.<column>.then]`), it runs with `--apply` (with or without `--propose`) and through MCP just as it does on the screen, so only the status needs changing:
 
 ```toml
 [ai]
