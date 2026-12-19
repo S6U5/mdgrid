@@ -170,7 +170,51 @@
   - Then: 2026-09-01(日を書かないと1日)。
 - Needs: utest
 
-#### 足した形(routine.rule-every-weeks・routine.rule-every-months・routine.rule-nth-weekday・routine.rule-yearly)でも、式の `nextRun()` は今日以後の一番近い回の日を返すべき
+#### 決まりの列の値の `every <N>y`(日本語は `N年ごと`)は、起点の列 `start` の年から N 年ごとの、起点の日と同じ月日を回の日とし、その月日の無い年には回を作らないべき
+`req~routine.rule-every-years~1` P1
+- Rationale: 2年ごとの車検や3年ごとの更新のように、年をまたいで間をあける仕事を書けるようにするため(RRULE の `FREQ=YEARLY;INTERVAL=N`)
+- Acceptance:
+  - Given: 今日が 2026-11-24 で、`start: 2025-06-10`・`recurrence: 2年ごと` のルーチン
+  - When: 回の日を決める
+  - Then: 2025-06-10(次は 2027-06-10)。
+- Needs: utest
+
+#### 決まりの列の値の `monthly <何回目> weekday`(`monthly 1st weekday`・`monthly last weekday`。日本語は `毎月 第1平日`・`毎月 最終平日`)は、その月の月曜から金曜の日の何回目を回の日とするべき
+`req~routine.rule-weekday-in-month~1` P1
+- Rationale: 月末の平日の締めや月初めの平日の確認を書けるようにするため(RRULE の `BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1`)。祝日は数えない(祝日の暦は持たない。docs/recurrence-patterns.md)
+- Acceptance:
+  - Given: 今日が 2026-11-24 で、`recurrence: 毎月 最終平日` のルーチン
+  - When: 回の日を決める
+  - Then: 2026-10-30(11 月の最終平日の 11-30 はまだ来ていない)。
+- Acceptance:
+  - Given: 今日が 2026-11-24 で、`recurrence: monthly 1st weekday` のルーチン
+  - When: 回の日を決める
+  - Then: 2026-11-02。
+- Needs: utest
+
+#### 決まりの列の値の `weekdays`・`平日` は `weekly mon tue wed thu fri` と、`隔月` は `every 2m` と、`quarterly`・`四半期ごと` は `every 3m` と同じ回の日にするべき
+`req~routine.rule-aliases~1` P1
+- Rationale: よく使う言い方を短く打てるようにするため。同じ回の日になるので、カレンダーへの写しも同じ
+- Acceptance:
+  - Given: 今日が 2026-11-22(日)で、`recurrence: 平日` のルーチン
+  - When: 回の日を決める
+  - Then: 2026-11-20(金)。
+- Acceptance:
+  - Given: 今日が 2026-11-24 で、`start: 2026-07-10`・`recurrence: 隔月` のルーチン
+  - When: 回の日を決める
+  - Then: 2026-11-10。
+- Needs: utest
+
+#### ルーチンに終わりの日の列 `end` があれば、その日より後には回を作らず、式の `nextRun()` はその日より後の日を返さず空を返すべき
+`req~routine.rule-end~1` P1
+- Rationale: 来年の3月までの通院のように、終わりの決まった繰り返しを書けるようにするため。終わりは決まりの文字に詰めず、始まり(`start`)と同じく別の列に持つ(1つの列に1つの値。RRULE の `UNTIL`)
+- Acceptance:
+  - Given: 今日が 2026-11-24 で、`start: 2026-10-01`・`end: 2026-11-15`・`recurrence: weekly mon` のルーチン
+  - When: 回の日を決め、式の列 `recurrence.nextRun(start)` を見る
+  - Then: 回の日は 2026-11-09、`nextRun` は空。
+- Needs: utest
+
+#### 足した形(routine.rule-every-weeks・routine.rule-every-months・routine.rule-nth-weekday・routine.rule-yearly・routine.rule-every-years・routine.rule-weekday-in-month・routine.rule-aliases)でも、式の `nextRun()` は今日以後の一番近い回の日を返すべき
 `req~routine.rule-more-forms-next-run~1` P1
 - Rationale: ルーチンを一覧として置くだけの台帳では、回のノートを作らず、次の回の日を式で見る。回を作るときと見るときで日がずれないようにするため
 - Acceptance:
@@ -295,6 +339,44 @@
   - Then: 1つめが `3ヶ月ごと 15日` のためる変更になり、2つめは変わらない。
 - Needs: utest
 
+
+#### 型が `recurrence` の列には、AI と道具の書き込み(`--apply`・`--new-note --set`・MCP の `create` と `update`)が読めない値を書かず、列と値と理由を1つの誤りで返し、読める値を書いたときは次の3回の日を返すべき
+`req~routine.rule-type-writes~1` P1
+- Rationale: AI が台帳のきまりを守って書けるようにし、人がきまりを覚えて見張らなくて済むようにするため。CLI と MCP のどちらで書いても同じに確かめる(どちらを使うかは使う人が選ぶ)。画面で人が打つ値は止めない(routine.rule-type)。MCP の `create` は ai.mcp-create(PR #161)で足すもので、その PR のあとに入れる
+- Acceptance:
+  - Given: 型が `recurrence` の列「繰り返し」のある表
+  - When: MCP の `update` で「繰り返し」に `月の終わりごろ` を渡す
+  - Then: ノートのバイトは変わらず、列の名前・値・読めない理由と、読める書き方の例を持つ誤りが返る。
+- Acceptance:
+  - Given: 型が `recurrence` の列「繰り返し」のある表、今日が 2026-11-24
+  - When: `mdgrid <台帳> --new-note 会議 --set 繰り返し=毎月 第2火曜`
+  - Then: ノートができ、標準エラーに 2026-12-08・2027-01-12・2027-02-09 の3つの日が出る。
+- Acceptance:
+  - Given: 型が `recurrence` の列「繰り返し」のある表
+  - When: `--apply` で「繰り返し」に `毎週かも` を渡す
+  - Then: その行は書かず、理由を1行出し、ほかの行は書く。
+- Needs: utest, stest
+
+#### MCP の `describe` と、同梱のスキルの手引き(`--agent-guide`)は、型が `recurrence` の列について、読める書き方の一覧(英語と日本語の例)と、扱わない繰り返しを伝えるべき
+`req~routine.rule-type-describe~1` P1
+- Rationale: AI が書き方を推し量らずに、台帳が読める形で書けるようにするため。手引きは CLI と MCP の両方の使い方を同じ重さで書く。ai.mcp-describe-rules・ai.agent-guide(PR #161)の上に足す
+- Acceptance:
+  - Given: 型が `recurrence` の列のある表
+  - When: MCP の `describe`
+  - Then: その列に、`every 3m`・`3ヶ月ごと`・`monthly 2nd tue`・`毎月 第2火曜` を含む書き方の一覧と、扱わない繰り返し(振替・営業日・完了日から数える)が付く。
+- Acceptance:
+  - Given:
+  - When: `mdgrid --agent-guide`
+  - Then: 決まりの書き方の一覧と、CLI と MCP のそれぞれで決まりの列を書く例が出る。
+- Needs: utest
+
+#### 説明書(日本語と英語)は、決まりの書き方を英語と日本語の例と次の回の日の例で並べ、扱わない繰り返しとその代わりの書き方、列の型 `recurrence` と編集の窓の使い方を載せるべき
+`req~routine.rule-docs~1` P1
+- Rationale: 書き方を覚えていなくても、説明書を見れば書けて、書けないものはどう分ければよいかが分かるようにするため。一覧の元は docs/recurrence-patterns.md
+- Acceptance:
+  - Given: 説明書の日本語と英語の版
+  - When:
+  - Then: routine.rule の仲間の形がすべて例つきで載り、扱わない繰り返しごとに代わりの書き方か理由があり、型 `recurrence` の設定と組み立ての窓の操作が載っている(読んで判定)。
 
 #### 決まりの読めないルーチン(知らない形・`every` で起点の無いもの・空の値)は回を作らず、ノートの名前と値を添えた理由を1行出し、ほかのルーチンの回は作るべき
 `req~routine.rule-unreadable~1` P1
