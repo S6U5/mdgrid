@@ -1246,3 +1246,29 @@ fn test_mcp_update_refuses_an_unreadable_repeat_rule() {
         assert!(t.contains(d), "{d}: {t}");
     }
 }
+
+#[test]
+fn test_mcp_describe_lists_repeat_rule_forms() {
+    // [utest -> req~routine.rule-type-describe~1] 型が `recurrence` の列のある表の describe → その列に、`every 3m`・`3ヶ月ごと`・
+    // `monthly 2nd tue`・`毎月 第2火曜` を含む書き方の一覧と、扱わない繰り返し(振替・営業日・完了日から数える)が付く。
+    let root = ledger("describe-rule", "[table.types]\nrepeat = \"recurrence\"\n");
+    let mut s = Server::start(&root);
+    init(&mut s);
+    let r = s.tool("describe", serde_json::json!({}));
+    let t = text(&r);
+    let line = t
+        .lines()
+        .find(|l| l.contains("repeat hold"))
+        .unwrap_or_else(|| panic!("{t}"));
+    for want in [
+        "every 3m",
+        "3ヶ月ごと",
+        "monthly 2nd tue",
+        "毎月 第2火曜",
+        "business day",
+        "weekend or holiday",
+        "finished",
+    ] {
+        assert!(line.contains(want), "{want}: {line}");
+    }
+}

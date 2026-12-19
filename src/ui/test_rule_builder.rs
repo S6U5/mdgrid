@@ -1,6 +1,7 @@
-//! 繰り返しの決まりの組み立ての窓(routine.rule-builder・cell-edit.type-editor)の画面の試験。今日は 2026-11-24 に
-//! 固定する。期待値は要求の受け入れの例から取る。要求の確かめは stest(tests/test_rule_builder_e2e.rs)で、ここは
-//! 窓の動きを細かく見る(印は付けない)。
+//! 繰り返しの決まりの組み立ての窓(routine.rule-builder・cell-edit.type-editor)と、決まりを書き直す
+//! 操作(routine.rule-rewrite)の画面の試験。今日は 2026-11-24 に固定する。期待値は要求の受け入れの例から取る。
+//! 窓の要求の確かめは stest(tests/test_rule_builder_e2e.rs)で、ここは窓の動きを細かく見る(窓の試験には印を
+//! 付けない)。書き直しは utest の印を付ける。
 
 use super::keymap::Mode;
 use super::test_chart::{boot, md, screen};
@@ -127,4 +128,65 @@ fn test_builder_left_at_top_goes_back_to_the_input_box() {
     // 入力ボックスに戻ったので、←は文字のカーソルを動かし、値は変わらない。
     press(&mut a, Left);
     assert_eq!(text_now(&a), "毎週 月");
+}
+
+// ---- routine.rule-rewrite ----
+
+/// 行 `label` に移る。
+fn go(a: &mut App, label: &str) {
+    a.row = a
+        .rows
+        .iter()
+        .position(|r| a.src.label(r).trim_end_matches(".md") == label)
+        .unwrap_or_else(|| panic!("行 {label} が無い"));
+    a.scroll_into_view();
+}
+
+fn pending_of(a: &App, label: &str) -> Option<NewValue> {
+    let r = a
+        .rows
+        .iter()
+        .find(|r| a.src.label(r).trim_end_matches(".md") == label)
+        .unwrap();
+    a.changes.pending(r, "繰り返し").cloned()
+}
+
+#[test]
+fn test_rule_rewrite_rewrites_readable_rules_in_the_screen_language() {
+    // [utest -> req~routine.rule-rewrite~1] 日本語の画面で `every 3m 15` と `月の終わりごろ` の2つのセルを選んで
+    // 「決まりを書き直す」→ 1つめが `3ヶ月ごと 15日` のためる変更になり、2つめは変わらない。
+    let (_t, mut a) = app(
+        "rewrite",
+        &[
+            ("点検", "繰り返し: every 3m 15"),
+            ("家計", "繰り返し: 月の終わりごろ"),
+        ],
+        TYPES,
+    );
+    col_named(&mut a, "繰り返し");
+    go(&mut a, "点検");
+    press(&mut a, KeyCode::Char(' '));
+    go(&mut a, "家計");
+    press(&mut a, KeyCode::Char(' '));
+    a.apply(super::keymap::Action::RuleRewrite);
+    assert_eq!(
+        pending_of(&a, "点検"),
+        Some(NewValue::Str("3ヶ月ごと 15日".into()))
+    );
+    assert_eq!(pending_of(&a, "家計"), None);
+    press(&mut a, KeyCode::Char('u'));
+    assert_eq!(a.changes.count(), 0, "1手で戻る");
+}
+
+#[test]
+fn test_rule_rewrite_needs_a_recurrence_column() {
+    // [utest -> req~routine.rule-rewrite~1] 型が `recurrence` でない列では書き直さず、理由を出す。
+    let (_t, mut a) = app("rewrite-untyped", &[("点検", "繰り返し: every 3m 15")], "");
+    col_named(&mut a, "繰り返し");
+    a.apply(super::keymap::Action::RuleRewrite);
+    assert_eq!(pending_of(&a, "点検"), None);
+    assert!(a
+        .message
+        .as_deref()
+        .is_some_and(|m| m.contains("recurrence")));
 }

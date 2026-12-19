@@ -1911,6 +1911,9 @@ RuleBuildLast = "dernier"
 RuleBuildAnyWeekday = "ouvré"
 RuleBuildLastDay = "dernier"
 RuleBuildKeys = "↓ fenêtre ↑↓ champ ←→ choisir Space ✓ Enter OK"
+## {0} is the column heading, {1} the number of rules rewritten (routine.rule-rewrite).
+RuleRewritten = "{0} : {1} règles réécrites"
+RuleRewriteOnly = "Seulement pour une colonne de type recurrence"
 ProblemRequired = "clé requise manquante"
 ProblemNotAllowed = "pas une des valeurs autorisées"
 ## {0} is the column, {1} the reason.
@@ -2516,6 +2519,7 @@ FilterBackDone = "revenu d’un filtre ({0} de plus)"
 ## `FilterBackDone` の英語の単数(数が 1 のとき。`Msg::fill` が選ぶ)。
 FilterBackDoneOne = "revenu d’un filtre ({0} de plus)"
 CmdRegexReplace = "Remplacer par expression régulière"
+CmdRuleRewrite = "Réécrire les règles"
 AskRegexFind = "Expression régulière dans {0} : "
 AskRegexTo = "Remplacer {0} par ($1 pour les groupes) : "
 RegexComputed = "les colonnes calculées ne peuvent pas être remplacées"
