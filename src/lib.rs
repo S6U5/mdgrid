@@ -80,6 +80,10 @@ mod test_condition_unit;
 mod test_notify_unit;
 
 #[cfg(test)]
+#[path = "test_recurrence_unit.rs"]
+mod test_recurrence_unit;
+
+#[cfg(test)]
 #[path = "test_routine_unit.rs"]
 mod test_routine_unit;
 

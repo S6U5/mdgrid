@@ -554,7 +554,7 @@ fn meth_spec(name: &str) -> Option<(Meth, usize, usize)> {
         "time" => (Meth::Time, 0, 0),
         "format" => (Meth::Format, 1, 1),
         "relative" => (Meth::Relative, 0, 0),
-        "nextRun" => (Meth::NextRun, 0, 1),
+        "nextRun" => (Meth::NextRun, 0, 2),
         "join" => (Meth::Join, 1, 1),
         "unique" => (Meth::Unique, 0, 0),
         "sort" => (Meth::Sort, 0, 0),
@@ -1446,19 +1446,21 @@ fn to_text(v: &Val) -> String {
 
 /// filters と名前の条件(condition)が行を残す値か: `true` だけ(BV-6)。
 /// routine.next-run: 決まりの文 `rule` から、今日以後の一番近い回の日。起点 `start` は日付・日時・日付の文字。
+/// routine.rule-end: 終わり `end` を渡せば、その日より後の回は無い(空)。
 /// 決まりが文字でない・読めない・起点の要る決まりで起点が無いなら None。
-fn next_run(rule: &Val, start: Option<&Val>, today: i64) -> Option<i64> {
+fn next_run(rule: &Val, start: Option<&Val>, end: Option<&Val>, today: i64) -> Option<i64> {
     let Val::Str(text) = rule else {
         return None;
     };
     let rule = crate::recurrence::Rule::parse(text)?;
-    let start = match start {
+    let day = |v: Option<&Val>| match v {
         Some(Val::Date(d)) => Some(*d),
         Some(Val::DateTime(t)) => Some(t.div_euclid(86_400)),
-        Some(Val::Str(s)) => crate::types::parse_date(s),
+        Some(Val::Str(s)) => crate::types::parse_date(s.trim().get(..10).unwrap_or(s)),
         _ => None,
     };
-    rule.next(start, today)
+    let next = rule.next(day(start), today)?;
+    day(end).is_none_or(|e| next <= e).then_some(next)
 }
 
 pub fn passes(v: &Val) -> bool {
@@ -2109,7 +2111,8 @@ fn ev(n: &Node, cx: &Cx<'_>) -> Val {
             }
             if *m == Meth::NextRun {
                 // routine.next-run: 今日に依るので、環境の時計で数える。
-                return next_run(&r, args.first(), cx.env.today).map_or(Val::Null, Val::Date);
+                return next_run(&r, args.first(), args.get(1), cx.env.today)
+                    .map_or(Val::Null, Val::Date);
             }
             if let Val::List(xs) = &r {
                 // base-view.expr-step-budget: リストのメソッドは要素ごとに1手(並べ替えは n log n、重ね除きは比べた回数)。

@@ -464,3 +464,74 @@ fn test_next_run_monthly_last_and_daily() {
     assert_eq!(at("monthly 31"), day("2026-12-31"));
     assert_eq!(at("daily"), day("2026-11-24"));
 }
+
+// [utest -> req~routine.rule-more-forms-next-run~1]
+#[test]
+fn test_next_run_of_the_more_forms() {
+    // 今日 2026-11-24 の、足した形の受け入れの例の4つ。
+    let props = [("recurrence", "3ヶ月ごと"), ("start", "2026-05-31")];
+    assert_eq!(
+        run_on("recurrence.nextRun(start)", &props, nov24()),
+        day("2027-05-31")
+    );
+    let at = |rule: &str| run_on("recurrence.nextRun()", &[("recurrence", rule)], nov24());
+    assert_eq!(at("monthly 5th tue"), day("2026-12-29"));
+    assert_eq!(at("毎年 6月 9月 12月 15日"), day("2026-12-15"));
+    let props = [("recurrence", "every 2w fri"), ("start", "2026-11-06")];
+    assert_eq!(
+        run_on("recurrence.nextRun(start)", &props, nov24()),
+        day("2026-12-04")
+    );
+}
+
+// [utest -> req~routine.rule-more-forms-unreadable~1]
+#[test]
+fn test_next_run_of_the_more_forms_without_start_is_empty() {
+    // 起点の列 `start` の無い `3ヶ月ごと` は、`nextRun(start)` が空。読めない `monthly 6th tue` も空。
+    assert_eq!(
+        run_on(
+            "recurrence.nextRun(start)",
+            &[("recurrence", "3ヶ月ごと")],
+            nov24()
+        ),
+        Val::Null
+    );
+    assert_eq!(
+        run_on(
+            "recurrence.nextRun()",
+            &[("recurrence", "monthly 6th tue")],
+            nov24()
+        ),
+        Val::Null
+    );
+}
+
+// [utest -> req~routine.rule-end~1]
+#[test]
+fn test_next_run_after_the_end_is_empty() {
+    // `start: 2026-10-01`・`end: 2026-11-15`・`weekly mon` の `nextRun(start, end)` は空(次の 11-30 は終わりの後)。
+    let props = [
+        ("recurrence", "weekly mon"),
+        ("start", "2026-10-01"),
+        ("end", "2026-11-15"),
+    ];
+    assert_eq!(
+        run_on("recurrence.nextRun(start, end)", &props, nov24()),
+        Val::Null
+    );
+    // 観点: 境界。終わりの日が次の回の日なら、その日を返す。終わりが空なら終わりは無い。
+    let props = [
+        ("recurrence", "weekly mon"),
+        ("start", "2026-10-01"),
+        ("end", "2026-11-30"),
+    ];
+    assert_eq!(
+        run_on("recurrence.nextRun(start, end)", &props, nov24()),
+        day("2026-11-30")
+    );
+    let props = [("recurrence", "weekly mon"), ("start", "2026-10-01")];
+    assert_eq!(
+        run_on("recurrence.nextRun(start, end)", &props, nov24()),
+        day("2026-11-30")
+    );
+}

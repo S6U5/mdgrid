@@ -52,6 +52,7 @@
 | 決まった月の日 | 6・9・12月の15日 | `yearly jun sep dec 15` / `毎年 6月 9月 12月 15日` | `FREQ=YEARLY;BYMONTH=6,9,12;BYMONTHDAY=15` | routine.rule-yearly |
 | 四半期末 | 3・6・9・12月の末日 | `yearly mar jun sep dec last` / `毎年 3月 6月 9月 12月 末日` | `…;BYMONTHDAY=-1` | routine.rule-yearly |
 | 毎年の第N曜日 | 3月の最終金曜 | `yearly mar last fri` / `毎年 3月 最終金曜` | `FREQ=YEARLY;BYMONTH=3;BYDAY=-1FR` | routine.rule-yearly |
+| 決まった月の最初・最後の平日 | 3・9月の最終平日 | `yearly mar sep last weekday` / `毎年 3月 9月 最終平日` | `FREQ=MONTHLY;BYMONTH=3,9;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1`(`YEARLY` の `BYSETPOS` は年の中で数えるので、月ごとに数える `MONTHLY` にする) | routine.rule-yearly |
 | うるう日 | 2月29日 | `yearly feb 29` / `毎年 2月 29日` | 無い年は飛ばす | routine.rule-yearly |
 | N年ごと | 2年ごと(車検) | `every 2y` / `2年ごと` | `FREQ=YEARLY;INTERVAL=2` | routine.rule-every-years |
 | 終わりの日 | 来年3月まで | 列 `end`(決まりの文字には書かない) | `UNTIL` | routine.rule-end |
