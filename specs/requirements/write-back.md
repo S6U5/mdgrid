@@ -263,14 +263,17 @@ mdgrid は、直した値をすぐには書かない。ためておき、保存�
   - When: 値がネストした map の `meta` のセルに書こうとする
   - Then: 読むだけで、ファイルは変わらない。
 
-#### mdgrid は、ノートの本文・`.base`・他のファイルを書き換えてはならない(AI の案のファイル(ai.proposal-file)を、受けたか捨てたときに消すのは除く)
-`req~write-back.frontmatter-only-no-body~3` P0
-- Rationale: 本文と `.base` とほかのファイルは人やほかの道具が書いたものなので、mdgrid を通しただけで変えず、他の人と共同で使える基盤にするため
-- Disposition: 踏襲(なぜを足しただけ。題と受け入れ基準と振る舞いは前の版のまま)
+#### mdgrid は、ノートの本文・`.base`・他のファイルを書き換えてはならない(AI の案のファイル(ai.proposal-file)を、受けたか捨てたときに消すのと、本文の直しの命令(ai.body-edit-command)と MCP の `edit_body`(ai.mcp-edit-body)で、渡された直しのとおりに本文を書くのは除く)
+`req~write-back.frontmatter-only-no-body~4` P0
+- Rationale: 本文と `.base` とほかのファイルは人やほかの道具が書いたものなので、mdgrid を通しただけで変えず、他の人と共同で使える基盤にするため。版 4(2026-12-21)で、本文を直すと名指しした命令だけを外した(AI が本文を直すとき、ファイルを直に書くより、変化の確かめと `ai.write` の決まりを通すほうが守れるため。人が「いれよう」と決めた)。画面の操作と、ほかの命令は前のまま本文に触れない
 - Acceptance:
   - Given:
   - When:
   - Then: 表からどう操作しても、フロントマターの外のバイトが変わらない。
+- Acceptance:
+  - Given: 本文のあるノート
+  - When: `--apply … --yes`・`--apply … --propose`・MCP の `update` で値を直す
+  - Then: フロントマターの外のバイトは変わらない。
 
 #### 新しいファイルを作るのは、新しいノート(cell-edit.new-note)と新しい `.base` への書き出し(base-view.export-base)と AI の案(ai.proposal-file)だけにしなければならない(保存の一時ファイル(write-back.atomic-replace)と、設定と見た目の状態の置き場のファイル(cli.config-file・screen.state-store・base-view.views-toml)は除く)
 `req~write-back.frontmatter-only-new-files~2` P1

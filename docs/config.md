@@ -876,7 +876,7 @@ rename_links = "ask"
 - Default: `["*"]`
 - Scope: global, workspace, table, view
 
-Columns that AI writes (`--apply <file> --propose <reason>` and `update` in the MCP server, `--mcp`) may change directly. Changes to columns not listed here are not written: they are left as proposals in `.mdgrid/proposals/` at the ledger root, and a person reviews the diff and takes them with "Show AI proposals" on screen. The default, `["*"]`, lets AI change every column directly. To limit it, list only the columns you are happy to let AI change, such as a status or a progress column; `[]` writes no column directly, so every change becomes a proposal.
+Columns that AI writes (`--apply <file> --propose <reason>` and `update` in the MCP server, `--mcp`) may change directly. Changes to columns not listed here are not written: they are left as proposals in `.mdgrid/proposals/` at the ledger root, and a person reviews the diff and takes them with "Show AI proposals" on screen. The default, `["*"]`, lets AI change every column directly. To limit it, list only the columns you are happy to let AI change, such as a status or a progress column; `[]` writes no column directly, so every change becomes a proposal. The name `"_body"` stands for note bodies (`--edit-body` and `edit_body` in the MCP server), and `["*"]` includes it; body edits do not become proposals, so without `"_body"` they are not written.
 
 ```toml
 [ai]

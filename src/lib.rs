@@ -8,6 +8,7 @@
 #![cfg_attr(test, allow(clippy::disallowed_methods))]
 
 pub mod base;
+pub mod body;
 pub mod cells;
 pub mod changes;
 pub mod chart;
@@ -70,6 +71,10 @@ pub(crate) mod yaml_guard;
 #[cfg(test)]
 #[path = "test_toml_edit_safety_unit.rs"]
 mod test_toml_edit_safety;
+
+#[cfg(test)]
+#[path = "test_body_unit.rs"]
+mod test_body_unit;
 
 #[cfg(test)]
 #[path = "test_condition_unit.rs"]

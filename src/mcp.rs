@@ -1,9 +1,9 @@
 //! MCP の口(ai.mcp-server・ai.mcp-tools・ai.mcp-update): `mdgrid <台帳> --mcp` は、標準入力と標準出力で MCP
 //! (JSON-RPC 2.0、1行に1つのメッセージ)を話す。手元だけで動き、ネットにはつながない。
 //!
-//! 道具は表の一覧・表の設定・行を読む・数える・点検・直す・作るの7つ。読み書きは、mdgrid 自身の `--print`・`--count`・
-//! `--check`・`--apply … --propose`・`--new-note … --set` を、決まった引数で(シェルを通さずに)走らせて同じ道を通す(検査と書き戻しを
-//! 二重に持たない)。起動で渡した台帳のパスをいつも先頭に渡すので、その台帳の外は読み書きしない。
+//! 道具は表の一覧・表の設定・行を読む・数える・点検・直す・作る・本文を直すの8つ。読み書きは、mdgrid 自身の `--print`・
+//! `--count`・`--check`・`--apply … --propose`・`--new-note … --set`・`--edit-body … --propose` を、決まった引数で(シェルを
+//! 通さずに)走らせて同じ道を通す(検査と書き戻しを二重に持たない)。起動で渡した台帳のパスをいつも先頭に渡すので、その台帳の外は読み書きしない。
 //!
 //! パスを渡さずに起動して、登録した表(places.toml)があるときは、登録した表を名前で選ぶ口になる(ai.mcp-places)。
 //! `tables` は登録を並べ、ほかの道具は `table` の登録の名前から、その登録のパス(とビュー)を台帳として同じ道を通す。
@@ -54,8 +54,10 @@ fn tools() -> serde_json::Value {
         },
         {
             "name": "check",
-            "description": "Check the rows against the table's rules (types, required columns, allowed values). One problem per line: path:line: column: reason.",
-            "inputSchema": {"type": "object", "properties": {"table": table, "view": view}},
+            "description": "Check the rows against the table's rules (types, required columns, allowed values). One problem per line: path:line: column: reason. With template true, also check that each note's body has the headings of the table's body template ([new_note] body) in the template's order (problems in the column _body).",
+            "inputSchema": {"type": "object", "properties": {"table": table, "view": view,
+                "template": {"type": "boolean", "description": "Also compare each note's body headings with the table's body template."},
+            }},
         },
         {
             "name": "update",
@@ -73,6 +75,21 @@ fn tools() -> serde_json::Value {
                 "table": table,
                 "name": {"type": "string", "description": "Name of the note without .md, e.g. the task's title. The table may put a head such as today's date before it."},
                 "values": {"type": "object", "additionalProperties": true, "description": "Columns to set, e.g. {\"due\": \"2026-12-20\", \"priority\": \"p1\", \"tags\": [\"home\", \"shop\"]}. A list column takes an array."},
+            }},
+        },
+        {
+            "name": "edit_body",
+            "description": "Change the body of notes (the Markdown text after the front matter), such as a log or notes section. Each edit has path and _rev from query, and either replace and with (replace that exact text, which must appear exactly once in the body; with may be empty to delete it) or append and under (add lines at the end of the body, or at the end of the section under that heading, e.g. \"## Log\"). The whole body is never overwritten, and the front matter is never touched: change column values with update. If one edit cannot be applied, nothing is written. A note whose front matter changed after your query is refused: query again. The ledger's ai.write must allow \"_body\" (the default [\"*\"] does); otherwise nothing is written. If a changed note no longer follows the table's body template, the answer lists the headings that are missing or out of order.",
+            "inputSchema": {"type": "object", "required": ["reason", "edits"], "properties": {
+                "table": table,
+                "reason": {"type": "string", "description": "One line on why."},
+                "edits": {"type": "array", "items": {"type": "object", "required": ["path"], "properties": {
+                    "path": {"type": "string"}, "_rev": {"type": "string"},
+                    "replace": {"type": "string", "description": "Exact text in the body to replace (one place only)."},
+                    "with": {"type": "string", "description": "New text for replace."},
+                    "append": {"type": "string", "description": "Lines to add."},
+                    "under": {"type": "string", "description": "Heading line of the section to add to, e.g. \"## Log\". Omit to add at the end of the body."},
+                }}},
             }},
         },
     ])
@@ -167,7 +184,7 @@ fn answer(
                 "protocolVersion": version,
                 "capabilities": {"tools": {"listChanged": false}},
                 "serverInfo": {"name": "mdgrid", "version": env!("CARGO_PKG_VERSION")},
-                "instructions": "mdgrid shows folders of Markdown notes as tables (one row per note, one column per front matter key). Prefer these tools to reading or editing the .md files yourself: query filters and sorts every note of a table in one call, create makes a note with the table's own folder, name, preset values and body template, and update checks values against the table's types and refuses rows that changed after you read them. Start with tables, then describe (its first lines summarize what create and update need: preset values, required columns, column types, allowed values). update writes directly unless the ledger limits ai.write to some columns; then the other changes become proposals for a person to review.",
+                "instructions": "mdgrid shows folders of Markdown notes as tables (one row per note, one column per front matter key). Prefer these tools to reading or editing the .md files yourself: query filters and sorts every note of a table in one call, create makes a note with the table's own folder, name, preset values and body template, and update checks values against the table's types and refuses rows that changed after you read them. Start with tables, then describe (its first lines summarize what create and update need: preset values, required columns, column types, allowed values). update writes directly unless the ledger limits ai.write to some columns; then the other changes become proposals for a person to review. To change the text of a note below its front matter, use edit_body (replace one exact text, or append lines at the end or under a heading); never overwrite the whole body.",
             })
         }
         "ping" => serde_json::json!({}),
@@ -350,7 +367,15 @@ fn call(
             }
         }
         "count" => run(&with(&["--count"], filters), None, false),
-        "check" => run(&with(&["--check"], Vec::new()), None, true),
+        "check" => {
+            let template = args.get("template").and_then(serde_json::Value::as_bool) == Some(true);
+            let extra: &[&str] = if template {
+                &["--check", "--template"]
+            } else {
+                &["--check"]
+            };
+            run(&with(extra, Vec::new()), None, true)
+        }
         "query" => {
             let sorts: Vec<OsString> = strings(args.get("sort"))
                 .into_iter()
@@ -411,6 +436,44 @@ fn call(
                 (done, false)
             } else {
                 (format!("{done}\nWritten, but these values in the notes you changed do not fit the table's rules (see describe; fix them with update):\n{}", mine.join("\n")), false)
+            }
+        }
+        "edit_body" => {
+            let Some(reason) = get("reason").filter(|r| !r.trim().is_empty()) else {
+                return Some(("edit_body needs a non-empty reason".into(), true));
+            };
+            let Some(edits) = args.get("edits").filter(|c| c.is_array()) else {
+                return Some(("edit_body needs edits: an array of objects with path, _rev and either replace and with, or append (and under)".into(), true));
+            };
+            // ai.mcp-edit-body: `--edit-body - --propose` と同じ道。ビューは本文の直しに関わらないので渡さない。
+            let mut a: Vec<OsString> = paths.iter().map(|p| p.clone().into_os_string()).collect();
+            if let Some(t) = get("table").or(table) {
+                a.push("--table".into());
+                a.push(t.into());
+            }
+            let table_args = a.clone();
+            a.extend(["--edit-body", "-", "--propose"].map(OsString::from));
+            a.push(reason.into());
+            let (done, err) = run(&a, Some(&edits.to_string()), false);
+            if err {
+                return Some((done, true));
+            }
+            // 直したノートが本文の雛形の見出しに沿っていなければ、その問題の行を添える(雛形の無い表は添えない)。
+            let mut check = table_args;
+            check.extend(["--check", "--template"].map(OsString::from));
+            let (problems, bad) = run(&check, None, true);
+            let mine: Vec<&str> = if bad {
+                Vec::new()
+            } else {
+                problems_of(&problems, &done)
+                    .into_iter()
+                    .filter(|l| l.contains(": _body: "))
+                    .collect()
+            };
+            if mine.is_empty() {
+                (done, false)
+            } else {
+                (format!("{done}\nWritten, but the body no longer follows the table's body template (fix it with edit_body):\n{}", mine.join("\n")), false)
             }
         }
         "create" => {
@@ -611,6 +674,12 @@ fn summary(settings: &str, extra: &[String]) -> String {
             "update writes these columns directly (ai.write): {}. Changes to other columns become proposals for a person to review.",
             write.join(", ")
         )
+    });
+    // ai.body-write: 本文を直せるか(`"*"` か `"_body"`)。
+    lines.push(if write.iter().any(|w| w == "*" || w == "_body") {
+        "edit_body may change note bodies here (ai.write allows _body).".to_string()
+    } else {
+        "edit_body may not change note bodies here (ai.write has no _body): ask a person to edit the body.".to_string()
     });
     let mut out = String::from("# Summary for create and update (the full settings follow).\n");
     for l in lines {

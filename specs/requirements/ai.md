@@ -155,13 +155,13 @@
   - Then: 終了コード 0 で終わる。
 - Needs: stest
 
-#### MCP の道具は、表の一覧(`tables`)・表の設定(`describe`)・行を読む(`query`)・数える(`count`)・点検(`check`)・直す(`update`)・作る(`create`)の7つにし、どれも起動で渡した台帳の中だけを、mdgrid の `--print`・`--count`・`--check`・`--apply … --propose`・`--new-note … --set` と同じ道で読み書きし、シェルを通したコマンドやエディタ・git を走らせてはならない
-`req~ai.mcp-tools~2` P1
-- Rationale: AI に渡す口を、台帳を読むことと、許した形で直すこと・足すことに限る。版 2(2026-12-18)で、行を足す `create`(ai.mcp-create)を加えて6つから7つにした
+#### MCP の道具は、表の一覧(`tables`)・表の設定(`describe`)・行を読む(`query`)・数える(`count`)・点検(`check`)・直す(`update`)・作る(`create`)・本文を直す(`edit_body`)の8つにし、どれも起動で渡した台帳の中だけを、mdgrid の `--print`・`--count`・`--check`・`--apply … --propose`・`--new-note … --set`・`--edit-body … --propose` と同じ道で読み書きし、シェルを通したコマンドやエディタ・git を走らせてはならない
+`req~ai.mcp-tools~3` P1
+- Rationale: AI に渡す口を、台帳を読むことと、許した形で直すこと・足すことに限る。版 2(2026-12-18)で、行を足す `create`(ai.mcp-create)を加えて6つから7つにした。版 3(2026-12-21)で、本文を直す `edit_body`(ai.mcp-edit-body)を加えて8つにした
 - Acceptance:
   - Given: 起動した `--mcp`
   - When: `tools/list`
-  - Then: 名前が tables・describe・query・count・check・update・create の7つの道具が、それぞれ入力の JSON Schema つきで並ぶ。
+  - Then: 名前が tables・describe・query・count・check・update・create・edit_body の8つの道具が、それぞれ入力の JSON Schema つきで並ぶ。
 - Acceptance:
   - Given: `status: todo` のノートの台帳
   - When: `query` を `{"filter": "status == \"todo\""}` で呼ぶ
@@ -328,6 +328,113 @@
   - Then: 今までどおり、今のフォルダの表が並ぶ。
 - Needs: stest
 
+### 本文の直し
+
+#### `mdgrid <台帳> --edit-body <ファイル>` は、JSON の直しの並び(1つの直しは `path`・`_rev`(あれば)と、`replace` と `with`(本文の中のその文字を1か所だけ置き換える)か、`append` と `under`(あれば。本文の最後か、その見出しの節の終わりに足す)のどちらか)を読み、全部を確かめてから、`--yes` なら書き、無ければ差分だけを出すべき
+`req~ai.body-edit-command~1` P1
+- Rationale: AI がノートの本文(作業の記録やメモ)を直したいとき、今は `.md` を直に書くしかなく、そこでは書き出したあとの変化の確かめ(cli.apply-stale-row)も、人が決めた AI の決まり(ai.write-columns)も効かない(2026-12-21 に人が「いれよう」と決めた)。本文の全部の上書きは、人が書いた部分を消しやすいので置かず、場所の決まる置き換えと、足すことだけにする。`--apply` と同じに、1つでも直せないものがあれば何も書かない
+- Acceptance:
+  - Given: `status: todo` のフロントマターと本文 `## やること\n- 牛乳\n\n## メモ\n古いメモ\n` のノート
+  - When: `[{"path": <そのノート>, "replace": "古いメモ", "with": "新しいメモ"}]` を `--edit-body <その JSON> --yes`
+  - Then: 本文の「古いメモ」が「新しいメモ」になり、ほかのバイトは変わらない。終了コード 0 で、標準出力に書いたノートのパス。
+- Acceptance:
+  - Given: 同じノート
+  - When: `{"append": "- 卵", "under": "## やること"}` の直しで `--yes`
+  - Then: 「- 牛乳」の次の行に「- 卵」が入り、そのあとの空の行と「## メモ」の節はそのまま。
+- Acceptance:
+  - Given: 同じノート
+  - When: `under` の無い `{"append": "追記"}` の直しで `--yes`
+  - Then: 本文の最後の行のあとに「追記」の行が入る。
+- Acceptance:
+  - Given: 同じノート
+  - When: `replace` が本文に無い文字・本文に2か所ある文字・空の文字のどれか、または `under` が本文に無い見出しの直しで `--yes`
+  - Then: 何も書かず、理由と終了コード 2。
+- Acceptance:
+  - Given: 2つのノートへの直しで、2つ目の `replace` が本文に無い
+  - When: `--edit-body <その JSON> --yes`
+  - Then: どちらのノートも変わらず、終了コード 2。
+- Acceptance:
+  - Given: `--print --with-path --format json` で書き出したあとに、外でフロントマターの値を直したノート
+  - When: 書き出したときの `_rev` を添えた直しで `--yes`
+  - Then: 何も書かず、終了コード 2(cli.apply-stale-row と同じ)。
+- Acceptance:
+  - Given: 同じノート
+  - When: `--yes` も `--propose` も無しで `--edit-body`
+  - Then: ノートは変わらず、標準出力に、そのノートの本文の差分(`-` と `+` の行)。
+- Needs: utest, stest
+
+#### 本文の直し(ai.body-edit-command と MCP の `edit_body`)は、フロントマターのバイトを変えてはならず、フロントマターの無いノートにフロントマターを作ってもならず、`.csv`・`.tsv` の台帳の行(本文の無い行)は直さずに理由を返すべき
+`req~ai.body-edit-frontmatter~1` P0
+- Rationale: 列の値は `update` と `--apply` だけが決まり(型・`then`・`ai.write`)を通して書く。本文の道からフロントマターに届くと、その決まりを全部すり抜ける
+- Acceptance:
+  - Given: フロントマターに `status: todo` があり、本文に `todo` の無いノート
+  - When: `{"replace": "status: todo", "with": "status: done"}` の直しで `--yes`
+  - Then: 何も書かず(本文にその文字が無い)、終了コード 2。
+- Acceptance:
+  - Given: フロントマターの無い、本文 `メモ\n` だけのノート
+  - When: `{"replace": "メモ", "with": "---\nstatus: done\n---\nメモ"}` の直しで `--yes`
+  - Then: 何も書かず、フロントマターを作ることになるという理由と、終了コード 2。
+- Acceptance:
+  - Given: `.csv` の台帳
+  - When: その行への直しで `--yes`
+  - Then: 何も書かず、本文の無い行だという理由と、終了コード 2。
+- Needs: utest, stest
+
+#### `--edit-body <ファイル> --propose <理由>` は AI の書き込みで、設定 `ai.write` に `"*"` か `"_body"` があれば本文の直しを書き、無ければ何も書かずに理由1行と終了コード 2 で終わるべき
+`req~ai.body-write~1` P1
+- Rationale: 台帳の持ち主が AI に任せる所を絞れるよう、本文も `ai.write` の1つの名前(`_body`)として扱う(2026-12-21 に人が承けた案)。既定の `["*"]` は本文も含む(ai.write-columns の版 2 と同じ考え)。任せていない台帳で本文の直しをどうするかは tbd~ai.body-proposal
+- Acceptance:
+  - Given: `[ai]` の無い台帳のノート
+  - When: 本文の置き換えを `--edit-body <その JSON> --propose "メモを直す"`
+  - Then: 本文が直る。終了コード 0。
+- Acceptance:
+  - Given: 印に `[ai] write = ["status", "_body"]` の台帳
+  - When: 同じく `--propose`
+  - Then: 本文が直る。
+- Acceptance:
+  - Given: 印に `[ai] write = ["status"]` の台帳
+  - When: 同じく `--propose`
+  - Then: ノートは変わらず、案も置かず、`_body` の名前を含む理由と終了コード 2。
+- Acceptance:
+  - Given: `--edit-body` に `--yes` と `--propose` を両方添える
+  - When: 起動する
+  - Then: 理由1行と終了コード 2(cli.fail-fast)。
+- Needs: stest
+
+#### MCP の `edit_body` は、`reason` と `edits`(ai.body-edit-command と同じ直しの並び。`path` と `_rev` は `query` の答えのもの)を受けて、`--edit-body - --propose <理由>` と同じ道で本文を直し、直したノートのパスを答え、そのノートが表の本文の雛形の見出し(cli.check-template)に沿っていなければ、その問題の行を答えに添えるべき
+`req~ai.mcp-edit-body~1` P1
+- Rationale: MCP でつないだ AI は、列の値を `update` で直せても、本文(作業の記録・メモ)を直す道が無かった(2026-12-21 に人が「いれよう」と決めた)。直したあとに雛形の見出しを崩していれば、`update` が決まりに合わない値を知らせる(ai.mcp-update-warns)のと同じに、すぐ分かるようにする
+- Acceptance:
+  - Given: 本文 `## やること\n- 牛乳\n` のノートの台帳
+  - When: `query` の `path`・`_rev` で、`edit_body` を `{"reason": "足す", "edits": [{"path": …, "_rev": …, "append": "- 卵", "under": "## やること"}]}` で呼ぶ
+  - Then: `isError` が偽で、答えの文にそのノートのパス。ノートの本文は `## やること\n- 牛乳\n- 卵\n` で、フロントマターは変わらない。
+- Acceptance:
+  - Given: `query` のあとに外でフロントマターを直したノート
+  - When: 同じく `edit_body`
+  - Then: `isError` が真で、ノートは変わらない。
+- Acceptance:
+  - Given: `[table.ai] write = ["status"]` の表
+  - When: `edit_body`
+  - Then: `isError` が真で、理由に `_body`。ノートは変わらない。
+- Acceptance:
+  - Given: 本文の雛形 `## やること\n## メモ\n` の表のノート
+  - When: `edit_body` で「## メモ」の見出しの行を消す置き換え
+  - Then: `isError` が偽でノートは直り、答えの文に「## メモ」が無いことを知らせる行がある。
+- Needs: stest
+
+#### MCP の `check` は、`template` が真のとき、`--check --template`(cli.check-template)と同じに、ノートの本文が表の本文の雛形の見出しに沿っているかを確かめた問題の行を答えるべき
+`req~ai.mcp-check-template~1` P1
+- Rationale: 雛形どおりのノートを AI に作らせ・直させるとき、どのノートが雛形から外れたかを AI が自分で見つけて直せるようにする(2026-12-21 に人が「テンプレートに基づいているかなども判定できるといい」と言った)
+- Acceptance:
+  - Given: 本文の雛形 `## やること\n## メモ\n` の表に、本文 `## やること\n` のノート
+  - When: `check` を `{"template": true}` で呼ぶ
+  - Then: 答えの文に、そのノートのパスと「## メモ」を持つ行がある。
+- Acceptance:
+  - Given: 同じ表
+  - When: `check` を `template` なしで呼ぶ
+  - Then: 答えの文に「## メモ」の行は無い(今までの点検のまま)。
+- Needs: stest
+
 ### AI に頼む
 
 #### 設定 `ask.command`(コマンドと引数の並び。既定は空)は全体の設定(config.toml)にだけ書け、ワークスペースの印に書いたものは警告して使わないべき
@@ -481,3 +588,9 @@
 - Decider: 人
 - Provisional: 作ってから、答えの文で知らせる(AI は `update` で直す)。`--new-note --set` が候補に無い値でも作るので、同じ道を通す MCP も作る。型に合わない値は、`--new-note` と同じに作らない
 - Basis: 作らずに断るほうが台帳はきれいに保てるが、`--new-note` と画面(候補の外の値も書けて `!` が付く)とで扱いが割れる。断るなら `--new-note` の側も合わせて決める
+
+### 本文を AI に任せていない台帳で、AI の本文の直しをどうするか
+`tbd~ai.body-proposal`
+- Decider: 人
+- Provisional: 書かずに断る(理由に `_body` の名前を出し、案は置かない)。2026-12-21 に人が承けた案は「許可がなければ案にする」だが、画面の「入れる」(ai.proposal-take)はセルの値をためる変更にする道だけで、本文の直しの差分を保存の確認に見せられない。差分を見せずに本文を書くと、書く前に差分を必ず見せる約束(docs/safety.md)を破るので、画面が本文の差分を見せられるまで案にしない
+- Basis: 案にするなら、案の JSON に本文の直し(`body`: 置き換えか足す、案を作ったときの本文の印)を足し、画面の保存の確認に本文の差分を出す仕事が要る
