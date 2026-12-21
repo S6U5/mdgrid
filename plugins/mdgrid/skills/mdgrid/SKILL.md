@@ -93,6 +93,17 @@ A request to change values ("mark this as done", "set the due date") is a reques
 
 If someone (a person, a sync tool, another agent) changed a note after your export, `--apply` writes nothing, exits with code 2 and names the note: the row's `_rev` no longer matches, and writing your file would put the old values back over their change. Do not retry with `--yes`. Export it again, redo the same edit on the fresh export, and apply that (with `--propose` as before). Do not delete or invent `_rev` values to get past this.
 
+## Change a note's body
+
+To change the text below a note's front matter (a log, a notes section), do not edit the `.md` file yourself: give mdgrid a JSON list of edits on standard input with `--edit-body - --propose "<reason>"`. Each edit names the note by `path` (and `_rev` from a `--with-path` export, so a note that changed since is refused) and either replaces one exact text or adds lines at the end of the body or of the section under a heading:
+
+```json
+[{"path": "tasks/buy-milk.md", "_rev": "…", "replace": "old text", "with": "new text"},
+ {"path": "tasks/buy-milk.md", "append": "- 2026-12-21 called the shop", "under": "## Log"}]
+```
+
+The replaced text must appear exactly once in the body; the whole body is never overwritten, and the front matter is never touched (change values with `--apply`). If any edit cannot be applied, nothing is written. Without `--propose` or `--yes` it only prints the diff. When the ledger's `ai.write` does not include `"_body"` (the default `["*"]` does), nothing is written: tell the user. `--check --template` lists notes whose body is missing headings of the table's body template or has them out of order.
+
 ## Create a note
 
 To add a row (a task, a bookmark), create a note with `--new-note`. It uses the folder's new-note settings, so pass only the name and the values you want to set:

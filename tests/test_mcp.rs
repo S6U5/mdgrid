@@ -169,8 +169,8 @@ fn test_mcp_exits_when_input_closes() {
 }
 
 #[test]
-fn test_mcp_lists_seven_tools_with_schemas() {
-    // [stest -> req~ai.mcp-tools~2] tools/list → tables・describe・query・count・check・update・create の7つが、入力の JSON Schema つきで並ぶ。
+fn test_mcp_lists_eight_tools_with_schemas() {
+    // [stest -> req~ai.mcp-tools~3] tools/list → tables・describe・query・count・check・update・create・edit_body の8つが、入力の JSON Schema つきで並ぶ。
     let root = ledger("list", "");
     let mut s = Server::start(&root);
     init(&mut s);
@@ -183,7 +183,16 @@ fn test_mcp_lists_seven_tools_with_schemas() {
     names.sort();
     assert_eq!(
         names,
-        ["check", "count", "create", "describe", "query", "tables", "update"],
+        [
+            "check",
+            "count",
+            "create",
+            "describe",
+            "edit_body",
+            "query",
+            "tables",
+            "update"
+        ],
         "{r}"
     );
     assert!(
@@ -194,7 +203,7 @@ fn test_mcp_lists_seven_tools_with_schemas() {
 
 #[test]
 fn test_mcp_query_returns_rows_with_rev() {
-    // [stest -> req~ai.mcp-tools~2] query を filter つきで呼ぶ → 答えの文に、そのノートの path・status・_rev を持つ JSON の行。
+    // [stest -> req~ai.mcp-tools~3] query を filter つきで呼ぶ → 答えの文に、そのノートの path・status・_rev を持つ JSON の行。
     let root = ledger("query", "");
     let mut s = Server::start(&root);
     init(&mut s);
@@ -211,7 +220,7 @@ fn test_mcp_query_returns_rows_with_rev() {
 
 #[test]
 fn test_mcp_unknown_table_is_an_error() {
-    // [stest -> req~ai.mcp-tools~2] query の table に台帳に無い表の名前 → isError が真で、ある表の名前(T)を並べた理由。
+    // [stest -> req~ai.mcp-tools~3] query の table に台帳に無い表の名前 → isError が真で、ある表の名前(T)を並べた理由。
     let root = ledger("notable", "");
     let mut s = Server::start(&root);
     init(&mut s);
@@ -1271,4 +1280,131 @@ fn test_mcp_describe_lists_repeat_rule_forms() {
     ] {
         assert!(line.contains(want), "{want}: {line}");
     }
+}
+
+/// 本文 `body` のノート `notes/t/a.md` の台帳(印に表 `t` と `table_extra`)。
+fn body_ledger(name: &str, table_extra: &str, body: &str) -> PathBuf {
+    let root = ledger(name, table_extra);
+    std::fs::write(
+        root.join("notes/t/a.md"),
+        format!("---\nstatus: todo\n---\n{body}"),
+    )
+    .unwrap();
+    root
+}
+
+/// `query` の最初の行の path と _rev。
+fn first_row(s: &mut Server) -> (serde_json::Value, serde_json::Value) {
+    let r = s.tool("query", serde_json::json!({}));
+    let rows: serde_json::Value = serde_json::from_str(&text(&r)).unwrap_or_default();
+    (rows[0]["path"].clone(), rows[0]["_rev"].clone())
+}
+
+#[test]
+fn test_mcp_edit_body_appends_under_a_heading() {
+    // [stest -> req~ai.mcp-edit-body~1] edit_body で「## やること」の下に「- 卵」→ isError が偽で答えにパス。本文は
+    // `## やること\n- 牛乳\n- 卵\n` で、フロントマターは変わらない。
+    let root = body_ledger("body-append", "", "## やること\n- 牛乳\n");
+    let mut s = Server::start(&root);
+    init(&mut s);
+    let (path, rev) = first_row(&mut s);
+    let r = s.tool(
+        "edit_body",
+        serde_json::json!({"reason": "足す", "edits": [{"path": path, "_rev": rev, "append": "- 卵", "under": "## やること"}]}),
+    );
+    assert_eq!(r["result"]["isError"], false, "{r}");
+    assert!(text(&r).contains("a.md"), "{r}");
+    assert_eq!(
+        std::fs::read_to_string(root.join("notes/t/a.md")).unwrap(),
+        "---\nstatus: todo\n---\n## やること\n- 牛乳\n- 卵\n"
+    );
+}
+
+#[test]
+fn test_mcp_edit_body_refuses_stale_rows_and_limited_ai_write() {
+    // [stest -> req~ai.mcp-edit-body~1] query のあとに外でフロントマターを直した → isError が真で変わらない。
+    // `[table.ai] write = ["status"]` → isError が真で、理由に `_body`。ノートは変わらない。
+    let root = body_ledger("body-stale", "", "## やること\n");
+    let mut s = Server::start(&root);
+    init(&mut s);
+    let (path, rev) = first_row(&mut s);
+    let outside = "---\nstatus: doing\n---\n## やること\n";
+    std::fs::write(root.join("notes/t/a.md"), outside).unwrap();
+    let r = s.tool(
+        "edit_body",
+        serde_json::json!({"reason": "x", "edits": [{"path": path, "_rev": rev, "append": "y"}]}),
+    );
+    assert_eq!(r["result"]["isError"], true, "{r}");
+    assert_eq!(
+        std::fs::read_to_string(root.join("notes/t/a.md")).unwrap(),
+        outside
+    );
+    let root = body_ledger(
+        "body-limited",
+        "[table.ai]\nwrite = [\"status\"]\n",
+        "## やること\n",
+    );
+    let mut s = Server::start(&root);
+    init(&mut s);
+    let (path, rev) = first_row(&mut s);
+    let r = s.tool(
+        "edit_body",
+        serde_json::json!({"reason": "x", "edits": [{"path": path, "_rev": rev, "append": "y"}]}),
+    );
+    assert_eq!(r["result"]["isError"], true, "{r}");
+    assert!(text(&r).contains("_body"), "{r}");
+    assert_eq!(
+        std::fs::read_to_string(root.join("notes/t/a.md")).unwrap(),
+        "---\nstatus: todo\n---\n## やること\n"
+    );
+}
+
+/// 本文の雛形 `tpl.md`(`## やること\n## メモ\n`)の表の台帳。
+fn template_ledger(name: &str, body: &str) -> PathBuf {
+    let root = body_ledger(name, "[table.new_note]\nbody = \"tpl.md\"\n", body);
+    std::fs::write(root.join("notes/tpl.md"), "## やること\n## メモ\n").unwrap();
+    root
+}
+
+#[test]
+fn test_mcp_edit_body_reports_a_broken_template() {
+    // [stest -> req~ai.mcp-edit-body~1] 雛形の表で「## メモ」の見出しの行を消す → isError が偽でノートは直り、答えの文に
+    // 「## メモ」が無いことを知らせる行。
+    let root = template_ledger("body-tpl", "## やること\n## メモ\nm\n");
+    let mut s = Server::start(&root);
+    init(&mut s);
+    let (path, rev) = first_row(&mut s);
+    let r = s.tool(
+        "edit_body",
+        serde_json::json!({"reason": "x", "edits": [{"path": path, "_rev": rev, "replace": "## メモ\n", "with": ""}]}),
+    );
+    assert_eq!(r["result"]["isError"], false, "{r}");
+    assert_eq!(
+        std::fs::read_to_string(root.join("notes/t/a.md")).unwrap(),
+        "---\nstatus: todo\n---\n## やること\nm\n"
+    );
+    assert!(
+        text(&r)
+            .lines()
+            .any(|l| l.contains("_body") && l.contains("## メモ")),
+        "{r}"
+    );
+}
+
+#[test]
+fn test_mcp_check_template_only_when_asked() {
+    // [stest -> req~ai.mcp-check-template~1] 本文 `## やること\n` のノート → check を template つきで呼ぶと「## メモ」の行がある。
+    // template なしでは無い。
+    let root = template_ledger("check-tpl", "## やること\n");
+    let mut s = Server::start(&root);
+    init(&mut s);
+    let r = s.tool("check", serde_json::json!({"template": true}));
+    assert!(
+        text(&r)
+            .lines()
+            .any(|l| l.contains("a.md") && l.contains("## メモ")),
+        "{r}"
+    );
+    let r = s.tool("check", serde_json::json!({}));
+    assert!(!text(&r).contains("## メモ"), "{r}");
 }

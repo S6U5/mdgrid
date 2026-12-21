@@ -425,7 +425,7 @@ fn links_of(bytes: &[u8], fm: Option<&Frontmatter>) -> Vec<links::Raw> {
 
 /// 本文の始まり(バイト位置): フロントマターの閉じの行の次。フロントマターが読めないとき(ReadOnly)は、
 /// BOM を除いた先頭の行が `---` で、`---` の行で閉じていればその次、ほかは(BOM の後の)先頭。
-fn body_start(text: &str, fm: Option<&Frontmatter>) -> usize {
+pub fn body_start(text: &str, fm: Option<&Frontmatter>) -> usize {
     let after_line = |i: usize| text[i..].find('\n').map_or(text.len(), |j| i + j + 1);
     if let Some(fm) = fm {
         return after_line(fm.end);
