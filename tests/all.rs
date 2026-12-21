@@ -27,6 +27,8 @@ mod test_apply_review;
 mod test_base;
 #[path = "test_bases_docs.rs"]
 mod test_bases_docs;
+#[path = "test_body_edit.rs"]
+mod test_body_edit;
 #[path = "test_catalog.rs"]
 mod test_catalog;
 #[path = "test_catalog_colors.rs"]

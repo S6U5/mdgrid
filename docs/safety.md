@@ -19,7 +19,7 @@ When it writes, mdgrid changes only:
 
 New lines use the file's own line ending (LF for a file with no line break at all).
 
-mdgrid writes only top-level keys of a note's frontmatter. It never edits a note's body (`e` opens the note in your editor instead), never rewrites a `.base` file, and does not replace any other existing file. The only files it creates are a new note (along with any missing folders above it), a new `.base` when you export a view under a name you choose, the temporary file used while saving (see [How a file is written](#how-a-file-is-written)), `views.toml` in the config folder (`$XDG_CONFIG_HOME/mdgrid/`, or `~/.config/mdgrid/` if that is not set), and the view-state file in the state folder (`$XDG_STATE_HOME/mdgrid/`, or `~/.local/state/mdgrid/`). It reads `config.toml` but never writes it.
+mdgrid writes only top-level keys of a note's frontmatter. It never edits a note's body (`e` opens the note in your editor instead; the only exception is `--edit-body` and the MCP tool `edit_body`, which you call to change a body: they write exactly the given replacement or appended lines and never touch the frontmatter), never rewrites a `.base` file, and does not replace any other existing file. The only files it creates are a new note (along with any missing folders above it), a new `.base` when you export a view under a name you choose, the temporary file used while saving (see [How a file is written](#how-a-file-is-written)), `views.toml` in the config folder (`$XDG_CONFIG_HOME/mdgrid/`, or `~/.config/mdgrid/` if that is not set), and the view-state file in the state folder (`$XDG_STATE_HOME/mdgrid/`, or `~/.local/state/mdgrid/`). It reads `config.toml` but never writes it.
 
 How values are written:
 

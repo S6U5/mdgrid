@@ -3,6 +3,7 @@
 #![cfg_attr(test, allow(clippy::disallowed_methods))]
 
 mod apply;
+mod body_cli;
 mod diff;
 mod edit;
 mod mcp;
@@ -71,11 +72,14 @@ enum Command {
     AgentGuide,
     /// CLI-17: CSV・JSON の値をノートに当てる(開くパスと、読むファイルと、書くか)。
     Apply(Vec<PathBuf>, PathBuf, bool, Option<String>),
+    /// ai.body-edit-command: 本文の直しの並びをノートに当てる(開くパスと、読むファイルと、書くかと、AI の理由)。
+    EditBody(Vec<PathBuf>, PathBuf, bool, Option<String>),
     /// CLI-5: 画面を出さずにビューの表を出す(開くパスと形と、先頭にパスの列を足すか(CLI-14)と、
     /// 絞り込みの式と並べ替え(CLI-16))。
     Print(Vec<PathBuf>, PrintFormat, bool, Vec<String>, Vec<String>),
     /// CLI-23: 画面を出さずに、ビューの行の問題(型と決まりに合わない値)を出す(開くパス)。
-    Check(Vec<PathBuf>),
+    /// cli.check-template: 真なら、本文と雛形の見出しも比べる。
+    Check(Vec<PathBuf>, bool),
     /// condition.count: 画面を出さずに、ビューの行の数を出す(開くパスと絞り込みの式)。
     Count(Vec<PathBuf>, Vec<String>),
     Mcp(Vec<PathBuf>),
@@ -145,7 +149,8 @@ impl PrintFormat {
     long_about = "フォルダの中の Markdown のノートを行、フロントマターのキーを列にした表を開く。\n.base を渡すと、その table ビューで開く(ノートはルートフォルダの下から探す)。\n.md のファイルを渡すと、そのフォルダを開いてその行を選ぶ。\n.csv・.tsv のファイルを渡すと、1行目を列の名前にした表として開く。\n引数が無ければ今のフォルダを開く(places.toml に登録した表があれば、その一覧を重ねる)。\n印 .mdgrid/workspace.toml の open に表を書いたフォルダは、その表を開く。",
     disable_help_flag = true,
     disable_version_flag = true,
-    args_override_self = true
+    args_override_self = true,
+    group(clap::ArgGroup::new("writes").args(["apply", "edit_body"]).multiple(false))
 )]
 struct Cli {
     /// 開く .base(1つ)かフォルダ(1つ以上)か .md のファイル(そのフォルダを開いてその行を選ぶ)。無ければ今のフォルダ
@@ -227,12 +232,18 @@ struct Cli {
     /// --print の形の CSV・JSON(- で標準入力)の値をノートに当てる(既定は差分だけ。--yes で書く)
     #[arg(long, value_name = Msg::ValuePath.ja(), conflicts_with_all = ["print", "pick"], allow_hyphen_values = true, value_hint = ValueHint::FilePath)]
     apply: Option<PathBuf>,
-    /// --apply で、差分を出すだけでなく書く
-    #[arg(long, requires = "apply")]
+    /// 本文の直し(JSON の並び。- で標準入力)をノートに当てる(既定は差分だけ。--yes で書く。ai.body-edit-command)
+    #[arg(long, value_name = Msg::ValuePath.ja(), conflicts_with_all = ["print", "pick", "check", "count", "mcp", "notices", "notify", "runs", "new_note", "workspaces"], allow_hyphen_values = true, value_hint = ValueHint::FilePath)]
+    edit_body: Option<PathBuf>,
+    /// --apply・--edit-body で、差分を出すだけでなく書く
+    #[arg(long, requires = "writes")]
     yes: bool,
-    /// --apply を AI の書き込みにする: 設定 ai.write の列は書き、ほかは理由を添えて台帳の案にする(ai.propose-command)
-    #[arg(long, value_name = Msg::ValueName.ja(), requires = "apply", conflicts_with = "yes", allow_hyphen_values = true)]
+    /// --apply・--edit-body を AI の書き込みにする: 設定 ai.write の列は書き、ほかは理由を添えて台帳の案にする(ai.propose-command)
+    #[arg(long, value_name = Msg::ValueName.ja(), requires = "writes", conflicts_with = "yes", allow_hyphen_values = true)]
     propose: Option<String>,
+    /// --check で、本文が [new_note] body の雛形の見出しに沿っているかも確かめる(cli.check-template)
+    #[arg(long, requires = "check")]
+    template: bool,
     /// 画面(端末)で選んだ行のパスか列の値を標準出力に出して終わる
     #[arg(long, value_name = Msg::ValuePick.ja(), conflicts_with = "print")]
     pick: Option<String>,
@@ -503,9 +514,11 @@ impl Cli {
             } else if let Some(name) = self.new_note {
                 Command::NewNote(paths, name, self.set, self.set_json)
             } else if self.check {
-                Command::Check(paths)
+                Command::Check(paths, self.template)
             } else if let Some(file) = self.apply {
                 Command::Apply(paths, file, self.yes, self.propose)
+            } else if let Some(file) = self.edit_body {
+                Command::EditBody(paths, file, self.yes, self.propose)
             } else if self.mcp {
                 Command::Mcp(paths)
             } else if self.count {
@@ -545,6 +558,7 @@ impl Cli {
             (self.agent_guide, "--agent-guide"),
             (self.print, "--print"),
             (self.check, "--check"),
+            (self.template, "--template"),
             (self.count, "--count"),
             (self.mcp, "--mcp"),
             (self.notices, "--notices"),
@@ -575,6 +589,10 @@ impl Cli {
         }
         if let Some(f) = &self.apply {
             out.push("--apply".into());
+            out.push(f.clone().into_os_string());
+        }
+        if let Some(f) = &self.edit_body {
+            out.push("--edit-body".into());
             out.push(f.clone().into_os_string());
         }
         if self.yes {
@@ -1274,14 +1292,14 @@ fn main() -> ExitCode {
             };
             return runs_cli(&md_to_folder(p).0, &opts);
         }
-        Ok(Command::Check(p)) => {
+        Ok(Command::Check(p, template)) => {
             // CLI-15: 渡した `.md` のノートだけを確かめる(`--print` と同じ。pre-commit で変えたノートだけを渡せる)。
             let only = md_files(&p);
             // cli.check-problems: `--view` を渡さなければ、表の全部の行(印の表の view も当てない)。
             let out = if opts.view.is_some() {
-                ViewOut::Check
+                ViewOut::Check(template)
             } else {
-                ViewOut::CheckAll
+                ViewOut::CheckAll(template)
             };
             let (p, opts) = match headless_paths(p, &opts, table.as_deref(), use_marker, no_args) {
                 Ok(x) => x,
@@ -1310,6 +1328,20 @@ fn main() -> ExitCode {
                 Err(e) => return fail(&e),
             };
             return apply_file(&md_to_folder(p).0, &opts, &file, yes, propose.as_deref());
+        }
+        Ok(Command::EditBody(p, file, yes, propose)) => {
+            // ai.body-edit-command: `--apply` と同じに、`--table` か印の `open` の表のノートを直す。
+            let (p, opts) = match headless_paths(p, &opts, table.as_deref(), use_marker, no_args) {
+                Ok(x) => x,
+                Err(e) => return fail(&e),
+            };
+            return body_cli::edit_body_file(
+                &md_to_folder(p).0,
+                &opts,
+                &file,
+                yes,
+                propose.as_deref(),
+            );
         }
         Ok(Command::Pick(p, what)) => match &opts.workspace {
             // WS-3: 無い名前は画面を出さずに理由(パスはそのまま)。
@@ -2073,10 +2105,10 @@ fn config_dir() -> Option<PathBuf> {
 #[derive(Clone, Copy, PartialEq)]
 enum ViewOut {
     Print(print::Format, bool),
-    /// `--view` で選んだビューの行の問題。
-    Check,
+    /// `--view` で選んだビューの行の問題(真なら本文と雛形の見出しも比べる。cli.check-template)。
+    Check(bool),
     /// cli.check-problems: `--view` の無い `--check`。表の全部の行(どのビューの絞り込みも当てない)の問題。
-    CheckAll,
+    CheckAll(bool),
     /// condition.count: 行の数。
     Count,
 }
@@ -2446,10 +2478,10 @@ fn print_view(
 ) -> ExitCode {
     let (format, with_path) = match out {
         ViewOut::Print(f, w) => (f, w),
-        ViewOut::Check | ViewOut::CheckAll | ViewOut::Count => (print::Format::Csv, false),
+        ViewOut::Check(_) | ViewOut::CheckAll(_) | ViewOut::Count => (print::Format::Csv, false),
     };
     // cli.check-problems: 表の全部の行を確かめるときは、ビュー(印の表の view も)を選ばない。
-    let whole = out == ViewOut::CheckAll;
+    let whole = matches!(out, ViewOut::CheckAll(_));
     let opts = &Options {
         view: opts.view.clone().filter(|_| !whole),
         ..opts.clone()
@@ -2574,7 +2606,7 @@ fn print_view(
     // 順。並びの要らない数と確かめでは読まない。設定の警告は設定と印を読むところが出すので、ここでは重ねて出さない。
     let rules = match out {
         ViewOut::Print(..) => resolve_table(&config, paths, opts).0.rules,
-        ViewOut::Check | ViewOut::CheckAll | ViewOut::Count => Default::default(),
+        ViewOut::Check(_) | ViewOut::CheckAll(_) | ViewOut::Count => Default::default(),
     };
     let values_of = |c: &str| rules.get(c).and_then(|r| r.values.clone());
     let mut table = match print::table_in(src.as_ref(), view, &table_sort, today, now, &values_of) {
@@ -2602,8 +2634,16 @@ fn print_view(
         }
         return emit(Ok(format!("{}\n", table.rows.len()).into_bytes()));
     }
-    if matches!(out, ViewOut::Check | ViewOut::CheckAll) {
-        return check_rows(paths, opts, &config, src.as_ref(), &table.row_ids, warnings);
+    if let ViewOut::Check(template) | ViewOut::CheckAll(template) = out {
+        return check_rows(
+            paths,
+            opts,
+            &config,
+            src.as_ref(),
+            &table.row_ids,
+            warnings,
+            template,
+        );
     }
     if with_path {
         let column = base::Column {
@@ -2646,6 +2686,7 @@ fn check_rows(
     src: &dyn mdgrid::source::Source,
     rows: &[mdgrid::source::RowId],
     mut warnings: Vec<String>,
+    template: bool,
 ) -> ExitCode {
     let (resolved, w) = resolve_table(config, paths, opts);
     warnings.extend(w);
@@ -2668,12 +2709,23 @@ fn check_rows(
             (path, f.line.unwrap_or(usize::MAX), text)
         })
         .collect();
+    // cli.check-template: 本文と雛形の見出しも比べる。
+    let mut count = found.len();
+    if template {
+        match body_cli::template_lines(paths, src, rows, &resolved.new_note.body) {
+            Ok(more) => {
+                count += more.len();
+                lines.extend(more);
+            }
+            Err(e) => return fail(&e),
+        }
+    }
     lines.sort_by(|a, b| (&a.0, a.1).cmp(&(&b.0, b.1)));
     let out: String = lines.into_iter().map(|(_, _, t)| t).collect();
-    if found.is_empty() {
+    if count == 0 {
         return emit(Ok(Vec::new()));
     }
-    eprintln!("mdgrid: {}", Msg::CheckCount.fill(&[&found.len()]));
+    eprintln!("mdgrid: {}", Msg::CheckCount.fill(&[&count]));
     match emit(Ok(out.into_bytes())) {
         c if c == ExitCode::SUCCESS => ExitCode::from(1),
         c => c,
@@ -3020,6 +3072,47 @@ fn base_folder(root: &Path, table: &Path) -> Option<String> {
     Some(parts.join("/"))
 }
 
+/// `--apply`・`--edit-body` の `path`(`--with-path` と同じ形。起動の引数のフォルダからの相対か絶対。後ろに行の位置の
+/// 印があれば `Source::locate` の印)から行を引く。`rows` は実体のパスと印 → 行。
+fn find_note(
+    paths: &[PathBuf],
+    rows: &std::collections::HashMap<String, mdgrid::source::RowId>,
+    p: &str,
+) -> apply::Found {
+    // 全体をパスとして、と、最後の `#` の後ろを位置の印として(ノートの名前に `#` があっても全体を先に試す)。
+    let mut splits = vec![(p, "")];
+    if let Some(k) = p.rfind('#') {
+        splits.push((&p[..k], &p[k..]));
+    }
+    let mut hits: Vec<String> = Vec::new();
+    for (file, at) in splits {
+        let file = Path::new(file);
+        let mut tries = vec![file.to_path_buf()];
+        for arg in paths {
+            let dir = if is_base(arg) || is_csv(arg) {
+                arg.parent().unwrap_or(Path::new("")).to_path_buf()
+            } else {
+                arg.clone()
+            };
+            tries.push(dir.join(file));
+        }
+        hits.extend(
+            tries
+                .into_iter()
+                .filter_map(|t| t.canonicalize().ok())
+                .map(|t| t.to_string_lossy().into_owned() + at)
+                .filter(|t| rows.contains_key(t)),
+        );
+    }
+    hits.sort();
+    hits.dedup();
+    match hits.len() {
+        0 => apply::Found::Missing,
+        1 => apply::Found::Row(rows[&hits.remove(0)].clone()),
+        _ => apply::Found::Ambiguous,
+    }
+}
+
 /// `--apply`(CLI-17): CSV・JSON を読み、全部を確かめてから、差分を出す(`--yes` なら書く)。
 /// 理由が1つでもあれば何も書かずに終了コード 2。書けなかった行(外で変わった等)は終了コード 1。
 fn apply_file(
@@ -3146,40 +3239,7 @@ fn apply_file(
             (file.to_string_lossy().into_owned() + &at, r)
         })
         .collect();
-    let find = |p: &str| -> apply::Found {
-        // 全体をパスとして、と、最後の `#` の後ろを位置の印として(ノートの名前に `#` があっても全体を先に試す)。
-        let mut splits = vec![(p, "")];
-        if let Some(k) = p.rfind('#') {
-            splits.push((&p[..k], &p[k..]));
-        }
-        let mut hits: Vec<String> = Vec::new();
-        for (file, at) in splits {
-            let file = Path::new(file);
-            let mut tries = vec![file.to_path_buf()];
-            for arg in paths {
-                let dir = if is_base(arg) || is_csv(arg) {
-                    arg.parent().unwrap_or(Path::new("")).to_path_buf()
-                } else {
-                    arg.clone()
-                };
-                tries.push(dir.join(file));
-            }
-            hits.extend(
-                tries
-                    .into_iter()
-                    .filter_map(|t| t.canonicalize().ok())
-                    .map(|t| t.to_string_lossy().into_owned() + at)
-                    .filter(|t| rows.contains_key(t)),
-            );
-        }
-        hits.sort();
-        hits.dedup();
-        match hits.len() {
-            0 => apply::Found::Missing,
-            1 => apply::Found::Row(rows[&hits.remove(0)].clone()),
-            _ => apply::Found::Ambiguous,
-        }
-    };
+    let find = |p: &str| find_note(paths, &rows, p);
     // 行の名前(保存の間も引けるよう、先に全部の行で作っておく)。
     let labels: std::collections::HashMap<mdgrid::source::RowId, String> = src
         .rows()

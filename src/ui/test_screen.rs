@@ -961,7 +961,7 @@ fn test_merge_other_keys_tells_merged() {
 
 #[test]
 fn test_proposal_file_is_removed_only_when_discarded() {
-    // [utest -> req~write-back.frontmatter-only-no-body~3, req~ai.proposal-discard~1] 開いたフォルダの `.mdgrid/proposals/` の
+    // [utest -> req~write-back.frontmatter-only-no-body~4, req~ai.proposal-discard~1] 開いたフォルダの `.mdgrid/proposals/` の
     // AI の案を「AI の案を見る」で選んで「捨てる」→ 案のファイルだけが消え、ノートは1バイトも変わらない。
     let (t, mut a) = make("pr_discard_screen", TWO);
     a.nv.target = t.notes().clone();
