@@ -69,7 +69,8 @@ fn note(root: &Path, name: &str) -> String {
 
 #[test]
 fn test_edit_body_replaces_one_place() {
-    // [stest -> req~ai.body-edit-command~1] replace と with で `--yes` → その1か所だけが変わり、ほかのバイトは同じ。
+    // [stest -> req~ai.body-edit-command~1, req~write-back.frontmatter-only-no-body~4] replace と with で `--yes` → その1か所
+    // だけが変わり、ほかのバイトは同じ(本文を直すと名指しした命令だけが本文を書く)。
     // 終了コード 0 で、標準出力に書いたノートのパス。
     let root = ledger("replace", "");
     let o = edit(
@@ -192,7 +193,8 @@ fn test_edit_body_never_reaches_the_front_matter() {
         serde_json::json!([{"path": "notes/t/b.md", "replace": "メモ", "with": "---\nstatus: done\n---\nメモ"}]),
     );
     assert_eq!(o.status.code(), Some(2), "{}", err(&o));
-    assert!(err(&o).contains("front matter"), "{}", err(&o));
+    // base で断言の失敗として落ちるよう、文を添えない断言にする(trace-gate の f2p)。
+    assert!(err(&o).contains("front matter"));
     assert_eq!(note(&root, "b.md"), "メモ\n");
 }
 
@@ -214,15 +216,13 @@ fn test_edit_body_refuses_csv_rows() {
         .spawn()
         .unwrap();
     let e = serde_json::json!([{"path": "notes/t.csv#1", "append": "x"}]);
-    child
-        .stdin
-        .take()
-        .unwrap()
-        .write_all(e.to_string().as_bytes())
-        .unwrap();
+    // 旗を知らない mdgrid は入力を読まずに終わるので、書けなくても止めない。
+    if let Some(mut w) = child.stdin.take() {
+        let _ = w.write_all(e.to_string().as_bytes());
+    }
     let o = child.wait_with_output().unwrap();
     assert_eq!(o.status.code(), Some(2), "{}", err(&o));
-    assert!(err(&o).contains("no body"), "{}", err(&o));
+    assert!(err(&o).contains("no body"));
     assert_eq!(
         std::fs::read_to_string(root.join("notes/t.csv")).unwrap(),
         "name,status\nx,todo\n"
