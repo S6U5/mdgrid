@@ -94,3 +94,52 @@ fn headings_skip_code_and_compare_with_order() {
         [TemplateProblem::Order("## C".into(), 1)]
     );
 }
+
+#[test]
+fn overlapping_places_count_as_two() {
+    // [utest -> req~ai.body-edit-command~1] 重なる2か所(`ab ab ab` の `ab ab`)は2か所に数え、置き換えない。
+    assert_eq!(
+        apply(b"ab ab ab\n", &[replace("ab ab", "Z")]),
+        Err(BodyError::Many("ab ab".into(), 2))
+    );
+}
+
+#[test]
+fn append_after_a_front_matter_without_a_last_newline() {
+    // [utest -> req~ai.body-edit-command~1, req~ai.body-edit-frontmatter~1] ファイルが閉じの `---` で終わるノートに足す →
+    // 閉じの行を改行で終えて足す(フロントマターの中は変わらない)。
+    assert_eq!(
+        apply(b"---\na: 1\n---", &[append("x", None)]).unwrap(),
+        b"---\na: 1\n---\nx\n"
+    );
+}
+
+#[test]
+fn the_body_decides_the_newline() {
+    // [utest -> req~ai.body-edit-command~1] フロントマターが LF で本文が CRLF のノート → 本文の CRLF で書き、CRLF の文字も当たる。
+    let note = b"---\na: 1\n---\r\n## A\r\nx\r\n";
+    assert_eq!(
+        apply(
+            note,
+            &[append("y", Some("## A")), replace("## A\r\nx", "## A\nw")]
+        )
+        .unwrap(),
+        b"---\na: 1\n---\r\n## A\r\nw\r\ny\r\n"
+    );
+}
+
+#[test]
+fn order_blames_the_heading_that_moved() {
+    // [utest -> req~cli.check-template~1] 雛形 A・B・C にノート B・C・A → 順の違いは A だけ(その行)。雛形に同じ見出しが2つで、
+    // ノートに1つだけ → 2つ目は欠け。
+    let tpl = template_headings("## A\n## B\n## C\n");
+    assert_eq!(
+        template_problems("## B\n## C\n## A\n", &tpl),
+        [TemplateProblem::Order("## A".into(), 3)]
+    );
+    let tpl = template_headings("## 日誌\n## メモ\n## 日誌\n");
+    assert_eq!(
+        template_problems("## 日誌\n## メモ\n", &tpl),
+        [TemplateProblem::Missing("## 日誌".into())]
+    );
+}

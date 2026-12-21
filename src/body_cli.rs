@@ -1,6 +1,6 @@
 //! `--edit-body <ファイル>`(ai.body-edit-command・ai.body-edit-frontmatter・ai.body-write): JSON の直しの並びを読み、
 //! 全部を確かめてから、`--yes` なら書き、無ければ本文の差分だけを出す。`--propose <理由>` は AI の書き込みで、設定
-//! `ai.write` に `"*"` か `"_body"` があるときだけ書く(無ければ何も書かない。tbd~ai.body-proposal)。
+//! `ai.write` に `"*"` か `"_body"` があるときだけ書く(無ければ案にせず何も書かない。ai.body-write)。
 //!
 //! 1つの直しの形: `{"path": …, "_rev": …(あれば), "replace": 文字, "with": 文字}` か
 //! `{"path": …, "_rev": …(あれば), "append": 文字, "under": 見出し(あれば)}`。
@@ -168,7 +168,7 @@ pub(crate) fn edit_body_file(
     for w in &warns {
         eprintln!("mdgrid: {w}");
     }
-    // ai.body-write: AI の書き込みは、本文を任せた台帳でだけ書く(tbd~ai.body-proposal: 任せていなければ案にせずに断る)。
+    // ai.body-write: AI の書き込みは、本文を任せた台帳でだけ書く(任せていなければ案にせずに断る)。
     if propose.is_some()
         && !resolved
             .ai_write
@@ -334,6 +334,12 @@ pub(crate) fn template_lines(
         return Err(Msg::CheckTemplateNone.text().to_string());
     }
     let choices = newnote::body_choices(&root, body_setting);
+    // `.md` の無い雛形のフォルダは、比べる雛形が無い。
+    if choices.is_empty()
+        && matches!(newnote::body_path(&root, body_setting), Ok(Some(p)) if p.is_dir())
+    {
+        return Err(Msg::CheckTemplateNone.text().to_string());
+    }
     let files: Vec<(Option<String>, String)> = if choices.is_empty() {
         vec![(None, body_setting.to_string())]
     } else {

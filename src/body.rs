@@ -45,12 +45,30 @@ pub fn body_offset(bytes: &[u8]) -> Option<usize> {
     Some(crate::source::markdown::body_start(text, fm.as_ref()))
 }
 
-/// ノートの改行(本文に CRLF があれば CRLF、無ければファイルで最初の改行。改行が無ければ LF)。
-fn newline_of(text: &str) -> &'static str {
-    match text.find('\n') {
-        Some(i) if i > 0 && text.as_bytes()[i - 1] == b'\r' => "\r\n",
-        _ => "\n",
+/// ノートの改行: 本文の最初の改行(本文に改行が無ければファイルの最初の改行)が CRLF なら CRLF、ほかは LF。
+fn newline_of(body: &str, text: &str) -> &'static str {
+    let first = |t: &str| t.find('\n').map(|i| i > 0 && t.as_bytes()[i - 1] == b'\r');
+    if first(body).or_else(|| first(text)) == Some(true) {
+        "\r\n"
+    } else {
+        "\n"
     }
+}
+
+/// `body` の中の `old` の数(重なる所も数える。重なった2か所を1か所と見ないため)。
+fn occurrences(body: &str, old: &str) -> usize {
+    let mut n = 0;
+    let mut from = 0;
+    while let Some(i) = body[from..].find(old) {
+        n += 1;
+        let at = from + i;
+        // 次は、見つけた所の次の文字から探す。
+        from = at + body[at..].chars().next().map_or(1, char::len_utf8);
+        if from > body.len() {
+            break;
+        }
+    }
+    n
 }
 
 /// 渡した文字の改行をノートの改行に揃える。
@@ -167,7 +185,7 @@ fn apply_one(body: &str, edit: &BodyEdit, nl: &str) -> Result<String, BodyError>
             if old.is_empty() {
                 return Err(BodyError::EmptyOld);
             }
-            let n = body.matches(old.as_str()).count();
+            let n = occurrences(body, &old);
             match n {
                 0 => Err(BodyError::NotFound(old)),
                 1 => Ok(body.replacen(old.as_str(), &with_newline(new, nl), 1)),
@@ -219,14 +237,21 @@ fn apply_one(body: &str, edit: &BodyEdit, nl: &str) -> Result<String, BodyError>
 pub fn apply(bytes: &[u8], edits: &[BodyEdit]) -> Result<Vec<u8>, BodyError> {
     let text = std::str::from_utf8(bytes).map_err(|_| BodyError::NotText)?;
     let start = body_offset(bytes).ok_or(BodyError::NotText)?;
-    let nl = newline_of(text);
+    let nl = newline_of(&text[start..], text);
     let mut body = text[start..].to_string();
     for e in edits {
         body = apply_one(&body, e, nl)?;
     }
+    // フロントマターの閉じの行に改行が無い(ファイルが `---` で終わる)ノートに足すときは、閉じの行を改行で終える。
+    // フロントマターの中のバイトは変えず、本文の始まりは改行の分だけ後ろになる。
+    let mut expect = start;
+    if start > 0 && !text[..start].ends_with('\n') && !body.is_empty() {
+        body.insert_str(0, nl);
+        expect += nl.len();
+    }
     let mut out = text.as_bytes()[..start].to_vec();
     out.extend_from_slice(body.as_bytes());
-    if body_offset(&out) != Some(start) {
+    if body_offset(&out) != Some(expect) {
         return Err(BodyError::MakesFrontmatter);
     }
     Ok(out)
@@ -251,19 +276,56 @@ pub fn template_headings(template_body: &str) -> Vec<String> {
 }
 
 /// ノートの本文が雛形の見出しを、雛形と同じ順に持つか。足した見出しと節の中身は問わない。
-/// 雛形の見出しを順にノートの見出しから探し、前に当てた所より後ろに無ければ、ノートのどこかにあれば順の違い、
-/// どこにも無ければ欠け。
+/// 雛形の見出しとノートの見出しの、順を保って当たる最も長い並び(LCS。同じ長さなら雛形の前の見出しを当てる)を
+/// 取り、当たらなかった雛形の見出しは、ノートの当たっていない同じ見出しがあれば順の違い(その行)、無ければ欠け。
 pub fn template_problems(note_body: &str, template: &[String]) -> Vec<TemplateProblem> {
-    let note = headings(note_body);
-    let mut from = 0;
-    let mut out = Vec::new();
-    for want in template {
-        if let Some(i) = note[from..].iter().position(|h| h.key() == *want) {
-            from += i + 1;
-        } else if let Some(h) = note.iter().find(|h| h.key() == *want) {
-            out.push(TemplateProblem::Order(want.clone(), h.line));
+    let note: Vec<(String, usize)> = headings(note_body)
+        .iter()
+        .map(|h| (h.key(), h.line))
+        .collect();
+    let (t, n) = (template.len(), note.len());
+    // lcs[i][j]: template[i..] と note[j..] の LCS の長さ。
+    let mut lcs = vec![vec![0usize; n + 1]; t + 1];
+    for i in (0..t).rev() {
+        for j in (0..n).rev() {
+            lcs[i][j] = if template[i] == note[j].0 {
+                lcs[i + 1][j + 1] + 1
+            } else {
+                lcs[i + 1][j].max(lcs[i][j + 1])
+            };
+        }
+    }
+    let mut matched = vec![false; t];
+    let mut used = vec![false; n];
+    let (mut i, mut j) = (0, 0);
+    while i < t && j < n {
+        if template[i] == note[j].0 {
+            matched[i] = true;
+            used[j] = true;
+            i += 1;
+            j += 1;
+        } else if lcs[i][j + 1] == lcs[i][j] {
+            // 雛形の見出しを残せるなら、ノートの見出しを飛ばす(雛形の前の見出しを当てる)。
+            j += 1;
         } else {
-            out.push(TemplateProblem::Missing(want.clone()));
+            i += 1;
+        }
+    }
+    let mut out = Vec::new();
+    for (k, want) in template.iter().enumerate() {
+        if matched[k] {
+            continue;
+        }
+        match note
+            .iter()
+            .zip(&mut used)
+            .find(|((key, _), u)| key == want && !**u)
+        {
+            Some(((_, line), u)) => {
+                *u = true;
+                out.push(TemplateProblem::Order(want.clone(), *line));
+            }
+            None => out.push(TemplateProblem::Missing(want.clone())),
         }
     }
     out
