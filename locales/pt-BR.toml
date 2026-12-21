@@ -1174,6 +1174,15 @@ EditorSavedFirst = " (as alterações pendentes de {0} foram salvas antes de abr
 EditorChangedOutside = "{0} mudou fora; decida ao salvar ({1}) antes de abrir no editor"
 EditorCannotSaveFirst = "não foi possível gravar as alterações pendentes de {0}, então não foi aberto no editor: {1}"
 EditorTermNotRestored = ". Não foi possível restaurar o terminal: {0}"
+EditorSentCompanion = "aberto no nvim ao lado do mdgrid: {0}"
+EditorSentRemote = "aberto em uma nova aba do nvim que executa o mdgrid: {0}"
+EditorSentSplit = "aberto em um novo painel ao lado do mdgrid: {0}"
+EditorOpenedHere = ". {0}, então abriu neste terminal"
+EditorWhyNotNvim = "o editor não é o nvim"
+EditorWhyNoMux = "fora do WezTerm e do tmux"
+EditorWhyNoParent = "o mdgrid não está rodando dentro do nvim"
+EditorWhyPane = "não foi possível criar o painel ({0})"
+EditorWhySend = "o nvim não aceitou a nota ({0})"
 EditorCannotReload = ". Não foi possível recarregar: {0}"
 
 # ---- ui/startup・list・grid・view: 表の画面(WB-15・SR-12・BV-5・BV-7・CE-10) ----
@@ -2347,6 +2356,7 @@ CfgExampleLine = "Exemplo:"
 CfgLanguage = "Idioma da tela, das mensagens de início e destas descrições: \"auto\" ou um código de idioma\n(en, ja, de, es, fr, ko, pt-BR, zh-CN, zh-TW). \"auto\" segue LC_ALL, LC_MESSAGES e LANG (o\nprimeiro não vazio): o idioma e a região que batem, senão o idioma, senão o inglês."
 ## 設定の項目 `editor` の説明(行の区切りは --print-config のコメントの行)。
 CfgEditor = "Editor que abre a nota selecionada (aceita argumentos, ex.: \"code -w\"; executado sem\nshell). Sem valor ou em branco: $VISUAL, depois $EDITOR, depois vi (notepad no Windows)."
+CfgEditorOpen = "Como abrir uma nota no editor: \"here\" (parar o mdgrid e abrir neste terminal),\n\"companion\" (um nvim mantido em um painel ao lado do mdgrid), \"remote\" (o nvim que executa o mdgrid)\nou \"split\" (um novo painel ao lado do mdgrid a cada vez). Sem WezTerm, tmux ou nvim: \"here\"."
 ## 設定の項目 `poll_ms` の説明(行の区切りは --print-config のコメントの行)。
 CfgPollMs = "Intervalo em milissegundos para reler notas alteradas fora do mdgrid."
 ## 設定の項目 `use` の説明(行の区切りは --print-config のコメントの行)。

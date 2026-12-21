@@ -1174,6 +1174,15 @@ EditorSavedFirst = " (열기 전에 {0}의 저장하지 않은 변경을 저장�
 EditorChangedOutside = "{0}이(가) 밖에서 바뀌었으므로, 편집기로 열기 전에 저장({1})에서 정하세요"
 EditorCannotSaveFirst = "{0}의 저장하지 않은 변경을 쓰지 못해 편집기로 열지 않음: {1}"
 EditorTermNotRestored = ". 터미널을 되돌릴 수 없음: {0}"
+EditorSentCompanion = "mdgrid 옆의 nvim에서 열었음: {0}"
+EditorSentRemote = "mdgrid를 실행 중인 nvim의 새 탭에서 열었음: {0}"
+EditorSentSplit = "mdgrid 옆의 새 창에서 열었음: {0}"
+EditorOpenedHere = ". {0} 그래서 이 터미널에서 열었음"
+EditorWhyNotNvim = "편집기가 nvim이 아님"
+EditorWhyNoMux = "WezTerm이나 tmux 안이 아님"
+EditorWhyNoParent = "mdgrid가 nvim 안에서 실행되고 있지 않음"
+EditorWhyPane = "창을 만들 수 없음({0})"
+EditorWhySend = "nvim에 노트를 넘길 수 없음({0})"
 EditorCannotReload = ". 다시 읽을 수 없음: {0}"
 
 # ---- ui/startup・list・grid・view: 表の画面(WB-15・SR-12・BV-5・BV-7・CE-10) ----
@@ -2347,6 +2356,7 @@ CfgExampleLine = "예:"
 CfgLanguage = "화면, 시작 메시지, 이 설명의 언어: \"auto\" 또는 언어 코드\n(en, ja, de, es, fr, ko, pt-BR, zh-CN, zh-TW). \"auto\"는 LC_ALL, LC_MESSAGES, LANG 중\n처음으로 비어 있지 않은 값을 따름: 언어와 지역이 맞는 것, 없으면 언어가 맞는 것, 둘 다 없으면 영어."
 ## 設定の項目 `editor` の説明(行の区切りは --print-config のコメントの行)。
 CfgEditor = "선택한 노트를 여는 편집기(인수 가능, 예: \"code -w\". 셸을 거치지 않고\n실행). 없거나 비어 있으면 $VISUAL, 그다음 $EDITOR, 그다음 vi(Windows는 notepad)."
+CfgEditorOpen = "노트를 편집기로 여는 방법: \"here\"(mdgrid를 멈추고 이 터미널에서 열기),\n\"companion\"(mdgrid 옆 창에 nvim 하나를 두고 넘기기), \"remote\"(mdgrid를 실행 중인 nvim에 넘기기),\n\"split\"(열 때마다 옆에 새 창). WezTerm·tmux·nvim이 없으면 \"here\"."
 ## 設定の項目 `poll_ms` の説明(行の区切りは --print-config のコメントの行)。
 CfgPollMs = "mdgrid 밖에서 바뀐 노트를 다시 읽는 간격(밀리초)."
 ## 設定の項目 `use` の説明(行の区切りは --print-config のコメントの行)。

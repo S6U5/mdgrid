@@ -83,6 +83,8 @@ mod test_display_options;
 mod test_docs_order;
 #[path = "test_e2e.rs"]
 mod test_e2e;
+#[path = "test_editor_open_e2e.rs"]
+mod test_editor_open_e2e;
 #[path = "test_editor_setting.rs"]
 mod test_editor_setting;
 #[path = "test_empty_frontmatter.rs"]

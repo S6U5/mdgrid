@@ -1173,6 +1173,15 @@ EditorSavedFirst = "(開く前に {0} のためた変更を保存した)"
 EditorChangedOutside = "{0} は外で変わったので、エディタで開く前に保存({1})で決める"
 EditorCannotSaveFirst = "{0} のためた変更を書けなかったので、エディタで開かない: {1}"
 EditorTermNotRestored = "。端末を戻せない: {0}"
+EditorSentCompanion = "横の nvim で開いた: {0}"
+EditorSentRemote = "mdgrid を動かしている nvim の新しいタブで開いた: {0}"
+EditorSentSplit = "横の新しい区画で開いた: {0}"
+EditorOpenedHere = "。{0}ので、同じ端末で開いた"
+EditorWhyNotNvim = "エディタが nvim でない"
+EditorWhyNoMux = "WezTerm でも tmux でもない"
+EditorWhyNoParent = "mdgrid が nvim の中で動いていない"
+EditorWhyPane = "区画を作れなかった({0})"
+EditorWhySend = "nvim に渡せなかった({0})"
 EditorCannotReload = "。読み直せない: {0}"
 
 # ---- ui/startup・list・grid・view: 表の画面(WB-15・SR-12・BV-5・BV-7・CE-10) ----
@@ -2346,6 +2355,7 @@ CfgExampleLine = "例:"
 CfgLanguage = "画面と起動の文言とこの説明の言語。\"auto\" か言語の符号(en・ja・de・es・fr・ko・pt-BR・zh-CN・zh-TW)。\n\"auto\" は LC_ALL・LC_MESSAGES・LANG の順で最初の空でない値から、言語と地域が合う台帳、無ければ言語が\n合う台帳を選び、どれも合わなければ英語。"
 ## 設定の項目 `editor` の説明(行の区切りは --print-config のコメントの行)。
 CfgEditor = "選んだノートを開くエディタ(引数つきでよい。例 \"code -w\"。シェルは通さない)。無いか空(空白だけも)なら $VISUAL、$EDITOR、vi(Windows は notepad)の順。"
+CfgEditorOpen = "ノートをエディタで開くやり方。\"here\"(mdgrid を止めて同じ端末で開く)・\n\"companion\"(mdgrid の横の区画に nvim を1つ置いて渡す)・\"remote\"(mdgrid を動かしている nvim に渡す)・\n\"split\"(開くたびに横の新しい区画で開く)。WezTerm・tmux・nvim が無ければ \"here\"。"
 ## 設定の項目 `poll_ms` の説明(行の区切りは --print-config のコメントの行)。
 CfgPollMs = "mdgrid の外で変わったノートを読み直す間隔(ミリ秒)。"
 ## 設定の項目 `use` の説明(行の区切りは --print-config のコメントの行)。

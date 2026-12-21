@@ -27,6 +27,7 @@ pub mod add_row;
 pub mod chart;
 pub mod display;
 pub mod drawer;
+pub mod editor_open;
 pub mod entry;
 pub mod export;
 pub mod external;
@@ -567,6 +568,8 @@ mod test_csv_note_only_more;
 mod test_csv_source;
 #[cfg(test)]
 mod test_csv_usable;
+#[cfg(test)]
+mod test_editor_open;
 #[cfg(test)]
 mod test_empty_screens;
 #[cfg(test)]

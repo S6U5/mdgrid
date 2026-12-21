@@ -114,6 +114,17 @@ pub const ITEMS: &[Item] = &[
         msg: Msg::CfgEditor,
     },
     Item {
+        path: "editor_open",
+        ty: "string (\"here\", \"companion\", \"remote\" or \"split\")",
+        ty_ja: "文字列(\"here\"・\"companion\"・\"remote\"・\"split\")",
+        default: Some("\"here\""),
+        example: "editor_open = \"companion\"",
+        scope: Scope::Global,
+        en: Msg::CfgEditorOpen.en(),
+        ja: Msg::CfgEditorOpen.ja(),
+        msg: Msg::CfgEditorOpen,
+    },
+    Item {
         path: "poll_ms",
         ty: "integer (1 or more)",
         ty_ja: "整数(1 以上)",
@@ -796,6 +807,7 @@ pub const PROFILE_KEYS: &[&str] = &[
 pub const GLOBAL_KEYS: &[&str] = &[
     "language",
     "editor",
+    "editor_open",
     "poll_ms",
     "terminal",
     "workspace",

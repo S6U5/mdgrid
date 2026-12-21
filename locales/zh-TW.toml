@@ -1174,6 +1174,15 @@ EditorSavedFirst = "(開啟前已儲存 {0} 的待儲存變更)"
 EditorChangedOutside = "{0} 已在外部變更,請先在儲存({1})中決定再用編輯器開啟"
 EditorCannotSaveFirst = "無法寫入 {0} 的待儲存變更,未用編輯器開啟:{1}"
 EditorTermNotRestored = "。無法還原終端機：{0}"
+EditorSentCompanion = "已在 mdgrid 旁邊的 nvim 中開啟：{0}"
+EditorSentRemote = "已在執行 mdgrid 的 nvim 的新分頁中開啟：{0}"
+EditorSentSplit = "已在 mdgrid 旁邊的新窗格中開啟：{0}"
+EditorOpenedHere = "。{0}，因此在此終端機中開啟"
+EditorWhyNotNvim = "編輯器不是 nvim"
+EditorWhyNoMux = "不在 WezTerm 或 tmux 中"
+EditorWhyNoParent = "mdgrid 沒有在 nvim 中執行"
+EditorWhyPane = "無法建立窗格（{0}）"
+EditorWhySend = "nvim 未能接收筆記（{0}）"
 EditorCannotReload = "。無法重新載入：{0}"
 
 # ---- ui/startup・list・grid・view: 表の画面(WB-15・SR-12・BV-5・BV-7・CE-10) ----
@@ -2347,6 +2356,7 @@ CfgExampleLine = "範例："
 CfgLanguage = "畫面、啟動訊息與這些說明的語言：\"auto\" 或語言代碼\n（en、ja、de、es、fr、ko、pt-BR、zh-CN、zh-TW）。\"auto\" 依循 LC_ALL、LC_MESSAGES 與 LANG\n（第一個非空值）：選擇語言與地區相符者，其次為語言相符者，都不符則為英文。"
 ## 設定の項目 `editor` の説明(行の区切りは --print-config のコメントの行)。
 CfgEditor = "開啟所選筆記的編輯器（可帶引數，例如 \"code -w\"；不經過\nshell 執行）。未設定或空白時：依序為 $VISUAL、$EDITOR、vi（Windows 為 notepad）。"
+CfgEditorOpen = "用編輯器開啟筆記的方式：\"here\"（停下 mdgrid，在此終端機中開啟）、\n\"companion\"（在 mdgrid 旁邊的窗格中常駐一個 nvim）、\"remote\"（執行 mdgrid 的 nvim）\n或 \"split\"（每次在旁邊新開一個窗格）。沒有 WezTerm、tmux 或 nvim 時為 \"here\"。"
 ## 設定の項目 `poll_ms` の説明(行の区切りは --print-config のコメントの行)。
 CfgPollMs = "重新讀取在 mdgrid 外變更之筆記的間隔（毫秒）。"
 ## 設定の項目 `use` の説明(行の区切りは --print-config のコメントの行)。

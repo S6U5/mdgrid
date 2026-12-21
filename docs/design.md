@@ -900,6 +900,14 @@ path = "/Users/.../notes"           # 開いた対象の実体のパス
 - **移るあいだの画面(workspace.switch-screen。2026-12-19)**: `run_switching` は始めに1回だけ `Session::start` で raw と代替画面にし、表ごとの `event_loop` のあいだで端末を戻さない(前は表ごとの `run` が Drop で代替画面を出て、次の `run` で入り直していたので、移るたびにシェルの画面が一瞬見えた)。終わりのメッセージ(git の失敗など)は `Session` を落として端末を戻してから出す。`--pick` の `run`(`/dev/tty` に描く)は今まで通り。
 - **下の帯の数字のキー**: 数字は番号ごとに別の動作(`choose_0`〜`choose_9`)で、`keymap::hints` は動作ごとに1つ出すので、まとめて「0〜9 番号の所へ移る」と出すには `switch::hints` が今までのキーの Enter の後ろに足す(`stack::close_hints` と同じく、下の帯の組み立てがモードで替える)。範囲は割り当ての表から引く(外した数字は除く)。
 
+## ノートをエディタで開くやり方(screen.editor-open-mode・screen.editor-companion*・screen.editor-remote・screen.editor-split・screen.editor-open-fallback。2026-12-21)
+
+- **画面を止めないやり方は外の道具に頼むだけ**: `here` のほかは、`src/ui/editor_open.rs` が WezTerm(`wezterm cli split-pane`・`activate-pane`)か tmux(`split-window`・`select-pane`)と、nvim の待ち受け(`--listen`・`--server … --remote`)に命令を送って戻る。mdgrid は代替画面を出ず、エディタの終わりも待たない。保存した中身は外の変更と同じく `poll` が読み直す(base-view.watch)。nvim を mdgrid の子として抱えないのは、区画を持つのが端末の道具だから(mdgrid が先に終わっても nvim は残り、終わりに `:qa` を送るだけにする)。
+- **横の nvim は起動に1つ**: `run_switching` が `Session::start` のあとに `start_companion` で立ち上げ、ワークスペースや表を移っても同じもの(静的な `COMPANION`)を使う。待ち受けの所は `std::env::temp_dir()` の下の `mdgrid-<pid>-nvim.sock`(macOS の 104 バイトほどの上限に収めるため短く)。開くたびに所があるかを見て、無い・渡せないときは1回だけ立ち上げ直す。WezTerm は作った区画にキーを移すので、起動のときは mdgrid の区画(`$WEZTERM_PANE`)に移し戻す。tmux は `-d` で移さない。
+- **終わり方**: `:qa` を `--remote-send` で送る。`:qa!` にしないのは、横の nvim で保存していない変更を mdgrid の終わりで捨てないため(残った nvim は人が閉じる)。
+- **外の道具の呼び方**: 引数の並びを作る関数(`split_argv`・`focus_argv`・`remote_argv`・`quit_argv`)と、それを動かす口(`Run`)を分けた。試験(`src/ui/test_editor_open.rs`)は呼んだ命令を記録する偽の口で並びを確かめ、`tests/test_editor_open_e2e.rs` は PATH の先に置いた偽の `wezterm`・`nvim` で本物の実行ファイルを通す。外の道具は入力をつながず、5 秒で止める(区画を作る道具が固まっても画面が止まらない)。
+- **できないとき**: 道具が無い・nvim でない・区画を作れない・渡せないときは、理由の文を返して `here` で開き、戻ったあとの下の行に理由を足す。黙って同じ端末で開かないのは、設定が効いていないと気づけるようにするため。
+
 ## 試験の実行ファイル(2026-11-20)
 
 - **2つに束ねる**: 結合の試験(`tests/test_*.rs`)は、`tests/all.rs` が `#[path]` で取り込んで1つの実行ファイル `all` にする。環境変数(HOME・XDG_CONFIG_HOME)を書き換える `tests/test_config.rs` だけは、ほかの試験と同じプロセスで並べて走らせないように別の実行ファイルにする。`Cargo.toml` は `autotests = false` で、この2つを `[[test]]` に書く。ファイルの場所と試験の関数の名前は変えないので、trace-gate の印・weaken・JUnit の照らし方(`#[path]` の取り込み先の名前で照らす)はそのまま効く。
