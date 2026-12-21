@@ -127,6 +127,8 @@ pub struct Tui {
     _master: Box<dyn MasterPty + Send>,
     parser: Arc<Mutex<vt100::Parser>>,
     done: Arc<AtomicBool>,
+    /// 代替画面を出る合図(`ESC [ ? 1049 l`)を受けた回数。
+    leaves: Arc<AtomicUsize>,
     reader: Option<std::thread::JoinHandle<()>>,
 }
 
@@ -171,16 +173,22 @@ impl Tui {
         let writer = Arc::new(Mutex::new(pair.master.take_writer().unwrap()));
         let parser = Arc::new(Mutex::new(vt100::Parser::new(SCREEN_ROWS, SCREEN_COLS, 0)));
         let done = Arc::new(AtomicBool::new(false));
-        let (p2, d2, w2) = (parser.clone(), done.clone(), writer.clone());
+        let leaves = Arc::new(AtomicUsize::new(0));
+        let (p2, d2, w2, l2) = (parser.clone(), done.clone(), writer.clone(), leaves.clone());
         // 読む糸: 子の側の端が全部閉じると read が 0 か誤りを返して終わる。
         let reader = std::thread::spawn(move || {
             let mut buf = [0u8; 8192];
             let mut tail: Vec<u8> = Vec::new();
+            // 代替画面を出る合図(8バイト)を数える。読みの境で切れても数えるよう、末尾の7バイトを持ち越す。
+            let mut ltail: Vec<u8> = Vec::new();
             loop {
                 let n = match rd.read(&mut buf) {
                     Ok(0) | Err(_) => break,
                     Ok(n) => n,
                 };
+                ltail.extend_from_slice(&buf[..n]);
+                l2.fetch_add(count(&ltail, b"\x1b[?1049l"), Ordering::SeqCst);
+                ltail.drain(..ltail.len().saturating_sub(7));
                 let mut p = p2.lock().unwrap();
                 p.process(&buf[..n]);
                 // 端末への問い合わせ(カーソルの位置・端末の属性)に本物の端末のように答える。
@@ -218,8 +226,14 @@ impl Tui {
             _master: pair.master,
             parser,
             done,
+            leaves,
             reader: Some(reader),
         }
+    }
+
+    /// 起動してから代替画面を出る合図を受けた回数(workspace.switch-screen)。
+    pub fn alt_screen_leaves(&self) -> usize {
+        self.leaves.load(Ordering::SeqCst)
     }
 
     /// 今の画面の文字。

@@ -7,12 +7,12 @@
 
 use crate::diff::{diff, DiffLine};
 use crate::edit::{edit_error_text, parse, save_error_text, Entry};
-use mdgrid::changes::{Changes, Outcome};
+use mdgrid::changes::{Changes, Follow, FollowCell, Outcome};
 use mdgrid::i18n::Msg;
 use mdgrid::print::{value_json, value_plain};
 use mdgrid::source::{NewValue, RowId, Source, Value};
 use mdgrid::types::{self, DateFormat, Kind};
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 /// 読んだ1行(何行目か(CSV はファイルの行、JSON は何番目か)、path、見出しの名前と値)。
 pub(crate) struct Record {
@@ -38,7 +38,9 @@ pub(crate) struct Input {
 /// 中身から形を決めて読む: 最初の空白でない文字が `[` なら JSON(オブジェクトの配列)、ほかは CSV(見出しつき)。
 pub(crate) fn read_input(text: &str) -> Result<Input, String> {
     let text = text.strip_prefix('\u{feff}').unwrap_or(text);
-    if text.trim_start().starts_with('[') {
+    // `{` で始まるもの(オブジェクト1つ)も JSON として読み、配列でない理由を返す(CSV として読むと、理由が
+    // 「path の列が無い」になって、直し方が分からない)。
+    if text.trim_start().starts_with(['[', '{']) {
         read_json(text)
     } else {
         read_csv(text)
@@ -49,7 +51,7 @@ fn read_json(text: &str) -> Result<Input, String> {
     let v: serde_json::Value =
         serde_json::from_str(text).map_err(|e| Msg::ApplyBadJson.fill(&[&e]))?;
     let Some(items) = v.as_array() else {
-        return Err(Msg::ApplyBadJson.fill(&[&"not an array"]));
+        return Err(Msg::ApplyBadJson.fill(&[&"not an array (wrap the objects in [ ])"]));
     };
     let mut records = Vec::new();
     let mut headers: Vec<String> = Vec::new();
@@ -251,7 +253,7 @@ fn entry_of(kind: Kind) -> Entry {
         Kind::Checkbox => Entry::Checkbox,
         Kind::Date => Entry::Date,
         Kind::DateTime => Entry::DateTime,
-        Kind::Text | Kind::List => Entry::Text,
+        Kind::Text | Kind::List | Kind::Recurrence => Entry::Text,
     }
 }
 
@@ -259,6 +261,10 @@ fn entry_of(kind: Kind) -> Entry {
 /// 当てる日で値が変わるので読まない)。
 fn text_value(s: &str, kind: Kind, today: i64, fmt: &DateFormat) -> Result<NewValue, String> {
     let t = s.trim();
+    // routine.rule-type-writes: 繰り返しの決まりの列には、読めない決まりを書かない(打ったままの文字で書く)。
+    if kind == Kind::Recurrence && !t.is_empty() && mdgrid::recurrence::Rule::parse(t).is_none() {
+        return Err(Msg::RuleWriteBad.fill(&[&t]));
+    }
     if matches!(kind, Kind::Date | Kind::DateTime)
         && !t.is_empty()
         && types::parse_date(t).is_none()
@@ -354,6 +360,8 @@ pub(crate) struct Plan {
     pub problems: Vec<String>,
     /// 書けない列(`file.*`・`formula.*`)で、今と違う値の直しの数と列の名前(当てずに知らせる)。
     pub ignored: (usize, Vec<String>),
+    /// routine.rule-type-writes: 書く繰り返しの決まりの、次の3回の日の行(書いたあとに標準エラーに出す)。
+    pub hints: Vec<String>,
 }
 
 /// path から行を引いた結果。
@@ -364,7 +372,52 @@ pub(crate) enum Found {
     Ambiguous,
 }
 
+/// 列 `col` の決まりの `then`(`[rules.<列>.then]`)を、ためる値にする(ai.then-on-write。画面の `App::follow` と同じ
+/// 読み方): 入れる文字は雛形の変数(今日・今の時刻・`{uuid}`・`{uid}`)を埋め、入れる先の列の型で読む。空の文字は
+/// その列を空にする。型に合わない値は入れない。`minutes` は今の地域の時刻(0時からの分)。
+pub(crate) fn follow_of(
+    src: &dyn Source,
+    then: Option<&mdgrid::rules::Then>,
+    today: i64,
+    minutes: i64,
+    fmt: &DateFormat,
+) -> Follow {
+    let Some(then) = then else {
+        return Follow::new();
+    };
+    let vars = mdgrid::newnote::Vars {
+        today,
+        minutes,
+        ..Default::default()
+    };
+    let ids = mdgrid::newnote::Ids::new();
+    then.iter()
+        .map(|(value, sets)| {
+            let cells = sets
+                .iter()
+                .filter_map(|(c, fill)| {
+                    let text = mdgrid::newnote::expand_ids(&fill.text, &vars, &ids);
+                    let value = if text.is_empty() {
+                        NewValue::Null
+                    } else {
+                        to_value(&Cell::Text(text), src.kind(c).kind, None, today, fmt).ok()?
+                    };
+                    Some(FollowCell {
+                        col: c.clone(),
+                        value,
+                        if_empty: fill.if_empty,
+                    })
+                })
+                .collect();
+            (value.clone(), cells)
+        })
+        .collect()
+}
+
 /// 読んだ行をためる変更にする。`find` は path から行を引く。`ids` は `header_ids` の結果。
+/// `follow` は、列の `then` の一緒に入れる値(ai.then-on-write)。
+/// 1つの行では、`then` のある列を先に当て、入力で直に直したセルをあとに当てる(入力の値が勝つ)。
+#[allow(clippy::too_many_arguments)]
 pub(crate) fn plan(
     src: &dyn Source,
     input: &Input,
@@ -373,11 +426,17 @@ pub(crate) fn plan(
     shown: &dyn Fn(&RowId, &str) -> Option<String>,
     today: i64,
     fmt: &DateFormat,
+    follow: &dyn Fn(&str) -> Follow,
+    types: &std::collections::BTreeMap<String, Kind>,
 ) -> Plan {
     let mut changes = Changes::new();
     let mut problems = Vec::new();
     let mut done: HashMap<(RowId, String), usize> = HashMap::new();
     let mut ignored = (0usize, Vec::<String>::new());
+    let mut hints = Vec::new();
+    // 当てるセル: (ノートが初めて出た順, ノート, 入力の行, 列, 値, その列の一緒に入れる値)。
+    let mut sets = Vec::new();
+    let mut first_seen: HashMap<RowId, usize> = HashMap::new();
     for r in &input.records {
         let row = match find(&r.path) {
             Found::Row(row) => row,
@@ -433,7 +492,13 @@ pub(crate) fn plan(
                 continue;
             }
             let ck = src.kind(id);
-            let v = match to_value(cell, ck.kind, cur.value.as_ref(), today, fmt) {
+            // routine.rule-type-writes: 設定の `[types]` で繰り返しの決まりにした列は、読めない決まりを書かない
+            // (ほかの型は今までどおりノートと types.json の型で読む)。
+            let kind = match types.get(id) {
+                Some(Kind::Recurrence) => Kind::Recurrence,
+                _ => ck.kind,
+            };
+            let v = match to_value(cell, kind, cur.value.as_ref(), today, fmt) {
                 Ok(v) => v,
                 Err(e) => {
                     problems.push(Msg::ApplyBadValue.fill(&[&r.line, &r.path, id, &e]));
@@ -448,15 +513,27 @@ pub(crate) fn plan(
                 problems.push(Msg::ApplyLocked.fill(&[&r.line, &r.path, id, &lock]));
                 continue;
             }
-            if let Err(s) = changes.set(src, &row, id, v) {
-                problems.push(Msg::ApplyLocked.fill(&[&r.line, &r.path, id, &s.reason]));
+            let order = first_seen.len();
+            let at = *first_seen.entry(row.clone()).or_insert(order);
+            if let (Kind::Recurrence, NewValue::Str(s)) = (kind, &v) {
+                hints.extend(mdgrid::recurrence::next_runs_line(id, s, today));
             }
+            sets.push((at, row.clone(), r, id, v, follow(id)));
+        }
+    }
+    // ノートごとに、`then` のある列を先に(ほかの並びは保つ)。あとから当てる入力のセルが、一緒に入れた値に勝つ
+    // (同じノートの直しが2行に分かれていても同じ)。
+    sets.sort_by_key(|(at, _, _, _, _, f)| (*at, f.is_empty()));
+    for (_, row, r, id, v, f) in sets {
+        if let Err(s) = changes.set_then(src, &row, id, v, &f) {
+            problems.push(Msg::ApplyLocked.fill(&[&r.line, &r.path, id, &s.reason]));
         }
     }
     Plan {
         changes,
         problems,
         ignored,
+        hints,
     }
 }
 
@@ -549,30 +626,44 @@ fn new_value_json(v: &NewValue) -> serde_json::Value {
 }
 
 /// ai.propose-command: ためた変更のうち、`allowed`(設定 ai.write)に無い列のセルをためる変更から外し、案の直しにして返す。
+/// `allowed` に `"*"` があれば全部の列を直に書く(ai.write-columns の既定)。
+/// `then` は列の `[rules.<列>.then]`: 案にした列の `then` が入れる先の列は、任せた列でも同じ行では案にする
+/// (ai.then-on-write。もとの直しを書かずに、一緒に入れる値だけを書かないため)。
 /// 残ったセルが直に書くもの。案の `path` は台帳の根 `root` からのパス(CSV の台帳の行は位置の印つき)。
 pub(crate) fn split_proposal(
     plan: &mut Plan,
     src: &dyn Source,
     allowed: &[String],
+    then: &BTreeMap<String, mdgrid::rules::Then>,
     root: &std::path::Path,
 ) -> Vec<mdgrid::proposals::Change> {
     let mut out = Vec::new();
+    let all = allowed.iter().any(|a| a == "*");
+    let direct = |col: &str| all || allowed.iter().any(|a| a == col);
     for row in plan.changes.rows() {
         let mut set = serde_json::Map::new();
         let mut was = serde_json::Map::new();
-        for (col, v) in plan.changes.row_cells(&row) {
-            if allowed.contains(&col) {
+        let cells = plan.changes.row_cells(&row);
+        // 案にする列の `then` が入れる先の列。
+        let held: BTreeSet<&String> = cells
+            .iter()
+            .filter(|(col, _)| !direct(col))
+            .filter_map(|(col, _)| then.get(col))
+            .flat_map(|t| t.values().flat_map(|sets| sets.keys()))
+            .collect();
+        for (col, v) in &cells {
+            if direct(col) && !held.contains(col) {
                 continue;
             }
-            set.insert(col.clone(), new_value_json(&v));
+            set.insert(col.clone(), new_value_json(v));
             let now = src
-                .get(&row, &col)
+                .get(&row, col)
                 .value
                 .map_or(serde_json::Value::Null, |v| {
                     serde_json::from_str(&value_json(&v)).unwrap_or(serde_json::Value::Null)
                 });
             was.insert(col.clone(), now);
-            let _ = plan.changes.set_each(src, &col, &[(row.clone(), None)]);
+            let _ = plan.changes.set_each(src, col, &[(row.clone(), None)]);
         }
         if set.is_empty() {
             continue;

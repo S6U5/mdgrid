@@ -47,6 +47,8 @@ pub(crate) enum CellPart {
     },
     /// リンク(アクセントの色)。
     Link,
+    /// routine.rule-type-table: 値のあとに薄い字で添える文字(繰り返しの決まりの列の次の回の日)。ノートには書かない。
+    Hint(String),
 }
 
 /// 真偽の部品(SR-35)。
@@ -420,6 +422,14 @@ pub(crate) fn shown(app: &App, row: &RowId, col: &str) -> Shown {
                     .or_else(|| number_text(app, col, v))
                     // navigation.value-labels-cells: 名前のある値は名前で(書く値は値のまま)。
                     .unwrap_or_else(|| labeled_text(app, col, v));
+                    // routine.rule-type-table: 繰り返しの決まりの列の読める値には、次の回の日を薄い字で添える。
+                    if fits && app.kind_of(col) == Kind::Recurrence {
+                        if let Value::Str(s) = v {
+                            if let Some(h) = rule_hint(app, row, s) {
+                                part = CellPart::Hint(h);
+                            }
+                        }
+                    }
                     // CV-2・CV-9: 列の型か決まりに合わない値は、そのまま見せて `!` を付ける。
                     let bad = !fits || app.problem(row, col).is_some();
                     (t, if bad { MISFIT } else { "" }, matches!(v, Value::Null))
@@ -510,6 +520,24 @@ fn rich_text(app: &App, col: &str, v: &Value, part: &mut CellPart) -> Option<Str
         Value::Str(s) if !s.is_empty() && app.is_select(col) => {
             parts_of(app, vec![pair(v)], false, part)
         }
+        _ => None,
+    }
+}
+
+/// routine.rule-type-table: 決まり `text` の今日以後の一番近い回の日(`12/14(月)`)。起点は行の列 `start`
+/// (`every` の仲間だけが使う)。回の日が無ければ None。
+pub(crate) fn rule_hint(app: &App, row: &RowId, text: &str) -> Option<String> {
+    let rule = mdgrid::recurrence::Rule::parse(text)?;
+    let d = rule.next(rule_start(app, row), app.today)?;
+    let (_, m, dd) = mdgrid::types::ymd(d);
+    let wd = mdgrid::types::weekday_short(d);
+    Some(mdgrid::i18n::Msg::RuleNextCell.fill(&[&m, &dd, &wd]))
+}
+
+/// 行の起点の列 `start` の日(日付・日時の値の日。無ければ None)。
+pub(crate) fn rule_start(app: &App, row: &RowId) -> Option<i64> {
+    match app.src.get(row, mdgrid::routine::START).value {
+        Some(Value::Str(s)) => mdgrid::types::parse_date(s.trim().get(..10).unwrap_or(&s)),
         _ => None,
     }
 }

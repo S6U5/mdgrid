@@ -8,6 +8,7 @@
 #![cfg_attr(test, allow(clippy::disallowed_methods))]
 
 pub mod base;
+pub mod body;
 pub mod cells;
 pub mod changes;
 pub mod chart;
@@ -72,12 +73,20 @@ pub(crate) mod yaml_guard;
 mod test_toml_edit_safety;
 
 #[cfg(test)]
+#[path = "test_body_unit.rs"]
+mod test_body_unit;
+
+#[cfg(test)]
 #[path = "test_condition_unit.rs"]
 mod test_condition_unit;
 
 #[cfg(test)]
 #[path = "test_notify_unit.rs"]
 mod test_notify_unit;
+
+#[cfg(test)]
+#[path = "test_recurrence_unit.rs"]
+mod test_recurrence_unit;
 
 #[cfg(test)]
 #[path = "test_routine_unit.rs"]

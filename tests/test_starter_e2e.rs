@@ -322,7 +322,7 @@ fn test_st_2_tasks_starters_ask_start_right_before_due_e2e() {
 
 #[test]
 fn test_st_2_tasks_starters_ask_tags_e2e() {
-    // [stest -> req~starter.tasks-ask-tags~1] tasks と tasks-ai の新しいタスクの窓はタグ(tasks-ai は URL も)を聞き、tasks-ai の新しいルーチンの窓もタグを聞く。
+    // [stest -> req~starter.tasks-ask-tags~2] tasks と tasks-ai の新しいタスクの窓はタグ(tasks-ai は URL も)を聞き、tasks-ai の新しいルーチンの窓もタグを聞く。
     for (starter, lang, table, labels) in [
         (
             "tasks",
@@ -340,25 +340,36 @@ fn test_st_2_tasks_starters_ask_tags_e2e() {
             "tasks-ai",
             "ja_JP.UTF-8",
             None,
-            &["名前", "誰が", "開始", "期限", "優先度", "タグ", "URL"][..],
+            &[
+                "名前",
+                "誰が",
+                "開始",
+                "期限",
+                "優先度",
+                "親タスク",
+                "タグ",
+                "URL",
+            ][..],
         ),
         (
             "tasks-ai",
             "en_US.UTF-8",
             None,
-            &["name", "Actor", "Start", "Due", "Priority", "Tags", "URL"][..],
+            &[
+                "name", "Actor", "Start", "Due", "Priority", "Parent", "Tags", "URL",
+            ][..],
         ),
         (
             "tasks-ai",
             "ja_JP.UTF-8",
             Some("ルーチン"),
-            &["名前", "繰り返し", "誰が", "次にやる日", "タグ"][..],
+            &["名前", "繰り返し", "誰が", "タグ", "回を作る"][..],
         ),
         (
             "tasks-ai",
             "en_US.UTF-8",
             Some("Routines"),
-            &["name", "Recurrence", "Actor", "Next", "Tags"][..],
+            &["name", "Recurrence", "Actor", "Tags", "Make runs"][..],
         ),
     ] {
         let home = TempDir::new("starter-ask-tags");

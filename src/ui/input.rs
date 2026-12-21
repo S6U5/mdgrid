@@ -41,6 +41,8 @@ pub(crate) struct Input {
     pub mismatch: bool,
     /// 日付・日時の列のカレンダー(CE-20・CE-21。calendar.rs)。
     pub cal: Option<super::calendar::Cal>,
+    /// routine.rule-builder: 型が `recurrence` の列の、繰り返しの決まりの組み立ての窓(builder.rs)。
+    pub rb: Option<super::builder::Builder>,
 }
 
 /// 値を入力ボックスの文字にする。改行を含む値・リストなどは None(1行の入力では直せない)。
@@ -223,6 +225,10 @@ impl App {
         if self.calendar_time_insert(c) {
             return;
         }
+        // routine.rule-builder: 組み立ての窓にいる間の Space は印の値を選ぶ・外す(ほかの字は入力ボックスへ)。
+        if self.builder_insert(c) {
+            return;
+        }
         self.message = None;
         // CE-3: リストを開いた直後に打った文字は、今の値を置き換える。
         let replace = self.input.as_ref().is_some_and(|i| {
@@ -371,7 +377,7 @@ impl App {
             Kind::Checkbox => Entry::Checkbox,
             Kind::Date => Entry::Date,
             Kind::DateTime => Entry::DateTime,
-            Kind::Text | Kind::List => Entry::Text,
+            Kind::Text | Kind::List | Kind::Recurrence => Entry::Text,
         };
         // 値の候補には、決まりの labels の名前を添える(リンクの列の候補は行き先の名前のまま)。
         let values =
@@ -398,7 +404,7 @@ impl App {
             Kind::Number | Kind::Date | Kind::DateTime => {
                 self.rule_candidates(&col, kind).map(|c| values(&c))
             }
-            Kind::List => None,
+            Kind::List | Kind::Recurrence => None,
         };
         // CE-22: 日付は設定の形で見せる(4桁の年が無い形なら `YYYY-MM-DD`。型の合わない値はそのまま)。
         let raw = initial;
@@ -408,6 +414,8 @@ impl App {
         };
         // カレンダーの日は元の値(raw)の日数から(入力の文字を読み直さない)。
         let cal = super::calendar::Cal::open(entry, &raw, &initial, self.today);
+        // routine.rule-builder・cell-edit.type-editor: 型が `recurrence` の列は、組み立ての窓も出す。
+        let rb = (kind == Kind::Recurrence).then(|| super::builder::Builder::open(&initial));
         // CE-3・CE-5・CE-7: リスト・日付・日時・数の入力は、開いた直後に打つと今の値を置き換える。
         let fresh =
             list.is_some() || matches!(entry, Entry::Date | Entry::DateTime | Entry::Number);
@@ -425,6 +433,7 @@ impl App {
             fresh,
             mismatch,
             cal,
+            rb,
         });
         self.set_mode(Mode::Edit);
     }

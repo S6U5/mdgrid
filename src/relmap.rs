@@ -70,7 +70,7 @@ impl Mark {
             types::Kind::DateTime => Some(Mark::DateTime),
             types::Kind::Checkbox => Some(Mark::Check),
             types::Kind::List => Some(Mark::List),
-            types::Kind::Text => None,
+            types::Kind::Text | types::Kind::Recurrence => None,
         }
     }
 }

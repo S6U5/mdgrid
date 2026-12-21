@@ -3,6 +3,7 @@
 #![cfg_attr(test, allow(clippy::disallowed_methods))]
 
 mod apply;
+mod body_cli;
 mod diff;
 mod edit;
 mod mcp;
@@ -67,13 +68,18 @@ enum Command {
     Completions(Shell),
     /// CLI-13: man ページを出す。
     Man,
+    /// ai.agent-guide: AI エージェント向けの手引きを出す。
+    AgentGuide,
     /// CLI-17: CSV・JSON の値をノートに当てる(開くパスと、読むファイルと、書くか)。
     Apply(Vec<PathBuf>, PathBuf, bool, Option<String>),
+    /// ai.body-edit-command: 本文の直しの並びをノートに当てる(開くパスと、読むファイルと、書くかと、AI の理由)。
+    EditBody(Vec<PathBuf>, PathBuf, bool, Option<String>),
     /// CLI-5: 画面を出さずにビューの表を出す(開くパスと形と、先頭にパスの列を足すか(CLI-14)と、
     /// 絞り込みの式と並べ替え(CLI-16))。
     Print(Vec<PathBuf>, PrintFormat, bool, Vec<String>, Vec<String>),
     /// CLI-23: 画面を出さずに、ビューの行の問題(型と決まりに合わない値)を出す(開くパス)。
-    Check(Vec<PathBuf>),
+    /// cli.check-template: 真なら、本文と雛形の見出しも比べる。
+    Check(Vec<PathBuf>, bool),
     /// condition.count: 画面を出さずに、ビューの行の数を出す(開くパスと絞り込みの式)。
     Count(Vec<PathBuf>, Vec<String>),
     Mcp(Vec<PathBuf>),
@@ -87,7 +93,7 @@ enum Command {
     /// WS-3・WS-7: ワークスペースの操作(画面を出さない)。
     Workspace(ws_cli::Op),
     /// cli.new-note-create: 画面を出さずに新しいノートを作る(開くフォルダと名前と `列=値` の並び)。
-    NewNote(Vec<PathBuf>, String, Vec<String>),
+    NewNote(Vec<PathBuf>, String, Vec<String>, Option<String>),
     /// cli.recent-cli: 画面を出さずに、最近開いた表を出す。
     Recent,
     Run(Vec<PathBuf>),
@@ -143,7 +149,8 @@ impl PrintFormat {
     long_about = "フォルダの中の Markdown のノートを行、フロントマターのキーを列にした表を開く。\n.base を渡すと、その table ビューで開く(ノートはルートフォルダの下から探す)。\n.md のファイルを渡すと、そのフォルダを開いてその行を選ぶ。\n.csv・.tsv のファイルを渡すと、1行目を列の名前にした表として開く。\n引数が無ければ今のフォルダを開く(places.toml に登録した表があれば、その一覧を重ねる)。\n印 .mdgrid/workspace.toml の open に表を書いたフォルダは、その表を開く。",
     disable_help_flag = true,
     disable_version_flag = true,
-    args_override_self = true
+    args_override_self = true,
+    group(clap::ArgGroup::new("writes").args(["apply", "edit_body"]).multiple(false))
 )]
 struct Cli {
     /// 開く .base(1つ)かフォルダ(1つ以上)か .md のファイル(そのフォルダを開いてその行を選ぶ)。無ければ今のフォルダ
@@ -225,12 +232,18 @@ struct Cli {
     /// --print の形の CSV・JSON(- で標準入力)の値をノートに当てる(既定は差分だけ。--yes で書く)
     #[arg(long, value_name = Msg::ValuePath.ja(), conflicts_with_all = ["print", "pick"], allow_hyphen_values = true, value_hint = ValueHint::FilePath)]
     apply: Option<PathBuf>,
-    /// --apply で、差分を出すだけでなく書く
-    #[arg(long, requires = "apply")]
+    /// 本文の直し(JSON の並び。- で標準入力)をノートに当てる(既定は差分だけ。--yes で書く。ai.body-edit-command)
+    #[arg(long, value_name = Msg::ValuePath.ja(), conflicts_with_all = ["print", "pick", "check", "count", "mcp", "notices", "notify", "runs", "new_note", "workspaces"], allow_hyphen_values = true, value_hint = ValueHint::FilePath)]
+    edit_body: Option<PathBuf>,
+    /// --apply・--edit-body で、差分を出すだけでなく書く
+    #[arg(long, requires = "writes")]
     yes: bool,
-    /// --apply を AI の書き込みにする: 設定 ai.write の列は書き、ほかは理由を添えて台帳の案にする(ai.propose-command)
-    #[arg(long, value_name = Msg::ValueName.ja(), requires = "apply", conflicts_with = "yes", allow_hyphen_values = true)]
+    /// --apply・--edit-body を AI の書き込みにする: 設定 ai.write の列は書き、ほかは理由を添えて台帳の案にする(ai.propose-command)
+    #[arg(long, value_name = Msg::ValueName.ja(), requires = "writes", conflicts_with = "yes", allow_hyphen_values = true)]
     propose: Option<String>,
+    /// --check で、本文が [new_note] body の雛形の見出しに沿っているかも確かめる(cli.check-template)
+    #[arg(long, requires = "check")]
+    template: bool,
     /// 画面(端末)で選んだ行のパスか列の値を標準出力に出して終わる
     #[arg(long, value_name = Msg::ValuePick.ja(), conflicts_with = "print")]
     pick: Option<String>,
@@ -273,6 +286,9 @@ struct Cli {
     /// --new-note で、その列の値を入れる(列=値。何度でも。リストの列は , で区切る)
     #[arg(long, value_name = Msg::ValueSet.ja(), requires = "new_note", allow_hyphen_values = true)]
     set: Vec<String>,
+    /// --new-note で、列の値を JSON のオブジェクトで入れる(MCP の `create` が使う内向きの旗。数・真偽・並びを型のまま渡す)
+    #[arg(long, value_name = "JSON", requires = "new_note", hide = true)]
+    set_json: Option<String>,
     /// 設定の全項目を既定値と説明付きの TOML で出す
     #[arg(long)]
     print_config: bool,
@@ -288,6 +304,10 @@ struct Cli {
     /// man ページ(roff)を出す
     #[arg(long)]
     man: bool,
+    /// AI エージェント向けの手引き(画面を出さずにノートを読む・直す手順)を出す(ai.agent-guide。
+    /// 旗の名前は仮決め: tbd~ai.agent-guide-name)
+    #[arg(long)]
+    agent_guide: bool,
     /// 使い方を出す
     #[arg(short = 'h', long)]
     help: bool,
@@ -461,6 +481,8 @@ impl Cli {
             Command::Completions(s)
         } else if self.man {
             Command::Man
+        } else if self.agent_guide {
+            Command::AgentGuide
         } else if self.recent {
             Command::Recent
         } else if self.workspaces {
@@ -490,11 +512,13 @@ impl Cli {
                     }),
                 ))
             } else if let Some(name) = self.new_note {
-                Command::NewNote(paths, name, self.set)
+                Command::NewNote(paths, name, self.set, self.set_json)
             } else if self.check {
-                Command::Check(paths)
+                Command::Check(paths, self.template)
             } else if let Some(file) = self.apply {
                 Command::Apply(paths, file, self.yes, self.propose)
+            } else if let Some(file) = self.edit_body {
+                Command::EditBody(paths, file, self.yes, self.propose)
             } else if self.mcp {
                 Command::Mcp(paths)
             } else if self.count {
@@ -531,8 +555,10 @@ impl Cli {
             (self.resolved, "--resolved"),
             (self.migrate_config, "--migrate-config"),
             (self.man, "--man"),
+            (self.agent_guide, "--agent-guide"),
             (self.print, "--print"),
             (self.check, "--check"),
+            (self.template, "--template"),
             (self.count, "--count"),
             (self.mcp, "--mcp"),
             (self.notices, "--notices"),
@@ -565,6 +591,10 @@ impl Cli {
             out.push("--apply".into());
             out.push(f.clone().into_os_string());
         }
+        if let Some(f) = &self.edit_body {
+            out.push("--edit-body".into());
+            out.push(f.clone().into_os_string());
+        }
         if self.yes {
             out.push("--yes".into());
         }
@@ -594,6 +624,9 @@ impl Cli {
         }
         for s in &self.set {
             out.push(format!("--set={s}").into());
+        }
+        if let Some(j) = &self.set_json {
+            out.push(format!("--set-json={j}").into());
         }
         if let Some(s) = self.completions.and_then(|s| s.to_possible_value()) {
             out.push("--completions".into());
@@ -688,6 +721,50 @@ fn man_page() -> io::Result<Vec<u8>> {
     let mut buf = Vec::new();
     clap_mangen::Man::new(Cli::command()).render(&mut buf)?;
     Ok(buf)
+}
+
+/// AI エージェント向けの手引き(ai.agent-guide): プラグインのスキル mdgrid の SKILL.md を実行ファイルに埋め、
+/// 頭のフロントマター(スキルの名前と説明)を除いた本文を出す。プラグインを入れていない AI にも、入っている版の
+/// 旗と同じ手引きが届く。出すのは CLI の手引きのスキルだけ(tbd~ai.agent-guide-scope)。終わりに、プラグインが
+/// あることの案内(`PLUGIN_NOTE`)を添える。
+fn agent_guide() -> String {
+    let body = skill_body(include_str!("../plugins/mdgrid/skills/mdgrid/SKILL.md"));
+    format!("{}\n\n{PLUGIN_NOTE}", body.trim_end())
+}
+
+/// 手引きの終わりに添える、プラグインの案内(ai.agent-guide)。読むのは AI なので英語だけ(SKILL.md と同じ)。
+/// 入れ方は README の「AI エージェントと使う」と同じ。
+const PLUGIN_NOTE: &str = "## The mdgrid plugin
+
+This guide also comes as a plugin for Claude Code and Codex, in the repository S6U5/mdgrid. With the plugin, the agent gets this guide as a skill without being told to read it, a second skill (mdgrid-views) for setting up how a folder of notes is shown, and, in Claude Code, an MCP connection to the tables registered in mdgrid. If the user will use mdgrid with an agent again, tell them the plugin exists; do not install it without asking.
+
+In Claude Code:
+
+```text
+/plugin marketplace add S6U5/mdgrid
+/plugin install mdgrid@mdgrid
+```
+
+In Codex, add the repository as a plugin marketplace and install `mdgrid`.
+";
+
+/// スキルの文から、頭のフロントマター(`---` の行から次の `---` の行まで)と、続く空の行を除く。
+/// フロントマターが無ければ(閉じていなくても)そのまま返す。
+fn skill_body(text: &str) -> &str {
+    let Some(rest) = text
+        .strip_prefix("---\n")
+        .or_else(|| text.strip_prefix("---\r\n"))
+    else {
+        return text;
+    };
+    let mut at = 0;
+    for line in rest.split_inclusive('\n') {
+        at += line.len();
+        if line.trim_end() == "---" {
+            return rest[at..].trim_start_matches(['\n', '\r']);
+        }
+    }
+    text
 }
 
 /// 作ったものを標準出力に出す(CLI-13)。
@@ -1141,6 +1218,7 @@ fn main() -> ExitCode {
         // CLI-13・SR-10: 画面を出さないので、標準出力がパイプでも出す。
         Ok(Command::Completions(shell)) => return emit(Ok(completions(shell))),
         Ok(Command::Man) => return emit(man_page()),
+        Ok(Command::AgentGuide) => return emit(Ok(agent_guide().into_bytes())),
         // cli.recent-cli・SR-10: 画面を出さないので、標準出力がパイプでも出す。
         Ok(Command::Recent) => return emit(Ok(recent_lines().into_bytes())),
         // WS-3・SR-10: 画面を出さないので、標準出力がパイプでも出す。
@@ -1214,14 +1292,14 @@ fn main() -> ExitCode {
             };
             return runs_cli(&md_to_folder(p).0, &opts);
         }
-        Ok(Command::Check(p)) => {
+        Ok(Command::Check(p, template)) => {
             // CLI-15: 渡した `.md` のノートだけを確かめる(`--print` と同じ。pre-commit で変えたノートだけを渡せる)。
             let only = md_files(&p);
             // cli.check-problems: `--view` を渡さなければ、表の全部の行(印の表の view も当てない)。
             let out = if opts.view.is_some() {
-                ViewOut::Check
+                ViewOut::Check(template)
             } else {
-                ViewOut::CheckAll
+                ViewOut::CheckAll(template)
             };
             let (p, opts) = match headless_paths(p, &opts, table.as_deref(), use_marker, no_args) {
                 Ok(x) => x,
@@ -1230,25 +1308,40 @@ fn main() -> ExitCode {
             let paths = md_to_folder(p).0;
             return print_view(&paths, &opts, false, out, &[], &[], &only);
         }
-        Ok(Command::NewNote(p, name, sets)) => {
-            return new_note_cli(&p, &opts, use_marker, &name, &sets, table.as_deref())
+        Ok(Command::NewNote(p, name, sets, json)) => {
+            return new_note_cli(
+                &p,
+                &opts,
+                use_marker,
+                &name,
+                &sets,
+                json.as_deref(),
+                table.as_deref(),
+            )
         }
         Ok(Command::Apply(p, file, yes, propose)) => {
             // cli.table-commands: `--table` ならその表(`--view` が無ければその表の view)に当てる。
-            let (p, opts) = match &table {
-                Some(name) => match named_table(&p, name, opts.workspace.as_deref()) {
-                    Ok(t) => (
-                        vec![t.path],
-                        Options {
-                            view: opts.view.clone().or(t.view),
-                            ..opts.clone()
-                        },
-                    ),
-                    Err(e) => return fail(&e),
-                },
-                None => (p, opts.clone()),
+            // cli.launch-marker-headless: 無ければ `--print` と同じに印の `open` の表に当てる(書き出した見出しの
+            // 表示名を、同じ表の列として読めるように)。
+            let (p, opts) = match headless_paths(p, &opts, table.as_deref(), use_marker, no_args) {
+                Ok(x) => x,
+                Err(e) => return fail(&e),
             };
             return apply_file(&md_to_folder(p).0, &opts, &file, yes, propose.as_deref());
+        }
+        Ok(Command::EditBody(p, file, yes, propose)) => {
+            // ai.body-edit-command: `--apply` と同じに、`--table` か印の `open` の表のノートを直す。
+            let (p, opts) = match headless_paths(p, &opts, table.as_deref(), use_marker, no_args) {
+                Ok(x) => x,
+                Err(e) => return fail(&e),
+            };
+            return body_cli::edit_body_file(
+                &md_to_folder(p).0,
+                &opts,
+                &file,
+                yes,
+                propose.as_deref(),
+            );
         }
         Ok(Command::Pick(p, what)) => match &opts.workspace {
             // WS-3: 無い名前は画面を出さずに理由(パスはそのまま)。
@@ -1723,8 +1816,19 @@ fn run_switching(
     mut resumer: reopen::Resumer,
 ) -> ExitCode {
     let mut opts = opts.clone();
+    // workspace.switch-keep: この起動で開いた表を、移ったあとも覚えておく(戻ったら開き直さない)。
+    let mut kept = ui::keep::Kept::default();
+    // workspace.switch-screen: 表を移るあいだも代替画面を出たままにしない(移るたびにシェルの画面が見えないように)。
+    let mut session = match Session::start(Screen::Stdout) {
+        Ok(s) => s,
+        Err(e) => {
+            resumer.finish();
+            return fail(&Msg::TerminalError.fill(&[&e]));
+        }
+    };
     loop {
-        if let Err(e) = run(&mut app, &editor, Screen::Stdout, &mut |a| resumer.tick(a)) {
+        if let Err(e) = session.run(&mut app, &editor, &mut |a| resumer.tick(a)) {
+            drop(session);
             resumer.finish();
             return fail(&Msg::TerminalError.fill(&[&e]));
         }
@@ -1769,6 +1873,8 @@ fn run_switching(
             continue;
         }
         let Some(place) = app.switch_to.take() else {
+            // 端末を戻してから、終わりのメッセージを出す。
+            drop(session);
             // resume.herdr-release: 自分で終えた窓は Herdr に返す(立て直しで開き直さない)。
             resumer.finish();
             // write-back.git-when: 終了のときに、まだ git に渡していないノートを流す(失敗は1行で知らせる)。
@@ -1794,25 +1900,55 @@ fn run_switching(
             .take()
             .filter(|(p, _)| *p == place.path)
             .map(|(_, w)| w);
+        // workspace.switch-keep: 離れる表の鍵(今の表と、今の `-w`)。
+        let left =
+            ui::drawer::here(&app).map(|p| (ui::keep::KeepKey::new(&p, opts.workspace.clone()), p));
         // WS-2: ワークスペースを開いて移ったら、以後の範囲はそのワークスペース。
         if let Some(ws) = app.switch_workspace.take() {
             opts.workspace = Some(ws);
         } else if std::mem::take(&mut app.switch_leave_workspace) {
             opts.workspace = None;
         }
-        match open_app(
-            std::slice::from_ref(&place.path),
-            None,
-            &opts,
-            false,
-            Vec::new(),
-        ) {
-            Ok((mut next, ed)) => {
+        // workspace.switch-keep: 移った先で何かを選んだり探したりしない、ただの移動なら、覚えておいた表を使う。
+        let plain = select.is_none()
+            && !new_note
+            && new_link.is_none()
+            && back.is_none()
+            && cond.is_none()
+            && search.is_none();
+        let want = ui::keep::KeepKey::new(&place.path, opts.workspace.clone());
+        let stamp_of =
+            |p: &Path| ui::keep::stamp(config_dir().as_deref(), opts.config.as_deref(), p);
+        let reused = if plain {
+            kept.take(&want, &stamp_of(&place.path))
+        } else {
+            kept.forget(&want);
+            None
+        };
+        let opened = match reused {
+            Some((next, ed)) => Ok((next, ed, true)),
+            None => open_app(
+                std::slice::from_ref(&place.path),
+                None,
+                &opts,
+                false,
+                Vec::new(),
+            )
+            .map(|(next, ed)| (next, ed, false)),
+        };
+        match opened {
+            Ok((mut next, ed, was_kept)) => {
                 // 別の表へ移っても、まだ git に渡していないノートは持ち越す。
                 next.git_pending = std::mem::take(&mut app.git_pending);
                 next.visits = visits;
-                app = next;
-                editor = ed;
+                if was_kept {
+                    next.resume_kept();
+                }
+                let old = std::mem::replace(&mut app, next);
+                let old_editor = std::mem::replace(&mut editor, ed);
+                if let Some((key, path)) = left {
+                    kept.put(key, stamp_of(&path), old, old_editor);
+                }
                 app.select_after_load = select;
                 app.new_note_after_load = new_note;
                 app.new_link_after_load = new_link;
@@ -1962,10 +2098,10 @@ fn config_dir() -> Option<PathBuf> {
 #[derive(Clone, Copy, PartialEq)]
 enum ViewOut {
     Print(print::Format, bool),
-    /// `--view` で選んだビューの行の問題。
-    Check,
+    /// `--view` で選んだビューの行の問題(真なら本文と雛形の見出しも比べる。cli.check-template)。
+    Check(bool),
     /// cli.check-problems: `--view` の無い `--check`。表の全部の行(どのビューの絞り込みも当てない)の問題。
-    CheckAll,
+    CheckAll(bool),
     /// condition.count: 行の数。
     Count,
 }
@@ -2335,10 +2471,10 @@ fn print_view(
 ) -> ExitCode {
     let (format, with_path) = match out {
         ViewOut::Print(f, w) => (f, w),
-        ViewOut::Check | ViewOut::CheckAll | ViewOut::Count => (print::Format::Csv, false),
+        ViewOut::Check(_) | ViewOut::CheckAll(_) | ViewOut::Count => (print::Format::Csv, false),
     };
     // cli.check-problems: 表の全部の行を確かめるときは、ビュー(印の表の view も)を選ばない。
-    let whole = out == ViewOut::CheckAll;
+    let whole = matches!(out, ViewOut::CheckAll(_));
     let opts = &Options {
         view: opts.view.clone().filter(|_| !whole),
         ..opts.clone()
@@ -2463,7 +2599,7 @@ fn print_view(
     // 順。並びの要らない数と確かめでは読まない。設定の警告は設定と印を読むところが出すので、ここでは重ねて出さない。
     let rules = match out {
         ViewOut::Print(..) => resolve_table(&config, paths, opts).0.rules,
-        ViewOut::Check | ViewOut::CheckAll | ViewOut::Count => Default::default(),
+        ViewOut::Check(_) | ViewOut::CheckAll(_) | ViewOut::Count => Default::default(),
     };
     let values_of = |c: &str| rules.get(c).and_then(|r| r.values.clone());
     let mut table = match print::table_in(src.as_ref(), view, &table_sort, today, now, &values_of) {
@@ -2491,8 +2627,16 @@ fn print_view(
         }
         return emit(Ok(format!("{}\n", table.rows.len()).into_bytes()));
     }
-    if matches!(out, ViewOut::Check | ViewOut::CheckAll) {
-        return check_rows(paths, opts, &config, src.as_ref(), &table.row_ids, warnings);
+    if let ViewOut::Check(template) | ViewOut::CheckAll(template) = out {
+        return check_rows(
+            paths,
+            opts,
+            &config,
+            src.as_ref(),
+            &table.row_ids,
+            warnings,
+            template,
+        );
     }
     if with_path {
         let column = base::Column {
@@ -2535,6 +2679,7 @@ fn check_rows(
     src: &dyn mdgrid::source::Source,
     rows: &[mdgrid::source::RowId],
     mut warnings: Vec<String>,
+    template: bool,
 ) -> ExitCode {
     let (resolved, w) = resolve_table(config, paths, opts);
     warnings.extend(w);
@@ -2557,12 +2702,23 @@ fn check_rows(
             (path, f.line.unwrap_or(usize::MAX), text)
         })
         .collect();
+    // cli.check-template: 本文と雛形の見出しも比べる。
+    let mut count = found.len();
+    if template {
+        match body_cli::template_lines(paths, src, rows, &resolved.new_note.body) {
+            Ok(more) => {
+                count += more.len();
+                lines.extend(more);
+            }
+            Err(e) => return fail(&e),
+        }
+    }
     lines.sort_by(|a, b| (&a.0, a.1).cmp(&(&b.0, b.1)));
     let out: String = lines.into_iter().map(|(_, _, t)| t).collect();
-    if found.is_empty() {
+    if count == 0 {
         return emit(Ok(Vec::new()));
     }
-    eprintln!("mdgrid: {}", Msg::CheckCount.fill(&[&found.len()]));
+    eprintln!("mdgrid: {}", Msg::CheckCount.fill(&[&count]));
     match emit(Ok(out.into_bytes())) {
         c if c == ExitCode::SUCCESS => ExitCode::from(1),
         c => c,
@@ -2580,6 +2736,7 @@ fn new_note_cli(
     use_marker: bool,
     name: &str,
     sets: &[String],
+    json: Option<&str>,
     named: Option<&str>,
 ) -> ExitCode {
     use mdgrid::newnote;
@@ -2672,6 +2829,13 @@ fn new_note_cli(
         } else {
             match newnote::typed(k, v) {
                 Some(x) => x,
+                // routine.rule-type-writes: 読めない決まりは、列と値と書ける形の例を出して作らない。
+                None if k == Kind::Recurrence => {
+                    return fail(&format!(
+                        "--set {col}={v}: {}",
+                        Msg::RuleWriteBad.fill(&[&v])
+                    ))
+                }
                 None => return fail(&Msg::NewNoteCliBadValue.fill(&[&col, &v])),
             }
         };
@@ -2680,6 +2844,79 @@ fn new_note_cli(
             key: col.to_string(),
             value,
         });
+    }
+    // ai.mcp-create-typed: MCP の `create` の値(JSON)。数と真偽は、型の決まっていない列でもその型のまま入れ、並びは
+    // 要素をそのまま(`,` で分けずに)入れる。文字の値は `--set` と同じに列の型で読む。
+    if let Some(json) = json {
+        let Ok(serde_json::Value::Object(map)) = serde_json::from_str::<serde_json::Value>(json)
+        else {
+            return fail(&Msg::NewNoteCliBadSet.fill(&[&json]));
+        };
+        for (col, v) in &map {
+            let col = col.trim();
+            if col.is_empty() || newnote::not_a_key(col) {
+                return fail(&Msg::NewNoteCliBadSet.fill(&[&col]));
+            }
+            let k = kind(col);
+            let shown = match v {
+                serde_json::Value::String(s) => s.clone(),
+                other => other.to_string(),
+            };
+            let bad = || {
+                // routine.rule-type-writes: 読めない決まりは、列と値と書ける形の例を出す。
+                if k == Kind::Recurrence {
+                    return fail(&format!("{col}: {}", Msg::RuleWriteBad.fill(&[&shown])));
+                }
+                fail(&Msg::NewNoteCliBadValue.fill(&[&col, &shown]))
+            };
+            let value = match v {
+                serde_json::Value::Null => continue,
+                serde_json::Value::Array(items) => {
+                    let mut list = Vec::new();
+                    for item in items {
+                        match item {
+                            serde_json::Value::String(s) => list.push(s.clone()),
+                            serde_json::Value::Number(n) => list.push(n.to_string()),
+                            serde_json::Value::Bool(b) => list.push(b.to_string()),
+                            _ => return bad(),
+                        }
+                    }
+                    if k != Kind::List && k != Kind::Text {
+                        return bad();
+                    }
+                    NewValue::List(list)
+                }
+                serde_json::Value::Object(_) => return bad(),
+                serde_json::Value::Bool(b) if matches!(k, Kind::Text | Kind::Checkbox) => {
+                    NewValue::Bool(*b)
+                }
+                serde_json::Value::Number(n) if matches!(k, Kind::Text | Kind::Number) => {
+                    match (n.as_i64(), n.as_f64()) {
+                        (Some(i), _) => NewValue::Int(i),
+                        (None, Some(f)) if f.is_finite() => NewValue::Float(f),
+                        _ => return bad(),
+                    }
+                }
+                _ if shown.trim().is_empty() => NewValue::Null,
+                _ if k == Kind::List => NewValue::List(
+                    shown
+                        .split(',')
+                        .map(str::trim)
+                        .filter(|x| !x.is_empty())
+                        .map(String::from)
+                        .collect(),
+                ),
+                _ => match newnote::typed(k, &shown) {
+                    Some(x) => x,
+                    None => return bad(),
+                },
+            };
+            answers.retain(|e| e.key != col);
+            answers.push(Edit {
+                key: col.to_string(),
+                value,
+            });
+        }
     }
     let mut rule = resolved.new_note.clone();
     // cli.new-note-table-folder: 表のフォルダを渡したら、そのフォルダの中に作る(設定のフォルダがその中ならそのまま)。
@@ -2750,6 +2987,14 @@ fn new_note_cli(
     for w in &warnings {
         eprintln!("mdgrid: {w}");
     }
+    // routine.rule-type-writes: 書いた繰り返しの決まりの、次の3回の日。
+    for e in &answers {
+        if let (Kind::Recurrence, NewValue::Str(s)) = (kind(&e.key), &e.value) {
+            if let Some(line) = mdgrid::recurrence::next_runs_line(&e.key, s, today) {
+                eprintln!("mdgrid: {line}");
+            }
+        }
+    }
     // cli.new-note-report: 渡したフォルダにつないだ形で出す(表のフォルダを渡したときも)。
     let shown = within
         .as_deref()
@@ -2818,6 +3063,47 @@ fn base_folder(root: &Path, table: &Path) -> Option<String> {
         .map(|c| c.as_os_str().to_string_lossy().into_owned())
         .collect();
     Some(parts.join("/"))
+}
+
+/// `--apply`・`--edit-body` の `path`(`--with-path` と同じ形。起動の引数のフォルダからの相対か絶対。後ろに行の位置の
+/// 印があれば `Source::locate` の印)から行を引く。`rows` は実体のパスと印 → 行。
+fn find_note(
+    paths: &[PathBuf],
+    rows: &std::collections::HashMap<String, mdgrid::source::RowId>,
+    p: &str,
+) -> apply::Found {
+    // 全体をパスとして、と、最後の `#` の後ろを位置の印として(ノートの名前に `#` があっても全体を先に試す)。
+    let mut splits = vec![(p, "")];
+    if let Some(k) = p.rfind('#') {
+        splits.push((&p[..k], &p[k..]));
+    }
+    let mut hits: Vec<String> = Vec::new();
+    for (file, at) in splits {
+        let file = Path::new(file);
+        let mut tries = vec![file.to_path_buf()];
+        for arg in paths {
+            let dir = if is_base(arg) || is_csv(arg) {
+                arg.parent().unwrap_or(Path::new("")).to_path_buf()
+            } else {
+                arg.clone()
+            };
+            tries.push(dir.join(file));
+        }
+        hits.extend(
+            tries
+                .into_iter()
+                .filter_map(|t| t.canonicalize().ok())
+                .map(|t| t.to_string_lossy().into_owned() + at)
+                .filter(|t| rows.contains_key(t)),
+        );
+    }
+    hits.sort();
+    hits.dedup();
+    match hits.len() {
+        0 => apply::Found::Missing,
+        1 => apply::Found::Row(rows[&hits.remove(0)].clone()),
+        _ => apply::Found::Ambiguous,
+    }
 }
 
 /// `--apply`(CLI-17): CSV・JSON を読み、全部を確かめてから、差分を出す(`--yes` なら書く)。
@@ -2911,7 +3197,23 @@ fn apply_file(
                 })
             })
     };
-    let ids = match apply::header_ids(&input.headers, &cols, &src.columns()) {
+    // cli.apply-declared-columns: 表を作った人が置いた列(`.base` の `properties` と、どれかのビューの `order` の列。型か
+    // 決まりを書いた列)は、今のビューに無くても、まだどのノートに値が無くても、見出しの名前でもキーでも当てる。
+    let mut cols = cols;
+    let mut keys = src.columns();
+    if let Some((b, _, _)) = &target.base {
+        for c in b.declared_columns() {
+            if !cols.iter().any(|(id, _)| *id == c) {
+                cols.push((c.clone(), b.column_title(&c)));
+            }
+        }
+    }
+    for k in resolved.types.keys().chain(resolved.rules.keys()) {
+        if !keys.contains(k) {
+            keys.push(k.clone());
+        }
+    }
+    let ids = match apply::header_ids(&input.headers, &cols, &keys) {
         Ok(ids) => ids,
         Err(problems) => {
             for p in &problems {
@@ -2930,40 +3232,7 @@ fn apply_file(
             (file.to_string_lossy().into_owned() + &at, r)
         })
         .collect();
-    let find = |p: &str| -> apply::Found {
-        // 全体をパスとして、と、最後の `#` の後ろを位置の印として(ノートの名前に `#` があっても全体を先に試す)。
-        let mut splits = vec![(p, "")];
-        if let Some(k) = p.rfind('#') {
-            splits.push((&p[..k], &p[k..]));
-        }
-        let mut hits: Vec<String> = Vec::new();
-        for (file, at) in splits {
-            let file = Path::new(file);
-            let mut tries = vec![file.to_path_buf()];
-            for arg in paths {
-                let dir = if is_base(arg) || is_csv(arg) {
-                    arg.parent().unwrap_or(Path::new("")).to_path_buf()
-                } else {
-                    arg.clone()
-                };
-                tries.push(dir.join(file));
-            }
-            hits.extend(
-                tries
-                    .into_iter()
-                    .filter_map(|t| t.canonicalize().ok())
-                    .map(|t| t.to_string_lossy().into_owned() + at)
-                    .filter(|t| rows.contains_key(t)),
-            );
-        }
-        hits.sort();
-        hits.dedup();
-        match hits.len() {
-            0 => apply::Found::Missing,
-            1 => apply::Found::Row(rows[&hits.remove(0)].clone()),
-            _ => apply::Found::Ambiguous,
-        }
-    };
+    let find = |p: &str| find_note(paths, &rows, p);
     // 行の名前(保存の間も引けるよう、先に全部の行で作っておく)。
     let labels: std::collections::HashMap<mdgrid::source::RowId, String> = src
         .rows()
@@ -2976,6 +3245,16 @@ fn apply_file(
             .cloned()
             .unwrap_or_else(|| pick_path(paths, Path::new(&r.0)))
     };
+    // ai.then-on-write: `--apply` で直した列の `then` の値も、画面と同じに一緒にためる(`--propose` でも `--yes` でも)。
+    let follow = |col: &str| {
+        apply::follow_of(
+            src.as_ref(),
+            resolved.then.get(col),
+            today,
+            now.rem_euclid(86_400) / 60,
+            &resolved.date_format,
+        )
+    };
     let mut plan = apply::plan(
         src.as_ref(),
         &input,
@@ -2984,6 +3263,8 @@ fn apply_file(
         &shown,
         today,
         &resolved.date_format,
+        &follow,
+        &resolved.types,
     );
     let (diff, more, files) = apply::diff_text(&plan, src.as_ref(), &label);
     plan.problems.extend(more);
@@ -3016,7 +3297,13 @@ fn apply_file(
                 secs % 3600 / 60
             )
         };
-        let changes = apply::split_proposal(&mut plan, src.as_ref(), &resolved.ai_write, &root);
+        let changes = apply::split_proposal(
+            &mut plan,
+            src.as_ref(),
+            &resolved.ai_write,
+            &resolved.then,
+            &root,
+        );
         let proposed: usize = changes.iter().map(|c| c.set.len()).sum();
         let written = plan.changes.count();
         let (saved, failed) = apply::save(&mut plan, src.as_mut(), &label);
@@ -3025,6 +3312,9 @@ fn apply_file(
         }
         for f in &failed {
             eprintln!("mdgrid: {f}");
+        }
+        for h in &plan.hints {
+            eprintln!("mdgrid: {h}");
         }
         let file = if changes.is_empty() {
             String::new()
@@ -3052,6 +3342,9 @@ fn apply_file(
     }
     for f in &failed {
         eprintln!("mdgrid: {f}");
+    }
+    for h in &plan.hints {
+        eprintln!("mdgrid: {h}");
     }
     if failed.is_empty() {
         ExitCode::SUCCESS
@@ -3162,6 +3455,38 @@ struct Restore(Screen);
 impl Drop for Restore {
     fn drop(&mut self) {
         restore(self.0);
+    }
+}
+
+/// workspace.switch-screen: 表を移っても続ける画面。始めに1回だけ raw と代替画面にし、終わり(Drop)で戻す。
+/// `run` と違い、表ごとの `event_loop` のあいだで端末を戻さない。
+struct Session {
+    restore: Restore,
+}
+
+impl Session {
+    fn start(screen: Screen) -> io::Result<Session> {
+        let hook = std::panic::take_hook();
+        std::panic::set_hook(Box::new(move |info| {
+            restore(screen);
+            hook(info);
+        }));
+        terminal::enable_raw_mode()?;
+        // ここから先は、`?` で抜けても Drop で端末を戻す。
+        let restore_guard = Restore(screen);
+        enter(screen)?;
+        Ok(Session {
+            restore: restore_guard,
+        })
+    }
+
+    fn run(&mut self, app: &mut App, editor: &str, tick: &mut dyn FnMut(&App)) -> io::Result<()> {
+        let screen = self.restore.0;
+        // NV-23: `run` と同じ。答えはプロセスで1回だけ問い合わせて覚える。
+        if app.prof.probe.is_some() && ui::bands::wants_term_bg(app) {
+            app.term_bg = ui::termbg::color_once(std::time::Duration::from_millis(200));
+        }
+        event_loop(app, editor, screen, tick)
     }
 }
 

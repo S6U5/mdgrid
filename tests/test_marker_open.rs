@@ -158,7 +158,7 @@ fn test_cli_1_marker_open_no_args_in_root() {
 
 #[test]
 fn test_cli_1_marker_open_dot() {
-    // [stest -> req~cli.launch-marker-open~3, req~cli.launch-marker-headless~1, req~cli.launch-raw~2] 根で `mdgrid .` → tasks.base の表。
+    // [stest -> req~cli.launch-marker-open~3, req~cli.launch-marker-headless~2, req~cli.launch-raw~2] 根で `mdgrid .` → tasks.base の表。
     let h = home("mo-dot");
     let root = h.path().join("led");
     ledger(&root);
@@ -192,7 +192,7 @@ fn test_cli_1_marker_open_root_path_from_elsewhere() {
 
 #[test]
 fn test_cli_1_marker_open_print_first_view_rows() {
-    // [stest -> req~cli.launch-marker-open~3, req~cli.launch-marker-headless~1] 根で `mdgrid --print` → tasks.base の最初のビュー(「全部」)の行。案内の行は無い。
+    // [stest -> req~cli.launch-marker-open~3, req~cli.launch-marker-headless~2] 根で `mdgrid --print` → tasks.base の最初のビュー(「全部」)の行。案内の行は無い。
     let h = home("mo-print");
     let root = h.path().join("led");
     ledger(&root);

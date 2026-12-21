@@ -312,3 +312,182 @@ fn test_skill_tells_propose_instead_of_yes() {
         "{rel} に --yes は人が頼んだときだけとある文が無い"
     );
 }
+
+// ---- CLI から AI に使い方を伝える(ai.agent-guide・ai.no-terminal-hint・ai.help-lists-ai) ----
+
+/// 空の設定のフォルダと、ノートが1つあるフォルダ `notes` を持つ一時フォルダ。
+fn guide_home(tag: &str) -> PathBuf {
+    let root = std::env::temp_dir().join(format!("mdgrid-guide-{tag}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&root);
+    std::fs::create_dir_all(root.join("config/mdgrid")).unwrap();
+    std::fs::create_dir_all(root.join("notes")).unwrap();
+    std::fs::write(root.join("notes/a.md"), "---\nstatus: todo\n---\n").unwrap();
+    root
+}
+
+/// 本物の実行ファイルを、端末でない標準の入出力で走らせる(言語は `LANG` か、設定の `language`)。
+fn run_plain(root: &Path, lang: &str, args: &[&str]) -> std::process::Output {
+    std::process::Command::new(env!("CARGO_BIN_EXE_mdgrid"))
+        .args(args)
+        .current_dir(root)
+        .env("LANG", lang)
+        .env_remove("LC_ALL")
+        .env_remove("LC_MESSAGES")
+        .env_remove("MDGRID_CONFIG")
+        .env("XDG_CONFIG_HOME", root.join("config"))
+        .env("XDG_STATE_HOME", root.join("state"))
+        .stdin(std::process::Stdio::null())
+        .output()
+        .unwrap()
+}
+
+// [stest -> req~ai.agent-guide~1]
+#[test]
+fn test_ai_agent_guide_prints_the_skill_body() {
+    let root = guide_home("print");
+    let out = run_plain(&root, "en_US.UTF-8", &["--agent-guide"]);
+    assert_eq!(out.status.code(), Some(0));
+    assert!(
+        out.stderr.is_empty(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    // 期待: SKILL.md から頭のフロントマター(`---` から `---` まで)を除いた本文。
+    let skill = std::fs::read_to_string(repo().join("plugins/mdgrid/skills/mdgrid/SKILL.md"))
+        .unwrap()
+        .replace("\r\n", "\n");
+    let mut parts = skill.splitn(3, "---\n");
+    assert_eq!(
+        parts.next(),
+        Some(""),
+        "SKILL.md がフロントマターで始まらない"
+    );
+    let front = parts.next().unwrap();
+    assert!(front.contains("name: mdgrid"), "{front}");
+    let body = parts.next().unwrap().trim_start_matches('\n');
+    assert!(body.starts_with("# mdgrid"), "本文が見出しで始まらない");
+    let got = String::from_utf8(out.stdout).unwrap().replace("\r\n", "\n");
+    let note = got
+        .strip_prefix(body.trim_end())
+        .unwrap_or_else(|| panic!("手引きが SKILL.md の本文で始まらない:\n{got}"));
+    // 本文のあとに、プラグインの案内。
+    for want in [
+        "S6U5/mdgrid",
+        "/plugin marketplace add S6U5/mdgrid\n",
+        "/plugin install mdgrid@mdgrid\n",
+        "do not install it without asking",
+    ] {
+        assert!(note.contains(want), "案内に {want:?} が無い:\n{note}");
+    }
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+// [stest -> req~ai.no-terminal-hint~1]
+#[test]
+fn test_ai_no_terminal_reason_points_to_help_and_agent_guide() {
+    let root = guide_home("tty");
+    for lang in ["ja_JP.UTF-8", "en_US.UTF-8"] {
+        let out = run_plain(&root, lang, &["notes"]);
+        let err = String::from_utf8_lossy(&out.stderr).into_owned();
+        assert_eq!(out.status.code(), Some(2), "{lang}: {err}");
+        assert!(out.stdout.is_empty(), "{lang}: 標準出力が空でない");
+        assert_eq!(err.trim_end().lines().count(), 1, "{lang}: {err}");
+        assert!(err.contains("mdgrid --help"), "{lang}: {err}");
+        assert!(err.contains("mdgrid --agent-guide"), "{lang}: {err}");
+    }
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+// [stest -> req~ai.help-lists-ai~1]
+#[test]
+fn test_ai_help_lists_mcp_propose_and_agent_guide_in_every_language() {
+    let root = guide_home("help");
+    let langs = [
+        "en", "ja", "zh-CN", "zh-TW", "ko", "es", "fr", "de", "pt-BR",
+    ];
+    let mut seen = std::collections::BTreeSet::new();
+    for lang in langs {
+        std::fs::write(
+            root.join("config/mdgrid/config.toml"),
+            format!("language = \"{lang}\"\n"),
+        )
+        .unwrap();
+        let out = run_plain(&root, "en_US.UTF-8", &["--help"]);
+        assert_eq!(out.status.code(), Some(0), "{lang}");
+        let help = String::from_utf8_lossy(&out.stdout).into_owned();
+        for flag in ["--mcp", "--propose", "--agent-guide"] {
+            assert!(
+                help.lines().any(|l| l.trim_start().starts_with(flag)),
+                "{lang}: --help に {flag} の説明の行が無い\n{help}"
+            );
+        }
+        // 旗の説明の一覧より前に、手引きを勧める文の行(書式の行でも旗の説明の行でもない)。
+        let first_option = help
+            .lines()
+            .position(|l| l.trim_start().starts_with("--view"))
+            .unwrap_or_else(|| panic!("{lang}: --view の説明の行が無い"));
+        assert!(
+            help.lines().take(first_option).any(|l| {
+                let t = l.trim_start();
+                t.contains("`mdgrid --agent-guide`")
+                    && !t.starts_with("mdgrid")
+                    && !t.starts_with("--")
+            }),
+            "{lang}: 旗の説明の前に、手引きを勧める行が無い\n{help}"
+        );
+        seen.insert(help);
+    }
+    // 設定の language がどれも効いていること(9つの言語で --help の文が違う)。
+    assert_eq!(seen.len(), langs.len());
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+// [stest -> req~ai.skill-create~1]
+#[test]
+fn test_skill_tells_how_to_create_a_note_and_its_description_covers_adding() {
+    let rel = "plugins/mdgrid/skills/mdgrid/SKILL.md";
+    let md = std::fs::read_to_string(repo().join(rel))
+        .unwrap()
+        .replace("\r\n", "\n");
+    let mut parts = md.splitn(3, "---\n");
+    parts.next();
+    let front = parts.next().unwrap();
+    let body = parts.next().unwrap();
+    assert!(
+        body.contains("--new-note") && body.contains("--set"),
+        "{rel}"
+    );
+    assert!(body.contains("--print-config --resolved"), "{rel}");
+    let description = front
+        .lines()
+        .find_map(|l| l.strip_prefix("description: "))
+        .unwrap_or_else(|| panic!("{rel} に description が無い"));
+    for want in ["mdgrid", "add", "update", "タスクを追加して"] {
+        assert!(
+            description.contains(want),
+            "description に {want:?} が無い: {description}"
+        );
+    }
+}
+
+// [utest -> req~routine.rule-type-describe~1]
+#[test]
+fn test_ai_agent_guide_lists_repeat_rule_forms() {
+    // `--agent-guide` に、決まりの書き方の一覧(英語と日本語)と、CLI と MCP のそれぞれで決まりの列を書く例が出る。
+    let root = guide_home("rules");
+    let out = run_plain(&root, "en_US.UTF-8", &["--agent-guide"]);
+    assert_eq!(out.status.code(), Some(0));
+    let got = String::from_utf8(out.stdout).unwrap();
+    for want in [
+        "## Repeat rules",
+        "every 3m",
+        "3ヶ月ごと",
+        "monthly 2nd tue",
+        "毎月 第2火曜",
+        "--new-note \"Team meeting\" --set repeat=",
+        "`create` with",
+        "`update` with",
+    ] {
+        assert!(got.contains(want), "{want}");
+    }
+}

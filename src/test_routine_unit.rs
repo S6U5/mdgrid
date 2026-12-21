@@ -251,6 +251,62 @@ fn test_routine_every_without_start_is_reported() {
     assert!(l.runs().is_empty());
 }
 
+#[test]
+fn test_routine_more_forms_unreadable_is_reported_and_others_run() {
+    // [utest -> req~routine.rule-more-forms-unreadable~1] `monthly 6th tue` の「会議」は「会議」と値を含む1行を出し、
+    // `daily` の「日記」の回は作る。起点の無い `every 2w` の「当番」も1行出す。
+    let l = Ledger::new("more-unreadable");
+    let t = loaded(
+        &l,
+        spec(),
+        vec![
+            routine(&l, "会議", "monthly 6th tue"),
+            routine(&l, "当番", "every 2w"),
+            routine(&l, "日記", "daily"),
+        ],
+    );
+    let r = run_at(&l, &t, TODAY);
+    assert_eq!(r.failures.len(), 2, "{:?}", r.failures);
+    assert!(
+        r.failures[0].contains("会議") && r.failures[0].contains("monthly 6th tue"),
+        "{:?}",
+        r.failures
+    );
+    assert!(
+        r.failures[1].contains("当番") && r.failures[1].contains("every 2w"),
+        "{:?}",
+        r.failures
+    );
+    assert_eq!(l.runs(), ["日記 2026-11-24.md"]);
+}
+
+// ---- routine.rule-end ----
+
+#[test]
+fn test_routine_end_stops_the_runs_after_it() {
+    // [utest -> req~routine.rule-end~1] `start: 2026-10-01`・`end: 2026-11-15`・`weekly mon` の回の日は 2026-11-09
+    // (終わりの後の 11-16・11-23 の回は無い)。
+    let l = Ledger::new("end");
+    let r = Routine {
+        start: Some("2026-10-01".into()),
+        end: Some("2026-11-15".into()),
+        ..routine(&l, "通院", "weekly mon")
+    };
+    let t = loaded(&l, spec(), vec![r]);
+    let rep = run_at(&l, &t, TODAY);
+    assert!(rep.failures.is_empty(), "{:?}", rep.failures);
+    assert_eq!(l.runs(), ["通院 2026-11-09.md"]);
+    // 観点: 終わりの日より前の今日は、今日までで数える。
+    let l = Ledger::new("end-later");
+    let r = Routine {
+        end: Some("2026-12-31".into()),
+        ..routine(&l, "通院", "weekly mon")
+    };
+    let t = loaded(&l, spec(), vec![r]);
+    run_at(&l, &t, TODAY);
+    assert_eq!(l.runs(), ["通院 2026-11-23.md"]);
+}
+
 // ---- routine.run-note ----
 
 /// `runs = { folder = "Runs", rule = "recurrence", set = { status = "todo" }, copy = ["actor"] }` と、

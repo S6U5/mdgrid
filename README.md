@@ -54,8 +54,8 @@ That builds from source and takes a few minutes. With [cargo-binstall](https://g
 Nix. Run it without installing, or add it to your profile:
 
 ```sh
-nix run github:S6U5/mdgrid/v0.10.0 -- ~/notes/Tasks
-nix profile install github:S6U5/mdgrid/v0.10.0
+nix run github:S6U5/mdgrid/v0.11.0 -- ~/notes/Tasks
+nix profile install github:S6U5/mdgrid/v0.11.0
 ```
 
 The tag pins a release. Without it (`github:S6U5/mdgrid`) you get the development version on the main branch.
@@ -221,7 +221,17 @@ mdgrid ~/notes/Tasks --pick path | tr '\n' '\0' | xargs -0 -o vi
 
 ## Use with AI agents
 
-mdgrid ships a skill that teaches Claude Code and Codex to use these commands: ask "list my tasks that are todo or doing as a Markdown table" and the agent builds the `--print --filter` command and writes the file for you, which you can then hand to any chat assistant. For bulk edits it shows you the `--apply` diff and writes only after you say yes.
+Ask an AI agent to "move my overdue tasks to next week" and, left alone, it opens the notes one by one and rewrites them. With mdgrid it runs one filtered query, changes the rows, and mdgrid writes only the changed lines.
+
+- One command reads a whole table: `mdgrid Tasks --print --format json --with-path --filter 'due < today() && status != "done"'`.
+- New notes follow the table: `--new-note` puts the note in the table's folder with its name head, first values and body template.
+- The table's rules apply to the AI too: a date of the wrong shape is refused, `--check` lists values outside the allowed ones, and setting `status` to done fills in the done date as it does on the screen.
+- A note you changed after the AI read it is refused, not overwritten.
+- You decide how much to hand over: list columns under `[ai] write` and changes to any other column wait as proposals that you review as a diff in mdgrid.
+
+It also sits well next to an agent that edits the files itself. Split the terminal: the agent works in one pane and the table stays open in the other. mdgrid re-reads notes that change on disk, so a row changes within a second or so of the agent's edit, and you check it or fix it right there.
+
+mdgrid ships a skill that teaches Claude Code and Codex these commands, and the same plugin connects an MCP server (`mdgrid --mcp`: list tables, read their rules, query, count, check, update, create) for chat tools without a shell.
 
 ```text
 /plugin marketplace add S6U5/mdgrid
@@ -229,6 +239,8 @@ mdgrid ships a skill that teaches Claude Code and Codex to use these commands: a
 ```
 
 In Codex, add this repository as a plugin marketplace and install `mdgrid`. The skill itself is [plugins/mdgrid/skills/mdgrid/SKILL.md](plugins/mdgrid/skills/mdgrid/SKILL.md); the mdgrid binary must be installed separately.
+
+Without the plugin, `mdgrid --agent-guide` prints the same guide: tell any agent with a shell to "read `mdgrid --agent-guide` and use it", or put that line in your AGENTS.md.
 
 ## For Obsidian users
 

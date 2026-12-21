@@ -1,8 +1,6 @@
 ---
-recurrence: every Friday
+recurrence: weekly fri
 actor: human
-next_due: {date+3}
-last_done: {date-4}
 tags: [review]
 ---
 # Weekly review

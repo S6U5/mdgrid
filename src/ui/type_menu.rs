@@ -23,7 +23,7 @@ pub(crate) struct TypeMenu {
     pub sel: usize,
 }
 
-/// 窓の項目の数(自動と6つの型)。
+/// 窓の項目の数(自動と7つの型)。
 const ITEMS: usize = 1 + Kind::ALL.len();
 
 /// 型の名前の文言。
@@ -35,6 +35,7 @@ pub(crate) fn kind_label(k: Kind) -> &'static str {
         Kind::Date => Msg::TypeDate.text(),
         Kind::DateTime => Msg::TypeDateTime.text(),
         Kind::List => Msg::TypeList.text(),
+        Kind::Recurrence => Msg::TypeRecurrence.text(),
     }
 }
 

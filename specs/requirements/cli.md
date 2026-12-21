@@ -55,13 +55,17 @@ mdgrid の起動のしかたと設定ファイル。設定が無くても既定�
   - When: `memo/` を開く
   - Then: memo の既定の表(印の `open` は上へたどらない。表のノートのフォルダを開いたときは cli.launch-table-folder)。
 
-#### 画面を出さない起動(`--print`・`--check`・`--print-config --resolved`)でも、印の `open` を同じに使うべき
-`req~cli.launch-marker-headless~1` P1
-- Rationale: 画面と書き出しで開く表が食い違わないため
+#### 画面を出さない起動(`--print`・`--check`・`--print-config --resolved`・`--apply`)でも、印の `open` を同じに使うべき
+`req~cli.launch-marker-headless~2` P1
+- Rationale: 画面と書き出しで開く表が食い違わないため。版 2(2026-12-18)で `--apply` を足した: `--print` は印の表で書き出すのに `--apply` は印を使わず、書き出した見出しの表示名(「Status」など)を「そんな列は無い」と断っていた。組み込みのタスクのスターターの台帳で、書き出して直して戻す道(と MCP の `query` → `update`)が通らなかった
 - Acceptance:
   - Given:
   - When: 根に `tasks.base` と AGENTS.md があり、`open = "台帳"`(`path = "tasks.base"`)の印のあるフォルダで `mdgrid --print`
   - Then: tasks.base の最初のビューの行。
+- Acceptance:
+  - Given: `open = "T"` と、表 T の列 status に表示名「状態」(`[table.base.properties] "note.status" = { displayName = "状態" }`)を書いた印のあるフォルダの、`status: todo` のノート
+  - When: そのフォルダで `--print --with-path` を書き出し(見出しは「状態」)、todo を done に直して、同じフォルダで `--apply <そのファイル> --yes`
+  - Then: 終了コード 0 で、ノートの status が done になる。
 
 #### フォルダを2つ以上渡したときと、`.md` のファイルを渡したとき(cli.open-md。そのノートの行を選ぶため)は、印の `open` を使わないべき
 `req~cli.launch-marker-skip~2` P1
@@ -724,6 +728,31 @@ mdgrid の起動のしかたと設定ファイル。設定が無くても既定�
   - When:
   - Then: ノートのファイルのバイトは変わらない。
 
+#### `--check --template` は、`--check` の問題に加えて、各ノートの本文が表の本文の雛形(`[new_note] body`)の見出しを持ち、雛形と同じ順に並べているかを確かめ、無い見出しと順の違う見出しを、列の名前 `_body` の問題の行(`<パス>[:<行>]: _body: <理由>`)にして出すべき
+`req~cli.check-template~1` P1
+- Rationale: 雛形で作ったノートも、人や AI が直すうちに節が消えたり順が入れ替わったりして、表の見方(どこに何を書くか)が崩れる。どのノートが雛形から外れたかを一度に見つけられるようにする(2026-12-21 に人が「テンプレートに基づいているかなども判定できるといい」と言った)。比べるのは見出し(`#` で始まる行。コードの囲みの中は除く)の文字と深さと順だけにし、節の中身(空の節も)と、見出しのあとに足した見出しは問わない(中身は人が書く所なので。空の節を知らせないことは、2026-12-21 に人が「空でもいい」と決めた)。雛形の変数(`{{…}}`・`<%…%>`)を含む見出しは、ノートごとに文字が変わるので比べない
+- Acceptance:
+  - Given: `[new_note] body = "tpl.md"`(`## やること\n## メモ\n`)の表に、本文 `## やること\n- 牛乳\n## メモ\n## 追記\n` のノート a と、本文 `## やること\n` のノート b と、本文 `## メモ\n## やること\n` のノート c
+  - When: `mdgrid <表> --check --template`
+  - Then: a の行は無い。b は `b.md: _body:` で始まり「## メモ」を含む行(行の番号なし)。c は `c.md:<「## メモ」の行>: _body:` で始まり「## メモ」を含む行(「## やること」のあとに並んでいない)。終了コード 1。
+- Acceptance:
+  - Given: 雛形 `## {{date}}\n## メモ\n` と、本文 `## メモ\n` のノート、本文の中のコードの囲みにだけ `## メモ` があるノート
+  - When: `--check --template`
+  - Then: 1つ目のノートの行は無く、2つ目のノートには「## メモ」の行がある。
+- Acceptance:
+  - Given: `[new_note] body` が雛形のフォルダ(`a.md` と `b.md`)の表
+  - When: どちらかの雛形の見出しに沿ったノートと、どちらにも沿わないノートで `--check --template`
+  - Then: 沿ったノートの行は無く、沿わないノートには、問題の少ないほうの雛形の名前を含む行がある。
+- Acceptance:
+  - Given: `[new_note] body` の無い表
+  - When: `--check --template`
+  - Then: 理由1行と終了コード 2(cli.check-fail)。
+- Acceptance:
+  - Given: 同じ表で、本文が雛形に沿わないノート
+  - When: `--template` の無い `--check`
+  - Then: `_body` の行は無い。
+- Needs: utest, stest
+
 #### リポは、AI エージェントがフォルダの印 `.mdgrid/workspace.toml` で開く表・ビュー・列の型・選ぶ列の値・ノートの欄の出し方を決めるための手引きのスキル(`SKILL.md`。名前 `mdgrid-views`)を、cli.agent-skill と同じプラグインに置くべき
 `req~cli.views-skill-plugin~1` P1
 - Acceptance:
@@ -1014,14 +1043,35 @@ mdgrid の起動のしかたと設定ファイル。設定が無くても既定�
   - When: views.toml の mdgrid のビューを `--view` で選んで `--filter 'status != "done"'`
   - Then: 理由1行と終了コード 2。
 
-#### `mdgrid [<.base | フォルダ> …] --apply <ファイル>`(`-` で標準入力)は、`--print --with-path` の形の CSV か JSON(`path` の列とノートのキーの列。見出しは列の id か表示名)を読み、各行の `path` のノートの、値が今と違うセルだけを変えるべき
-`req~cli.apply-changed-cells~2` P0
+#### `--apply` は、表を作った人が置いた列(`.base` の `properties` か、どれかのビューの `order` の列。型か決まりを書いた列)を、今のビューに無くても、まだどのノートに値が無くても、見出しの名前でもキーでも受けるべき
+`req~cli.apply-declared-columns~1` P1
+- Rationale: 見出しの名前がビューの列にもノートのキーにも無いと、`--apply` は綴りの誤りとして止める(打ち間違いのキーを足さないため)。けれど、新しい台帳では「タグ」「済んだ日」の列に、まだどのノートも値を持たない。そこへ AI や表計算から最初の値を入れようとすると止まった(2026-12-19 の見直しで、MCP の `update` で起きた)。表を作った人が置いた列は綴りの誤りではないので受ける。置いていない名前は今までどおり止める
+- Acceptance:
+  - Given: `[table.types] tags = "list"` の表で、どのノートにも `tags` が無い
+  - When: `tags` に値を入れた JSON を `--apply --yes` で渡す
+  - Then: 終了コード 0 で、そのノートに tags が入る。
+- Acceptance:
+  - Given: `.base` の `properties` に `"note.done_at" = { displayName = "Done" }` があり、開いたビューの `order` に done_at が無く、どのノートにも `done_at` が無い表
+  - When: 見出しの名前 `Done` に日付を入れた JSON を `--apply --yes` で渡す
+  - Then: そのノートに `done_at` が入る(キー `Done` はできない)。
+- Acceptance:
+  - Given: 同じ表
+  - When: 表に置いていない名前 `nosuch` に値を入れた JSON を `--apply --yes` で渡す
+  - Then: 終了コード 0 でなく、何も書かない。
+- Needs: stest
+
+#### `mdgrid [<.base | フォルダ> …] --apply <ファイル>`(`-` で標準入力)は、`--print --with-path` の形の CSV か JSON(`path` の列とノートのキーの列。見出しは列の id か表示名)を読み、各行の `path` のノートの、値が今と違うセルだけを変えるべき(直した列の `then` が一緒に入れる値は、同じ行に足す。ai.then-on-write)
+`req~cli.apply-changed-cells~3` P0
 - Rationale: 表計算の道具で直して戻すときや、AI やスクリプトがまとめて直すときに、触っていないセルを書き換えないため
-- Disposition: 踏襲(なぜを足しただけ。題と受け入れ基準と振る舞いは前の版のまま)
+- Disposition: 変更(版 3 で、直した列の then が一緒に入れる値も同じ行に足すようにした。2026-12-19 に人が決めた)
 - Acceptance:
   - Given:
   - When: `--print --with-path --format json` の1行の status だけを done に直して `--apply --yes`
   - Then: そのノートの status のセルだけが変わり、ほかの行のノートのファイルは変わらない。
+- Acceptance:
+  - Given: 今日が 2026-12-19、印に `[rules.status.then] done = { done_at = "{date}" }` のある台帳の、`status: todo` のノート
+  - When: 書き出した CSV の status だけを done に直して `--apply --yes`
+  - Then: そのノートの status は done、done_at は 2026-12-19 になる(ai.then-on-write)。
 
 #### `--apply` は、既定では書かずに差分(write-back.pending-and-diff と同じ形)を標準出力に出すべき
 `req~cli.apply-dry-run~1` P0

@@ -27,6 +27,8 @@ mod test_apply_review;
 mod test_base;
 #[path = "test_bases_docs.rs"]
 mod test_bases_docs;
+#[path = "test_body_edit.rs"]
+mod test_body_edit;
 #[path = "test_catalog.rs"]
 mod test_catalog;
 #[path = "test_catalog_colors.rs"]
@@ -191,6 +193,8 @@ mod test_pages_check;
 mod test_pages_images;
 #[path = "test_paste_e2e.rs"]
 mod test_paste_e2e;
+#[path = "test_perf_e2e.rs"]
+mod test_perf_e2e;
 #[path = "test_pick.rs"]
 mod test_pick;
 #[path = "test_places_e2e.rs"]
@@ -213,6 +217,10 @@ mod test_propose;
 mod test_readonly_permission;
 #[path = "test_recent_e2e.rs"]
 mod test_recent_e2e;
+#[path = "test_recurrence_type.rs"]
+mod test_recurrence_type;
+#[path = "test_recurrence_type_e2e.rs"]
+mod test_recurrence_type_e2e;
 #[path = "test_relations_e2e.rs"]
 mod test_relations_e2e;
 #[path = "test_relmap_names_e2e.rs"]
@@ -231,6 +239,8 @@ mod test_routine_e2e;
 mod test_row_lines_config;
 #[path = "test_row_lines_views.rs"]
 mod test_row_lines_views;
+#[path = "test_rule_builder_e2e.rs"]
+mod test_rule_builder_e2e;
 #[path = "test_rules_config.rs"]
 mod test_rules_config;
 #[path = "test_safety_docs.rs"]
@@ -259,6 +269,8 @@ mod test_starter_e2e;
 mod test_starter_examples;
 #[path = "test_starter_layer.rs"]
 mod test_starter_layer;
+#[path = "test_starter_tasks_ai.rs"]
+mod test_starter_tasks_ai;
 #[path = "test_switch_e2e.rs"]
 mod test_switch_e2e;
 #[path = "test_table_flag.rs"]

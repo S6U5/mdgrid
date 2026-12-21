@@ -939,7 +939,7 @@ fn views_with_due(root: &Path) -> Vec<String> {
 #[test]
 fn test_st_2_tasks_starters_show_start_right_before_due() {
     // [stest -> req~starter.tasks-start-column~1] tasks と tasks-ai の期限を出すタブは、どれも期限のすぐ前に開始日の列を出す。
-    for (starter, tabs) in [("tasks", 4), ("tasks-ai", 3)] {
+    for (starter, tabs) in [("tasks", 4), ("tasks-ai", 5)] {
         for (lang, start, due) in [
             ("ja_JP.UTF-8", "開始", "期限"),
             ("en_US.UTF-8", "Start", "Due"),

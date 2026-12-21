@@ -54,8 +54,8 @@ cargo install mdgrid --locked
 Nix で。 入れずにその場で動かすか、プロファイルに入れます。
 
 ```sh
-nix run github:S6U5/mdgrid/v0.10.0 -- ~/notes/Tasks
-nix profile install github:S6U5/mdgrid/v0.10.0
+nix run github:S6U5/mdgrid/v0.11.0 -- ~/notes/Tasks
+nix profile install github:S6U5/mdgrid/v0.11.0
 ```
 
 タグを付けると、リリースした版が入ります。付けない `github:S6U5/mdgrid` は、main ブランチの開発中の版です。
@@ -221,7 +221,17 @@ mdgrid ~/notes/Tasks --pick path | tr '\n' '\0' | xargs -0 -o vi
 
 ## AI エージェントと使う
 
-mdgrid には、Claude Code と Codex にこれらのコマンドの使い方を教えるスキルがあります。「status が todo か doing のタスクを Markdown の表にして」と頼むと、エージェントが `--print --filter` のコマンドを組み立ててファイルに出します。そのファイルは、どのチャットの AI にも渡せます。まとめて書き換えるときは `--apply` の差分を見せ、あなたが良いと言ってから書きます。
+AI に「期限の過ぎたタスクを来週に回して」と頼むと、何も無ければ、ノートを1枚ずつ開いて書き直します。mdgrid があれば、絞り込みつきで1回読み、行を直し、mdgrid が直した行だけを書きます。
+
+- コマンド1つで表の全部を読めます: `mdgrid Tasks --print --format json --with-path --filter 'due < today() && status != "done"'`
+- 新しいノートは表の決まりどおりにできます。`--new-note` が、表の置き場に、名前の頭・最初の値・本文の雛形を入れて作ります。
+- 表の決まりは AI にも効きます。型に合わない日付は書かずに止まり、候補の外の値は `--check` が並べ、`status` を done にすれば、画面と同じに完了日が入ります。
+- AI が読んだあとに人が直したノートは、上書きせずに止まります。
+- どこまで任せるかは決められます。`[ai] write` に列を書くと、ほかの列の直しは案として残り、mdgrid の画面で差分を見て入れます。
+
+ファイルを直に書き換える AI の隣に置くのにも向いています。端末を2つに割り、片方で AI が作業し、もう片方で表を開いたままにします。mdgrid はディスクで変わったノートを読み直すので、AI が直した行は1秒ほどで表に出ます。その場で見て、違っていれば直せます。
+
+同梱のスキルが、Claude Code と Codex にこのコマンドの使い方を教えます。同じプラグインが MCP の口(`mdgrid --mcp`。表の一覧・表の決まり・読む・数える・点検・直す・作る)もつなぐので、シェルを持たないチャットの道具からも使えます。
 
 ```text
 /plugin marketplace add S6U5/mdgrid
@@ -229,6 +239,8 @@ mdgrid には、Claude Code と Codex にこれらのコマンドの使い方を
 ```
 
 Codex では、このリポをプラグインのマーケットプレイスに足して `mdgrid` を入れます。スキルの本体は [plugins/mdgrid/skills/mdgrid/SKILL.md](plugins/mdgrid/skills/mdgrid/SKILL.md) です。mdgrid 本体は別に入れてください。
+
+プラグインを入れなくても、`mdgrid --agent-guide` が同じ手引きを出します。シェルを使える AI に「`mdgrid --agent-guide` を読んで使って」と頼むか、その1行を AGENTS.md に書いておきます。
 
 ## Obsidian を使っている人へ
 

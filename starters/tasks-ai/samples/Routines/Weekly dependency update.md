@@ -1,8 +1,6 @@
 ---
-recurrence: every Monday
+recurrence: weekly mon
 actor: ai
-next_due: {date+7}
-last_done: {date-7}
 tags: [maintenance]
 ---
 # Weekly dependency update

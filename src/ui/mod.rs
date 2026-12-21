@@ -3,6 +3,7 @@
 
 pub mod app;
 pub mod bands;
+pub mod builder;
 pub mod calendar;
 mod cands;
 pub mod cell;
@@ -40,6 +41,7 @@ pub mod help;
 pub mod hyperlink;
 pub mod input;
 pub mod kanban;
+pub mod keep;
 pub(crate) mod key_ledger;
 pub(crate) mod key_notice;
 pub mod keymap;
@@ -62,6 +64,7 @@ pub mod relations;
 pub mod relmap;
 pub mod review;
 pub(crate) mod rows;
+mod rule_rewrite;
 pub mod screen_menu;
 pub(crate) mod screens;
 pub(crate) mod sessions;
@@ -450,6 +453,8 @@ mod test_read_only_reason;
 #[cfg(test)]
 mod test_recent;
 #[cfg(test)]
+mod test_recurrence_type;
+#[cfg(test)]
 mod test_regex_replace;
 #[cfg(test)]
 mod test_relations;
@@ -485,6 +490,8 @@ mod test_rich_cells_more;
 mod test_row_lines;
 #[cfg(test)]
 mod test_row_lines_more;
+#[cfg(test)]
+mod test_rule_builder;
 #[cfg(test)]
 mod test_screen_tabs_fixed;
 #[cfg(test)]
@@ -587,6 +594,8 @@ mod test_help_run;
 mod test_hwheel;
 #[cfg(test)]
 mod test_input;
+#[cfg(test)]
+mod test_keep;
 #[cfg(test)]
 mod test_keys_doc;
 #[cfg(test)]
