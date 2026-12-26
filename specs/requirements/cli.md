@@ -721,6 +721,23 @@ mdgrid の起動のしかたと設定ファイル。設定が無くても既定�
   - When: `mdgrid notes --check`
   - Then: 問題の行の先頭が、`--pick path` と同じ `notes/a.md` の形。
 
+#### `--check` は、確かめる行のうち、フロントマターを読めずに値を1つも見せられないノート(YAML として読めない・閉じの区切りが無い・同じキーが2回以上ある・改行コードが混ざる・UTF-8 のテキストでない)を、列の名前 `_frontmatter` の問題の行(`<パス>: _frontmatter: <画面が読むだけの理由として見せる文>`)にして出すべき
+`req~cli.check-unreadable~1` P1
+- Rationale: 人や AI が書き損じて読めなくなったノートは、表では値の無い行になり、必須の列の決まりが無い表では `--check` も問題 0・終了コード 0 で終わる。CI と pre-commit で止める所なのに、いちばん壊れたノートだけが黙って通っていた(2026-12-26 に見つけた)
+- Acceptance:
+  - Given: 決まりの無い表に、`status: [todo` と書いて角括弧を閉じていないノート a.md と、読めるノート b.md
+  - When: `mdgrid notes --check`
+  - Then: 出力は `notes/a.md: _frontmatter: ` で始まり、読めない行の番号と YAML の誤りの文が続く1行だけで、標準エラーに「問題 1」、終了コード 1。
+- Acceptance:
+  - Given: 閉じの区切りの無いノートと、同じキー `status` が2回あるノート
+  - When: `mdgrid notes --check`
+  - Then: それぞれに `_frontmatter` の行が1つずつ出る。
+- Acceptance:
+  - Given: フロントマターの無いノートと、空のフロントマターのノートと、値を見せられる読むだけのノート(BOM で始まる・フロー形の `{status: todo}`)
+  - When: `mdgrid notes --check`
+  - Then: 出力なし、終了コード 0。
+- Needs: stest
+
 #### `--check` は、ノートを書き換えないべき
 `req~cli.check-no-write~1` P1
 - Acceptance:
@@ -1432,6 +1449,11 @@ mdgrid の起動のしかたと設定ファイル。設定が無くても既定�
 `tbd~cli.table-completion`
 - Decider: 人
 - Provisional: 出さない(補完の定義は引数の定義から前もって作る文(cli.completions-man-from-args)で、台帳ごとに変わる表の名前を出すには、補完のたびに mdgrid を呼ぶ形に作り直す必要があるため。名前を間違えたときは、理由の1行に表の名前が並ぶ(cli.table-unknown))
+
+### `--check` は、TOML のフロントマター(1行目が `+++`)のノートも、読めないノートとして問題にするか
+`tbd~cli.check-toml-notes`
+- Decider: 人
+- Provisional: しない(書き損じではなく、Hugo・Zola の決まった形なので。問題にすると、そうしたノートの混ざるフォルダの `--check` がいつも終了コード 1 になる)
 
 ### `--check` で `--view` が無いとき、いつも隠す条件(condition.hide-everywhere)を当てるか
 `tbd~cli.check-hidden-rows`

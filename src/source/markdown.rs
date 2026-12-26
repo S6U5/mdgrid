@@ -784,6 +784,19 @@ impl Source for Markdown {
         Cell { value, lock }
     }
 
+    /// cli.check-unreadable: BOM つきとフロー形は値を見せるので、読めないノートに数えない。
+    fn unreadable(&self, row: &RowId) -> Option<String> {
+        let note = self.note(row)?;
+        let parsed = self.parsed.get(&note.path)?;
+        match &parsed.fm {
+            Ok(_) | Err(ReadOnly::NoFrontmatter | ReadOnly::EmptyFrontmatter) => None,
+            Err(r) => parsed
+                .shown
+                .is_none()
+                .then(|| read_only_reason(r, &note.bytes)),
+        }
+    }
+
     fn stamp(&self, row: &RowId) -> Option<Stamp> {
         self.note(row).map(stamp_of)
     }

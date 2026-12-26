@@ -116,6 +116,11 @@ pub trait Source {
     fn notes(&self) -> bool {
         true
     }
+    /// cli.check-unreadable: フロントマターを読めずに値を1つも見せられない行の理由(画面の読むだけの理由と同じ文)。
+    /// 読める行は None。既定は None。
+    fn unreadable(&self, _row: &RowId) -> Option<String> {
+        None
+    }
     /// SC-17: 末尾に空の行を1つ足してすぐ書き、足した行と、書く前と後の基準を返す。行を足せない読み込み口は Err(既定)。
     fn append_row(&mut self) -> Result<(RowId, Stamp, Stamp), SaveError> {
         Err(SaveError::Edit(EditError::NotEditable(
