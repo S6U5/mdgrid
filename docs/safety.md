@@ -143,7 +143,7 @@ Frontmatter written as one JSON or flow-style map (`{"status": "todo"}` between 
 
 ### `hard_link`
 
-The note file has more than one hard link (on Unix). Saving replaces the file with a new one, which would separate this name from the other links, so mdgrid does not write it. This is found from the file system rather than from the note's content, so there is no example note: the row is marked read-only when the note is loaded, and the check is repeated when saving, including right before the file is replaced.
+The note file has more than one hard link (on Unix and Windows). Saving replaces the file with a new one, which would separate this name from the other links, so mdgrid does not write it. This is found from the file system rather than from the note's content, so there is no example note: the row is marked read-only when the note is loaded, and the check is repeated when saving, including right before the file is replaced.
 
 ## Read-only values
 

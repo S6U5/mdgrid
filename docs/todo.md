@@ -69,12 +69,12 @@ Issue(テンプレ) → triage(AI・読むだけ) → decidespec の提案を起
 ### O. OSS の公開の準備
 
 - [ ] **O-1 公開の判断の束を人に見せる** [P0/S] **人** — 「5. 人が決めること」を7件以内の束に。
-- [ ] **O-2 README を英語(主)と日本語に分ける** [P0/M] 依存 D-1・O-5 — 1行の説明・GIF・特徴(1バイトも変えない書き戻し、`.base` 互換)・Install・Quick start・文書へのリンク・Obsidian と無関係である旨・ライセンス。
+- [x] (済: README.md と README.ja.md) **O-2 README を英語(主)と日本語に分ける** [P0/M] 依存 D-1・O-5 — 1行の説明・GIF・特徴(1バイトも変えない書き戻し、`.base` 互換)・Install・Quick start・文書へのリンク・Obsidian と無関係である旨・ライセンス。
 - [x] **O-3 画面の英語化(i18n)** [P0 か P1/L] **人**(対象の利用者) — 済: specs/_history/decidespec/_changes/2026-10-03-language.md(808d998・193420d・6100b5e・6ac3336、照合 1 / 1)。設定 language(auto/en/ja、既定 auto)
   - → 人の判断(2026-10-03 の束): 英語と日本語を切り替え、公開の条件にする(LANG と設定の language。既定は LANG に従う)
   - → 文言を1か所の表に集め、`LANG` / 設定の `language` で切り替える設計の提案
   - → help・USAGE・理由・下の帯の置き換え、golden を言語ごとに(2セッション)
-- [ ] **O-4 Cargo.toml の metadata と crates.io** [P0/S] 依存 O-10 — 一部済(specs/_history/decidespec/_changes/2026-10-06-oss-community.md: readme・keywords・categories・include。残りは repository と publish、公開のあと)。元の項目: `publish`・`version 0.1.0`・`rust-version`・`repository`・`homepage`・`readme`・`keywords`・`categories`・`exclude`、`cargo publish --dry-run`。
+- [x] (済: 0.11.0 まで crates.io に公開。release.yml の crates のジョブ) **O-4 Cargo.toml の metadata と crates.io** [P0/S] 依存 O-10 — 一部済(specs/_history/decidespec/_changes/2026-10-06-oss-community.md: readme・keywords・categories・include。残りは repository と publish、公開のあと)。元の項目: `publish`・`version 0.1.0`・`rust-version`・`repository`・`homepage`・`readme`・`keywords`・`categories`・`exclude`、`cargo publish --dry-run`。
 - [ ] **O-5 入れ方** [P0/M] 依存 Q-1・O-4 **人**(tap の名前)
   - → `dist init`(GitHub Releases のバイナリ・インストーラ・binstall)
   - → Homebrew の tap。最低でも `cargo install --locked mdgrid` を P0
@@ -91,13 +91,13 @@ Issue(テンプレ) → triage(AI・読むだけ) → decidespec の提案を起
   - → 済: cliff.toml と履歴の突き合わせの試験(specs/_history/decidespec/_changes/2026-10-03-cliff.md、0495d83)。残り: release-plz・最初の CHANGELOG の生成(git-cliff が要る。Q-6 で)
 - [x] **O-8 CONTRIBUTING・CODE_OF_CONDUCT・SECURITY** — specs/_history/decidespec/_changes/2026-10-06-oss-community.md(報告先は Private vulnerability reporting、と AI が決めた)。元の項目: 仕様駆動の説明(specs/ が正本・提案から・`[XX-n]`)、ci.sh と check.py、Issue の流れ、Contributor Covenant 2.1、Private vulnerability reporting。
 - [x] **O-9 スクリーンショットと GIF** — specs/_history/decidespec/_changes/2026-10-06-demo-gif.md(vhs を使わず、説明書の場面と ffmpeg で scripts/demo-gif.sh)。元の項目: vhs の `.tape` で showcase を操作。CI で作り直すか `docs/assets/` に置く。
-- [ ] **O-10 公開の書き出し(門0)** [P0/M] 依存 ほぼ全 P0・O-1 **人** — 手元で check.py(E27・E28)、ラボのパスと会話の ID の扱い、`git archive` → `git init`、gitleaks、人の指示で `gh repo create` とルールセット。
+- [x] (済: S6U5/mdgrid で公開。以後の行き来は docs/public-sync.md) **O-10 公開の書き出し(門0)** [P0/M] 依存 ほぼ全 P0・O-1 **人** — 手元で check.py(E27・E28)、ラボのパスと会話の ID の扱い、`git archive` → `git init`、gitleaks、人の指示で `gh repo create` とルールセット。
 - [ ] **O-11 Windows の確かめ** [P1/M] 依存 Q-1 — 人の判断(会話 2026-10-14): Windows を対象に入れる。一部済(specs/_history/decidespec/_changes/2026-10-15-windows-target.md: 設定の置き場は `%APPDATA%\mdgrid\`、状態は `%LOCALAPPDATA%\mdgrid\`、`~` は `USERPROFILE`、既定のエディタは notepad、OS のクリップボードは `clip`、CI の windows の試験を止める側にした、ほかのアプリが開いているノート・読み取り専用の属性・日本語の名前の保存の試験 tests/test_windows_writeback.rs)。元の項目: 名前の変更での置き換え・ハードリンク・fsync・`$EDITOR`・日本語のファイル名。残り:
-  - [ ] ハードリンクの見分け(WB-5): Windows では数を取らず(`vault.rs` の `links_of` と `writeback.rs` の `refuse_hard_link` が常に1とみなす)、ハードリンクのあるノートを書いてしまう。std の `number_of_links` は不安定なので、`GetFileInformationByHandle` を直接呼ぶ(`ui/external.rs` の `signal` と同じ形)か、依存を足すかを決める。
+  - [x] (済: `vault.rs` の `win_links` が `GetFileInformationByHandle` で数え、tests/test_windows_writeback.rs の test_wb_5_windows_hard_link_is_not_written で確かめる) ハードリンクの見分け(WB-5): Windows では数を取らず(`vault.rs` の `links_of` と `writeback.rs` の `refuse_hard_link` が常に1とみなす)、ハードリンクのあるノートを書いてしまう。std の `number_of_links` は不安定なので、`GetFileInformationByHandle` を直接呼ぶ(`ui/external.rs` の `signal` と同じ形)か、依存を足すかを決める。
   - [ ] 疑似端末の e2e(Q-10。`tests/test_e2e.rs` など `#[cfg(unix)]`): portable-pty の ConPTY で回すか。
   - [ ] notepad を既定にしたときの待ち(SR-8): Windows 11 のタブのメモ帳がすでに開いているとき、起動したプロセスがすぐ終わって読み直しが早すぎないかを実機で確かめる(待たないなら docs/config.md の案内のとおり `editor` を置く)。
   - [ ] エディタの値の `\`(SR-8): `split_words` は引用符の外の `\` を打ち消しとして解くので、Windows の `C:\tools\nvim.exe` がそのままでは起動しない(docs/config.md に `/` か引用符で書くと案内した)。Windows では引用符の外の `\` を文字にするか。錠のある test_sr_8_editor_quotes_and_escapes に触る。
-  - [ ] Windows の書き戻しの試験(tests/test_windows_writeback.rs)が公開リポの CI で通るかを、書き出しのあとに見る(照合の WB-8・WB-14 はそれまで unassessed)。
+  - [x] (済: 公開リポの CI の windows-latest で通っている。2026-12-26 に main の 57c3a33 で確かめた) Windows の書き戻しの試験(tests/test_windows_writeback.rs)が公開リポの CI で通るかを、書き出しのあとに見る(照合の WB-8・WB-14 はそれまで unassessed)。
   - [ ] 実機での手の確かめ: Windows Terminal で `y` のコピー(clip と OSC 52)、`e` のエディタ、日本語のパスの表。
 
 ### D. 設定と文書
@@ -206,9 +206,9 @@ Issue(テンプレ) → triage(AI・読むだけ) → decidespec の提案を起
   - 2026-10-10 人の案: WBS のような機能は、設定の画面でそれを当てる(有効にする)と、要る値とラベルの対応表(どのキーが親か・どの値を何として見せるか)を作って保存すれば使える、という形がよい。
 - [ ] **F-8 次の段の残りを Issue にする** [P2] — 式の絞り込み・絞り込みの積み重ね・頻度表・正規表現の置き換え・summaries・書き出し・貼り付け・テーマ・前置きのキーの案内・保存後の取り消し・`this`・table 以外のビュー・CSV と JSON の読み込み・行ごとに外部のコマンドを動かす列。
 - [x] **F-9 仕様の古い記述を直す** — specs/_history/decidespec/_changes/2026-10-03-stale-text.md(3632f5e・acdc643、照合 6 / 7。CLI-2 の gap は sessions の未実装で F-4 へ)。守られる要件(WB-1・WB-3・CE-10)の直しは提案 list-lines(人の承認待ち)
-- [ ] **F-10 点検(2026-10-10。サブエージェント4体が本物のアプリとサイトを操作)の残り** — 済: 英語の画面の曜日、見た目の区画が config の部品の形と auto を消す(specs/_history/decidespec/_changes/2026-10-10-explore-fixes-1.md)、テーマの頁・丸い札の説明・画面の一覧の GIF のコマ・カタログの見出しと戻るリンク・見本で試す(explore-docs-1)、親子の表の留めた印・ためた値の形・英語の切れる文言(explore-fixes-2)。残り(**人**=要件の変更で人の承認が要る):
-  - 高: 設定の画面の Esc が未反映の変更を確かめずに捨てる・反映のキーが無い(**人**: NV-13)/ export_base でフォルダの条件が入らない / 同じ名前のノートが別のフォルダにあるとリンクの行き先が黙って変わる / ノートの削除・複製ができない(**人**: 新しい要件。名前の変更は CE-34 で済。ただし登録した表のノートのリンクは書き換えない gap が残る(**人**)) / サイトが未リリースの機能を説明している(リリースか版の表示)
-  - 中: 親子の表の絞り込みで祖先が消え番号が振り直る / 自分を親・輪を黙って受ける / 新しいノートに選んだ行を親として入れない / 名前を変えた列が右端へ / `,` がリストの順に左右される / `/` の検索に今の語と件数が出ない / 絞り込みの日付が date_format・today・+N を読まない / 既定に戻すで列の幅が戻らない / 列の固定を覚えない / Note の列を選べない・並べられない / 作業場の外のノートが `?` / workspace_new が印のあるフォルダで効かないのに黙る / 作業場の表の名前の重なりを通す / 画面の一覧に新しい機能(親子・見た目・ビューの区画・並べ替えの窓)の場面が無い / `-w 無い名前 --print` が通る / 登録した表・作業場の削除と名前の変更がアプリに無い / フォルダの名前を変えるとビューと登録が切れる / import_base が開いたフォルダの下しか探さない / リレーション列をアプリで宣言できない・新しいノートの候補が使われた値だけ / `--apply` で行を足せない / 色の上書きと look.toml の説明が手引きに無い / tasks の頁が長すぎる / 入口の録画の最初のコマが同じ
+- [ ] **F-10 点検(2026-10-10。サブエージェント4体が本物のアプリとサイトを操作)の残り** — 済: 英語の画面の曜日、見た目の区画が config の部品の形と auto を消す(specs/_history/decidespec/_changes/2026-10-10-explore-fixes-1.md)、テーマの頁・丸い札の説明・画面の一覧の GIF のコマ・カタログの見出しと戻るリンク・見本で試す(explore-docs-1)、親子の表の留めた印・ためた値の形・英語の切れる文言(explore-fixes-2)、書き出しのフォルダの条件・ノートの削除・選んだ行の子を作る・絞り込みの日付の言葉・登録した表のリンクの書き換え(2026-12-26 に今の要求と試験で確かめた)。残り(**人**=要件の変更で人の承認が要る):
+  - 高: 設定の画面の Esc が未反映の変更を確かめずに捨てる・反映のキーが無い(**人**: NV-13)/ 同じ名前のノートが別のフォルダにあるとリンクの行き先が黙って変わる / ノートの複製ができない(**人**: 新しい要件。削除・名前の変更・登録した表のリンクの書き換えは済) / サイトが未リリースの機能を説明している(リリースか版の表示)
+  - 中: 親子の表の絞り込みで祖先が消え番号が振り直る / 自分を親・輪を黙って受ける / 名前を変えた列が右端へ / `,` がリストの順に左右される / `/` の検索に今の語と件数が出ない / 既定に戻すで列の幅が戻らない / 列の固定を覚えない / Note の列を選べない・並べられない / 作業場の外のノートが `?` / workspace_new が印のあるフォルダで効かないのに黙る / 作業場の表の名前の重なりを通す / 画面の一覧に新しい機能(親子・見た目・ビューの区画・並べ替えの窓)の場面が無い / 登録した表・作業場の削除と名前の変更がアプリに無い / フォルダの名前を変えるとビューと登録が切れる / import_base が開いたフォルダの下しか探さない / リレーション列をアプリで宣言できない・新しいノートの候補が使われた値だけ / `--apply` で行を足せない / 色の上書きと look.toml の説明が手引きに無い / tasks の頁が長すぎる / 入口の録画の最初のコマが同じ
   - 低: 80x24 で ? と : の案内が落ちる / 取り消しで何を戻したか出ない / 絞り込みの帯の名前(検索 / Filter / フィルター)と既定のビューの名前(既定の表 / All notes)がそろわない / 細かい手応え
 
 ### Q. 品質とメンテナンスの自動化
