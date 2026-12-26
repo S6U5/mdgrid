@@ -1826,9 +1826,14 @@ fn run_switching(
             return fail(&Msg::TerminalError.fill(&[&e]));
         }
     };
+    // screen.editor-companion: 横の nvim を先に立ち上げておく(最初の `e` で待たないように)。
+    if app.editor_open == config::EditorOpen::Companion {
+        ui::editor_open::start_companion(&editor);
+    }
     loop {
         if let Err(e) = session.run(&mut app, &editor, &mut |a| resumer.tick(a)) {
             drop(session);
+            ui::editor_open::shutdown();
             resumer.finish();
             return fail(&Msg::TerminalError.fill(&[&e]));
         }
@@ -1875,6 +1880,8 @@ fn run_switching(
         let Some(place) = app.switch_to.take() else {
             // 端末を戻してから、終わりのメッセージを出す。
             drop(session);
+            // screen.editor-companion-close: 横の nvim に閉じるよう送る。
+            ui::editor_open::shutdown();
             // resume.herdr-release: 自分で終えた窓は Herdr に返す(立て直しで開き直さない)。
             resumer.finish();
             // write-back.git-when: 終了のときに、まだ git に渡していないノートを流す(失敗は1行で知らせる)。

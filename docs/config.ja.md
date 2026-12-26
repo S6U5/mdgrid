@@ -21,7 +21,7 @@ mdgrid --print-config > ~/.config/mdgrid/config.toml
 
 ## 2種類の項目
 
-- **アプリ全体の項目**(範囲「全体だけ」): 最上位の `language`・`editor`・`poll_ms` と、区画 `[terminal]`・`[workspace]`・`[git]`・`[keys]`・`[search]`・`[templates]`。`config.toml` にだけ書く(`ui.toml` には `[terminal] nerd_font` を書ける)。
+- **アプリ全体の項目**(範囲「全体だけ」): 最上位の `language`・`editor`・`editor_open`・`poll_ms` と、区画 `[terminal]`・`[workspace]`・`[git]`・`[keys]`・`[search]`・`[templates]`。`config.toml` にだけ書く(`ui.toml` には `[terminal] nerd_font` を書ける)。
 - **表のプロファイル**(範囲「全体・ワークスペース・表・ビュー」): `use`・`[look]`・`[display]`・`[dates]`・`[edit]`・`[new_note]`。下のどの場所にも同じ形で書け、狭い範囲が広い範囲を上書きする。
 - **台帳ごとの条件と知らせ**(範囲「全体・ワークスペースの印」): `[conditions]`・`[[notices]]`・`[[notify]]`。`config.toml` と、印 `.mdgrid/workspace.toml` の最上位に書ける。印に書いたものはその台帳の表でだけ効き、全体のものと並べて使う([名前を付けた条件](#conditions--名前を付けた条件))。
 
@@ -249,6 +249,25 @@ language = "en"
 
 ```toml
 editor = "nvim"
+```
+
+### `editor_open`
+
+- 型: `文字列("here"・"companion"・"remote"・"split")`
+- 既定: `"here"`
+- 範囲: 全体だけ
+
+`e` で選んだノートをエディタ(`editor`)で開くやり方。
+
+- `"here"`(既定): mdgrid の画面を止めて同じ端末でエディタを開き、エディタが終わったら戻る。
+- `"companion"`: WezTerm か tmux の中で起動したら、mdgrid の右に区画を作って nvim を1つ待たせておく。`e` のたびにその nvim でノートを開いてその区画へ移るので、新しい nvim の立ち上げを待たない。mdgrid は止まらず、保存した中身は外での変更と同じに読み直す。mdgrid を終えると、その nvim に閉じるよう伝える(`:qa`。保存していないバッファがあれば閉じない)。区画を自分で閉じていたら、次の `e` で作り直す。
+- `"remote"`: mdgrid を nvim の端末(`:terminal`。`$NVIM` が付く)の中で動かしていたら、`e` のたびにその nvim の新しいタブでノートを開く。
+- `"split"`: WezTerm か tmux の中なら、`e` のたびに右に新しい区画を作り、エディタでノートを開く。どのエディタでもよい。
+
+`"companion"` と `"remote"` は、`editor`(か `$VISUAL`・`$EDITOR`)が nvim のときに使える。`nvim -u ~/.config/nvim/light.lua` のような引数もそのまま渡す。そのやり方が使えないとき(nvim でない・WezTerm でも tmux でもない・nvim の中でない・区画や nvim が答えない)は、`"here"` のやり方で開き、下の行に理由を出す。開く前に、そのノートのためた変更を先に書くのは `"here"` と同じ。
+
+```toml
+editor_open = "companion"
 ```
 
 ### `poll_ms`

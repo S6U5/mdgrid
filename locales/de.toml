@@ -1192,6 +1192,15 @@ EditorSavedFirst = " (ausstehende Änderungen an {0} vor dem Öffnen gespeichert
 EditorChangedOutside = "{0} wurde außerhalb geändert; vor dem Öffnen im Editor beim Speichern ({1}) entscheiden"
 EditorCannotSaveFirst = "Ausstehende Änderungen an {0} konnten nicht geschrieben werden, daher nicht im Editor geöffnet: {1}"
 EditorTermNotRestored = ". Terminal lässt sich nicht wiederherstellen: {0}"
+EditorSentCompanion = "im nvim neben mdgrid geöffnet: {0}"
+EditorSentRemote = "in einem neuen Tab des nvim geöffnet, in dem mdgrid läuft: {0}"
+EditorSentSplit = "in einem neuen Bereich neben mdgrid geöffnet: {0}"
+EditorOpenedHere = ". {0}, daher in diesem Terminal geöffnet"
+EditorWhyNotNvim = "der Editor ist nicht nvim"
+EditorWhyNoMux = "nicht in WezTerm oder tmux"
+EditorWhyNoParent = "mdgrid läuft nicht in nvim"
+EditorWhyPane = "der Bereich konnte nicht angelegt werden ({0})"
+EditorWhySend = "nvim hat die Notiz nicht angenommen ({0})"
 EditorCannotReload = ". Neu laden nicht möglich: {0}"
 
 # ---- ui/startup・list・grid・view: 表の画面(WB-15・SR-12・BV-5・BV-7・CE-10) ----
@@ -2365,6 +2374,7 @@ CfgExampleLine = "Beispiel:"
 CfgLanguage = "Sprache des Bildschirms, der Startmeldungen und dieser Beschreibungen: \"auto\" oder ein Sprachcode\n(en, ja, de, es, fr, ko, pt-BR, zh-CN, zh-TW). \"auto\" folgt LC_ALL, LC_MESSAGES und LANG (dem\nersten nicht leeren Wert): passende Sprache und Region, sonst die Sprache, andernfalls Englisch."
 ## 設定の項目 `editor` の説明(行の区切りは --print-config のコメントの行)。
 CfgEditor = "Editor, der die gewählte Notiz öffnet (Argumente erlaubt, z. B. \"code -w\"; ohne Shell ausgeführt).\nNicht gesetzt oder leer: $VISUAL, dann $EDITOR, dann vi (unter Windows notepad)."
+CfgEditorOpen = "Wie eine Notiz im Editor geöffnet wird: \"here\" (mdgrid anhalten, in diesem Terminal öffnen),\n\"companion\" (ein nvim in einem Bereich neben mdgrid), \"remote\" (das nvim, in dem mdgrid läuft)\noder \"split\" (jedes Mal ein neuer Bereich neben mdgrid). Ohne WezTerm, tmux oder nvim: \"here\"."
 ## 設定の項目 `poll_ms` の説明(行の区切りは --print-config のコメントの行)。
 CfgPollMs = "Intervall in Millisekunden, in dem außerhalb von mdgrid geänderte Notizen neu gelesen werden."
 ## 設定の項目 `use` の説明(行の区切りは --print-config のコメントの行)。
