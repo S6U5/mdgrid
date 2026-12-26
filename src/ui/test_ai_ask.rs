@@ -186,7 +186,11 @@ fn test_ask_reply_becomes_one_proposal() {
 fn test_ask_failure_says_why() {
     // [utest -> req~ai.ask-proposal~1] 0 でない終了コードで標準エラーに理由を書くコマンド → 案を作らず、知らせに標準エラーの最初の行。
     let tmp = ledger("ask_fail");
+    // 試験の環境の LC_ALL(.cargo/config.toml の ja_JP.UTF-8)が OS に無いと、bash の sh は起動のときに警告を
+    // 標準エラーの最初の行に書く(nix develop の中など)。確かめるのはコマンドが書いた理由なので、C で起動する。
     let cmd = vec![
+        "env".into(),
+        "LC_ALL=C".into(),
         "sh".into(),
         "-c".into(),
         "cat >/dev/null; echo 'API の鍵が無い' >&2; exit 3".into(),
