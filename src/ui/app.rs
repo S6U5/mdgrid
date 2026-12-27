@@ -232,6 +232,8 @@ pub struct App {
     pub(crate) candidates: usize,
     /// BV-9 の読み直しの間隔(設定 `poll_ms`。既定 1000)。
     pub(crate) poll_ms: u64,
+    /// screen.editor-open-mode: ノートをエディタで開くやり方(設定の `editor_open`)。
+    pub editor_open: mdgrid::config::EditorOpen,
     /// write-back.git-*: mdgrid が書いた・作ったノートのうち、まだ git に渡していないもの。
     pub(crate) git_pending: Vec<std::path::PathBuf>,
     /// 読むだけで開いた(`--readonly`。WB-15)。
@@ -480,6 +482,7 @@ impl App {
             detail: None,
             candidates: 20,
             poll_ms: 1000,
+            editor_open: mdgrid::config::EditorOpen::Here,
             git_pending: Vec::new(),
             readonly: false,
             locked: Vec::new(),
@@ -572,6 +575,7 @@ impl App {
         self.herdr = c.terminal.herdr;
         self.workspace_detect.clone_from(&c.workspace_detect);
         self.poll_ms = c.poll_ms;
+        self.editor_open = c.editor_open;
         if !c.terminal.color {
             self.color = ColorMode::None;
         }

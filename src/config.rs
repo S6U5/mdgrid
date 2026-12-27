@@ -89,6 +89,44 @@ impl Default for Terminal {
     }
 }
 
+/// screen.editor-open-mode: ノートをエディタで開くやり方(設定の `editor_open`)。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum EditorOpen {
+    /// mdgrid の画面を止めて、同じ端末で開く(今まで通り)。
+    #[default]
+    Here,
+    /// screen.editor-companion: mdgrid の横の区画に nvim を1つ置いて、そこへ渡す。
+    Companion,
+    /// screen.editor-remote: mdgrid を動かしている nvim(`$NVIM`)に渡す。
+    Remote,
+    /// screen.editor-split: 開くたびに横の新しい区画で開く。
+    Split,
+}
+
+impl EditorOpen {
+    /// 書ける値(この順で文書と警告に出す)。
+    pub const NAMES: [&'static str; 4] = ["here", "companion", "remote", "split"];
+
+    pub fn parse(s: &str) -> Option<EditorOpen> {
+        match s {
+            "here" => Some(EditorOpen::Here),
+            "companion" => Some(EditorOpen::Companion),
+            "remote" => Some(EditorOpen::Remote),
+            "split" => Some(EditorOpen::Split),
+            _ => None,
+        }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            EditorOpen::Here => "here",
+            EditorOpen::Companion => "companion",
+            EditorOpen::Remote => "remote",
+            EditorOpen::Split => "split",
+        }
+    }
+}
+
 /// 設定(CLI-3)。`parse("")` が既定。
 #[derive(Debug, Clone, PartialEq)]
 pub struct Config {
@@ -96,6 +134,8 @@ pub struct Config {
     pub language: Language,
     /// SR-8: ノートを開くエディタ(引数つきでよい)。None(既定。空の文字列も同じ)なら $VISUAL・$EDITOR・vi。
     pub editor: Option<String>,
+    /// screen.editor-open-mode: ノートをエディタで開くやり方(`editor_open`。既定は `Here`)。
+    pub editor_open: EditorOpen,
     /// BV-9 の読み直しの間隔(ミリ秒)。
     pub poll_ms: u64,
     /// (モード, キーの表記 "j"・"ctrl+s"・"shift+tab", 動作の名前か "none")。SR-13。
@@ -334,6 +374,7 @@ impl Default for Config {
         Config {
             language: Language::Auto,
             editor: None,
+            editor_open: EditorOpen::Here,
             poll_ms: 1000,
             keys: Vec::new(),
             vim: false,
@@ -406,6 +447,19 @@ pub fn parse_named(text: &str, file: &str) -> Result<(Config, Vec<String>), Stri
                 Some(e) => c.editor = (!e.trim().is_empty()).then(|| e.to_string()),
                 None => warn(&mut w, file, name, not(Msg::WantString)),
             },
+            // screen.editor-open-mode: 知らない値は警告して既定(here)のまま。
+            "editor_open" => {
+                if let Some(m) = value.as_str().and_then(EditorOpen::parse) {
+                    c.editor_open = m;
+                } else {
+                    let want = Msg::WantOneOf.fill(&[&EditorOpen::NAMES
+                        .iter()
+                        .map(|n| format!("\"{n}\""))
+                        .collect::<Vec<_>>()
+                        .join(", ")]);
+                    warn(&mut w, file, name, Msg::RsnNot.fill(&[&want]));
+                }
+            }
             "poll_ms" => match value.as_integer().and_then(|n| u64::try_from(n).ok()) {
                 Some(n) if n > 0 => c.poll_ms = n,
                 _ => warn(&mut w, file, name, not(Msg::WantIntAtLeast1)),
@@ -764,6 +818,11 @@ pub fn app_toml(c: &Config) -> String {
         out.push_str(src(false));
         out.push_str(&line("editor", toml::Value::String(e.clone())));
     }
+    out.push_str(src(c.editor_open == d.editor_open));
+    out.push_str(&line(
+        "editor_open",
+        toml::Value::String(c.editor_open.name().into()),
+    ));
     out.push_str(src(c.poll_ms == d.poll_ms));
     out.push_str(&line("poll_ms", toml::Value::Integer(c.poll_ms as i64)));
     out.push_str("\n[terminal]\n");

@@ -1193,6 +1193,15 @@ EditorSavedFirst = " (saved the pending changes of {0} before opening)"
 EditorChangedOutside = "{0} changed outside; decide in the save review ({1}) before opening it in the editor"
 EditorCannotSaveFirst = "could not write the pending changes of {0}, so it was not opened in the editor: {1}"
 EditorTermNotRestored = ". Cannot restore the terminal: {0}"
+EditorSentCompanion = "opened in the nvim beside mdgrid: {0}"
+EditorSentRemote = "opened in a new tab of the nvim running mdgrid: {0}"
+EditorSentSplit = "opened in a new pane beside mdgrid: {0}"
+EditorOpenedHere = ". {0}, so it opened in this terminal"
+EditorWhyNotNvim = "the editor is not nvim"
+EditorWhyNoMux = "not inside WezTerm or tmux"
+EditorWhyNoParent = "mdgrid is not running inside nvim"
+EditorWhyPane = "the pane could not be made ({0})"
+EditorWhySend = "nvim did not take the note ({0})"
 EditorCannotReload = ". Cannot reload: {0}"
 
 # ---- ui/startup・list・grid・view: 表の画面(WB-15・SR-12・BV-5・BV-7・CE-10) ----
@@ -2366,6 +2375,7 @@ CfgExampleLine = "Example:"
 CfgLanguage = "Language of the screen, startup messages and these descriptions: \"auto\" or a language code\n(en, ja, de, es, fr, ko, pt-BR, zh-CN, zh-TW). \"auto\" follows LC_ALL, LC_MESSAGES and LANG (the\nfirst non-empty one): the language and region that match, else the language, otherwise English."
 ## 設定の項目 `editor` の説明(行の区切りは --print-config のコメントの行)。
 CfgEditor = "Editor that opens the selected note (arguments allowed, e.g. \"code -w\"; run without\na shell). Unset or blank: $VISUAL, then $EDITOR, then vi (notepad on Windows)."
+CfgEditorOpen = "How to open a note in the editor: \"here\" (stop mdgrid and open in this terminal),\n\"companion\" (one nvim kept in a pane beside mdgrid), \"remote\" (the nvim running mdgrid)\nor \"split\" (a new pane beside mdgrid each time). Without WezTerm, tmux or nvim, \"here\"."
 ## 設定の項目 `poll_ms` の説明(行の区切りは --print-config のコメントの行)。
 CfgPollMs = "Interval in milliseconds for re-reading notes changed outside mdgrid."
 ## 設定の項目 `use` の説明(行の区切りは --print-config のコメントの行)。

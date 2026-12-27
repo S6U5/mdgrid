@@ -112,6 +112,7 @@ fn behaves_as_default(c: &Config) -> bool {
     r.origins.clear();
     c.language == d.language
         && c.editor == d.editor
+        && c.editor_open == d.editor_open
         && c.poll_ms == d.poll_ms
         && c.keys == d.keys
         && c.terminal == d.terminal
