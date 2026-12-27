@@ -702,6 +702,72 @@
   - When: 空白を含む `/tmp/my notes/a b.md` のノートを開く
   - Then: パスは分けずに1つの引数で渡る。
 
+#### 設定の `editor_open` で、ノートをエディタで開くやり方を選べるようにし、既定は今まで通り mdgrid の画面を止めて同じ端末で開く(`"here"`)にするべき。ほかに、横の区画に立ち上げておいた nvim に渡す(`"companion"`)、mdgrid を動かしている nvim に渡す(`"remote"`)、開くたびに横の区画で開く(`"split"`)を選べる。知らない値は警告して `"here"` にする
+`req~screen.editor-open-mode~1` P1
+- Rationale: 開くたびに nvim を新しく立ち上げて画面を入れ替えるので、ノートを押してからエディタに移るのが遅く感じられた(2026-12-19 に人が「各ファイルを押したときにビムが立ち上がるまでが遅い」と言い、2026-12-21 に「設定でいろいろ変えられるようにしておいてほしいけど、一旦はそれ(横の nvim)かな」と決めた)。ほかの道具(lazygit の nvim-remote・WezTerm の区画)の開き方を、設定で選べるようにする
+- Acceptance:
+  - Given: 設定に `editor_open` が無い
+  - When: 選んだ行で `e`
+  - Then: 今まで通り、mdgrid の画面を止めて同じ端末でエディタを開く。
+- Acceptance:
+  - Given: 設定に `editor_open = "fast"`
+  - When: 起動する
+  - Then: `editor_open` の値が読めない警告が出て、`"here"` で開く。
+- Needs: utest
+
+#### `editor_open = "companion"` で WezTerm か tmux の中で起動したら、mdgrid の横の区画に nvim を1つ立ち上げておき、`e` で選んだノートをその nvim で開いて、その区画へ移るべき。mdgrid の画面は止めず、エディタで保存した中身は外の変更として読み直す(base-view.watch)。開く前のためた変更の扱いは screen.editor-save-first と同じ
+`req~screen.editor-companion~1` P1
+- Rationale: nvim を1つ動かしたままにしておけば、開くたびの立ち上げを待たずに済むため(2026-12-21 に人が決めた)。動かしたままの nvim は1つだけにし、同じものを使い回す
+- Acceptance:
+  - Given: `editor = "nvim"`・`editor_open = "companion"`、WezTerm の区画の中
+  - When: mdgrid を起動する
+  - Then: 右に区画が1つでき、そこで nvim が待ち受けを始め、キーは mdgrid の区画のまま。
+- Acceptance:
+  - Given: 同じ起動
+  - When: 「a」の行で `e`、続けて「b」の行で `e`
+  - Then: 横の nvim が a.md、続けて b.md を開き、そのたびに横の区画へ移る。新しい区画も新しい nvim も増えず、mdgrid の表はそのまま。
+- Acceptance:
+  - Given: 横の区画の nvim を自分で閉じた
+  - When: 「a」の行で `e`
+  - Then: 横の区画と nvim を立ち上げ直して a.md を開く。
+- Needs: utest・stest
+
+#### `editor_open = "companion"` で立ち上げた nvim は、mdgrid を終えたら一緒に閉じるべき。保存していない変更のある nvim は閉じずに残す
+`req~screen.editor-companion-close~1` P1
+- Rationale: mdgrid のために立ち上げた nvim が、mdgrid を終えたあとも残り続けないようにするため(2026-12-21 に「mdgrid を閉じたら一緒に閉じる」と決めた)。保存していない変更を捨てないため、強いて閉じない
+- Acceptance:
+  - Given: `editor_open = "companion"` で起動し、横の nvim がある
+  - When: mdgrid を `q` で終える
+  - Then: 横の nvim に、全部を閉じる命令(保存していないものがあれば閉じない `:qa`)が送られる。
+- Needs: utest・stest
+
+#### `editor_open` が `"companion"`・`"remote"`・`"split"` でも、それができないとき(エディタが nvim でない・WezTerm でも tmux でもない・mdgrid が nvim の中で動いていない・区画を作れない・nvim に渡せない)は、今まで通り同じ端末で開き、できなかった理由を下の行に出すべき
+`req~screen.editor-open-fallback~1` P1
+- Rationale: 設定を変えた端末とは別の端末(WezTerm の外や ssh の先)でも、ノートを開けなくならないようにするため
+- Acceptance:
+  - Given: `editor = "nvim"`・`editor_open = "companion"`、WezTerm でも tmux でもない端末
+  - When: 「a」の行で `e`
+  - Then: 今まで通り同じ端末で nvim が a.md を開き、戻ったら下の行に、横の区画を作れないので同じ端末で開いたことが出る。
+- Needs: utest・stest
+
+#### `editor_open = "remote"` で、mdgrid を nvim の端末(`:terminal`)の中で動かしていたら、選んだノートをその nvim の新しいタブで開き、mdgrid の画面は止めないべき
+`req~screen.editor-remote~1` P1
+- Rationale: nvim の中で mdgrid を使う人が、外の nvim に戻らずに同じ nvim でノートを開けるようにするため(lazygit の nvim-remote と同じやり方。2026-12-21 に開き方の1つとして決めた)
+- Acceptance:
+  - Given: `editor = "nvim"`・`editor_open = "remote"`、環境変数 `NVIM` に親の nvim の待ち受けの所
+  - When: 「a」の行で `e`
+  - Then: 親の nvim に a.md を新しいタブで開く命令が送られ、mdgrid の画面はそのまま。
+- Needs: utest
+
+#### `editor_open = "split"` で WezTerm か tmux の中で起動したら、`e` のたびに mdgrid の横に区画を作ってエディタでノートを開き、mdgrid の画面は止めないべき
+`req~screen.editor-split~1` P1
+- Rationale: nvim でないエディタでも、エディタを開いたまま表を見られるようにするため(2026-12-21 に開き方の1つとして決めた)
+- Acceptance:
+  - Given: `editor = "hx"`・`editor_open = "split"`、WezTerm の区画の中
+  - When: 「a」の行で `e`
+  - Then: 右に区画ができて hx が a.md を開き、mdgrid の画面はそのまま。
+- Needs: utest
+
 #### キーは、モード(表・編集・パレット・保存の確認・終了の確認・ヘルプ・検索・絞り込み・詳細の表示・ビューの設定・設定の値の入力・設定の帯・リストの選択・操作の一覧(screen.action-menu)・頻度表(navigation.frequency))ごとに割り当てるべき
 `req~screen.key-modes-per-mode~1` P1
 - Acceptance:
@@ -2594,3 +2660,15 @@
 - Decider: 人
 - Provisional: 前の版は、開いただけでも列の並びを状態に書いていて、人が動かした並びと区別できない。そこで、覚えたときの `order` の控えを持たない状態の並びは、印のビューに `order` があれば捨てて `order` に合わせる(隠した列・幅・畳んだまとまり・ビューの設定は残す)。前の版で人が動かした並びは一度だけ戻る。
 - Basis: 2026-11-25 の実地の操作で、印の `order` に足した列が右の端に回った(screen.state-store-follow-order)。人は細かい決めを任せると言った。
+
+### 横の区画の向きと大きさ
+`tbd~screen.editor-pane-shape`
+- Decider: 人
+- Provisional: `editor_open = "companion"` と `"split"` の区画は、mdgrid の右に幅の半分で作る。向きと大きさを変える設定はまだ持たない。
+- Basis: 2026-12-21 に人が「設定でいろいろ変えられるようにしておいてほしいけど、一旦はそれかな」と言った。まず開き方を選べるようにし、区画の形は使ってから決める。
+
+### 横の nvim の待ち受けの所
+`tbd~screen.editor-companion-socket`
+- Decider: 人
+- Provisional: 一時フォルダの `mdgrid-<プロセスの番号>-nvim.sock`。mdgrid を起動するたびに新しい nvim を立ち上げ、前の起動の nvim は使わない。
+- Basis: 2026-12-21。macOS では待ち受けの所の長さに上限(104 バイトほど)があるので、短い一時フォルダの名前にした。
