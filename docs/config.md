@@ -21,7 +21,7 @@ The output reads back without warnings and behaves exactly like having no file. 
 
 ## Two kinds of items
 
-- **Whole-app items** (scope "global only"): the top-level `language`, `editor` and `poll_ms`, and the sections `[terminal]`, `[workspace]`, `[git]`, `[keys]`, `[search]` and `[templates]`. They are written only in `config.toml` (`ui.toml` may hold `[terminal] nerd_font`).
+- **Whole-app items** (scope "global only"): the top-level `language`, `editor`, `editor_open` and `poll_ms`, and the sections `[terminal]`, `[workspace]`, `[git]`, `[keys]`, `[search]` and `[templates]`. They are written only in `config.toml` (`ui.toml` may hold `[terminal] nerd_font`).
 - **The table profile** (scope "global, workspace, table, view"): `use`, `[look]`, `[display]`, `[dates]`, `[edit]` and `[new_note]`. The same shape can be written in every place below, and narrower places override wider ones.
 - **Conditions and notifications per ledger** (scope "global, workspace marker"): `[conditions]`, `[[notices]]` and `[[notify]]`. Write them in `config.toml` and at the top of the marker `.mdgrid/workspace.toml`. What a marker holds works only in the tables of that ledger, next to the global ones ([named conditions](#conditions--named-conditions)).
 
@@ -249,6 +249,25 @@ Editor that opens the selected note (`e`, or a click on the selected row's file 
 
 ```toml
 editor = "nvim"
+```
+
+### `editor_open`
+
+- Type: `string ("here", "companion", "remote" or "split")`
+- Default: `"here"`
+- Scope: global only
+
+How `e` opens the selected note in the editor (`editor`).
+
+- `"here"` (default): mdgrid steps aside and opens the editor in the same terminal, and comes back when the editor exits.
+- `"companion"`: when mdgrid starts inside WezTerm or tmux, it opens a pane on its right with one nvim waiting there. Each `e` opens the note in that nvim and moves to its pane, so there is no new nvim to wait for. mdgrid keeps running, and what you save is read back like any change made outside mdgrid. When you quit mdgrid, the nvim is told to close (`:qa`, which leaves it open if a buffer has unsaved changes). If you closed the pane yourself, the next `e` opens it again.
+- `"remote"`: when mdgrid runs inside a terminal of nvim (`:terminal`, which sets `$NVIM`), each `e` opens the note in a new tab of that nvim.
+- `"split"`: when mdgrid runs inside WezTerm or tmux, each `e` opens a new pane on the right with the editor on the note. Any editor works.
+
+`"companion"` and `"remote"` need `editor` (or `$VISUAL`/`$EDITOR`) to be nvim; extra arguments such as `nvim -u ~/.config/nvim/light.lua` are passed on. When a way cannot be used (not nvim, not inside WezTerm or tmux, not inside nvim, or the pane or nvim does not answer), mdgrid opens the note the `"here"` way and says why on the message line. Before opening, pending changes of that note are saved first, as with `"here"`.
+
+```toml
+editor_open = "companion"
 ```
 
 ### `poll_ms`

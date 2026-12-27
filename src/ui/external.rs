@@ -786,6 +786,17 @@ impl App {
                 return;
             }
         };
+        // screen.editor-open-mode: 画面を止めずに外の道具で開けたら、保存した中身は poll が読み直す。
+        let why_here = match super::editor_open::open(self.editor_open, editor, &path) {
+            super::editor_open::Opened::Sent(mut msg) => {
+                if saved_first {
+                    msg.push_str(&Msg::EditorSavedFirst.fill(&[&self.src.label(&row)]));
+                }
+                self.message = Some(msg);
+                return;
+            }
+            super::editor_open::Opened::Here(why) => why,
+        };
         let before = self.src.stamp(&row).map(|s| s.hash);
         if let Err(e) = term(true) {
             let _ = term(false);
@@ -800,6 +811,10 @@ impl App {
             Ok(s) if !s.success() => Msg::EditorFailed.fill(&[&s, &label]),
             Ok(_) => Msg::EditorReturned.fill(&[&label]),
         };
+        // screen.editor-open-fallback: 選んだやり方で開けなかった理由。
+        if let Some(why) = why_here {
+            msg.push_str(&Msg::EditorOpenedHere.fill(&[&why]));
+        }
         if saved_first {
             msg.push_str(&Msg::EditorSavedFirst.fill(&[&label]));
         }
@@ -908,6 +923,13 @@ impl App {
                 return;
             }
         };
+        let why_here = match super::editor_open::open(self.editor_open, editor, path) {
+            super::editor_open::Opened::Sent(msg) => {
+                self.message = Some(msg);
+                return;
+            }
+            super::editor_open::Opened::Here(why) => why,
+        };
         if let Err(e) = term(true) {
             let _ = term(false);
             self.message = Some(Msg::EditorNoTerminal.fill(&[&e]));
@@ -924,6 +946,9 @@ impl App {
             Ok(s) if !s.success() => Msg::EditorFailed.fill(&[&s, &label]),
             Ok(_) => Msg::EditorReturned.fill(&[&label]),
         };
+        if let Some(why) = why_here {
+            msg.push_str(&Msg::EditorOpenedHere.fill(&[&why]));
+        }
         if let Err(e) = back {
             msg.push_str(&Msg::EditorTermNotRestored.fill(&[&e]));
         }
