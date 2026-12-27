@@ -119,7 +119,7 @@ mdgrid tasks --new-note "Buy milk" --set status=todo --set due=2026-12-20
 - Read the rules first when you do not know the table. In the output, `[types]` gives the column types (write dates as `YYYY-MM-DD`), `[rules.<column>] values` the only values a column takes, and `[new_note]` what a new note gets: `folder`, `name` (a head such as today's date; with `name_head = "hide"` mdgrid adds it, so pass the name without it), `[new_note.set]` (values filled in for you, so set them only to override) and `required` (columns you must pass with `--set`).
 - `--set <column>=<value>` can be repeated; separate the items of a list column with commas (`--set tags=home,shop`).
 - It prints the path of the new note and never overwrites: if the name is taken, nothing is created and it says so. A value that does not fit the column type, or a missing required column, also creates nothing and says which column.
-- A value outside a column's allowed values is still written. Run `mdgrid tasks --check` afterwards; it lists such values (`path:line: column: reason`), and you fix them.
+- A value outside a column's allowed values is still written. Run `mdgrid tasks --check` afterwards; it lists such values (`path:line: column: reason`), and you fix them. A note whose front matter cannot be read (broken YAML, for example) is listed as `path: _frontmatter: reason`.
 
 ## Repeat rules
 

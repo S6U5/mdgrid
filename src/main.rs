@@ -2709,8 +2709,17 @@ fn check_rows(
             (path, f.line.unwrap_or(usize::MAX), text)
         })
         .collect();
-    // cli.check-template: 本文と雛形の見出しも比べる。
     let mut count = found.len();
+    // cli.check-unreadable: 読めないノートは値の問題が出ないので、ノートごとに1行出す(理由の文に行の番号がある)。
+    for row in rows {
+        if let Some(why) = src.unreadable(row) {
+            let path = row_path(paths, src, row);
+            let text = format!("{path}: _frontmatter: {}\n", print::one_line(&why));
+            lines.push((path, usize::MAX, text));
+            count += 1;
+        }
+    }
+    // cli.check-template: 本文と雛形の見出しも比べる。
     if template {
         match body_cli::template_lines(paths, src, rows, &resolved.new_note.body) {
             Ok(more) => {

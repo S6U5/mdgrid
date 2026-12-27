@@ -189,3 +189,66 @@ fn test_check_with_view_checks_only_that_views_rows() {
     assert_eq!(o.status.code(), Some(0), "{}\n{}", out(&o), err(&o));
     assert_eq!(out(&o), "", "{}", err(&o));
 }
+
+#[test]
+fn test_check_lists_note_with_broken_yaml() {
+    // [stest -> req~cli.check-unreadable~1] YAML として読めないノートは、決まりの無い表でも `_frontmatter` の問題になる。
+    let broken = "---\ntitle: A\nstatus: [todo\n---\n";
+    let root = vault(
+        "unreadable-yaml",
+        &[("a.md", broken), ("b.md", "---\nstatus: todo\n---\n")],
+        "",
+    );
+    let o = check(&root, "notes");
+    let found = lines(&o);
+    assert_eq!(found.len(), 1);
+    let reason = found[0]
+        .strip_prefix("notes/a.md: _frontmatter: ")
+        .unwrap_or_default();
+    // 行の番号のあとに YAML の誤りの文が続く。
+    let (head, why) = reason.split_once(": ").unwrap_or_default();
+    assert!(head.chars().any(|c| c.is_ascii_digit()), "{reason}");
+    assert!(!why.is_empty(), "{reason}");
+    assert!(err(&o).contains("問題 1"), "{}", err(&o));
+    assert_eq!(o.status.code(), Some(1));
+}
+
+#[test]
+fn test_check_lists_unclosed_and_duplicate_key_notes() {
+    // [stest -> req~cli.check-unreadable~1] 閉じの区切りの無いノートと、同じキーが2回あるノートに、1行ずつ出る。
+    let root = vault(
+        "unreadable-shapes",
+        &[
+            ("open.md", "---\nstatus: todo\n"),
+            ("twice.md", "---\nstatus: todo\nstatus: done\n---\n"),
+        ],
+        "",
+    );
+    let o = check(&root, "notes");
+    let heads: Vec<String> = lines(&o)
+        .iter()
+        .filter_map(|l| l.split_once(": _frontmatter: "))
+        .map(|(path, _)| path.to_string())
+        .collect();
+    assert_eq!(heads, vec!["notes/open.md", "notes/twice.md"]);
+    assert_eq!(lines(&o).len(), 2);
+    assert_eq!(o.status.code(), Some(1));
+}
+
+#[test]
+fn test_check_passes_notes_whose_values_are_shown() {
+    // [stest -> req~cli.check-unreadable~1] フロントマターの無い・空のノートと、値を見せられる読むだけのノートは問題にしない。
+    let root = vault(
+        "unreadable-none",
+        &[
+            ("bom.md", "\u{feff}---\nstatus: todo\n---\n"),
+            ("empty.md", "---\n---\n本文\n"),
+            ("flow.md", "---\n{status: todo}\n---\n"),
+            ("plain.md", "本文だけ\n"),
+        ],
+        "",
+    );
+    let o = check(&root, "notes");
+    assert_eq!(out(&o), "");
+    assert_eq!(o.status.code(), Some(0));
+}
